@@ -8,6 +8,7 @@
  */
 export { renderRelease, renderPage, bindingPlansOf, routeFile, RUNTIME_PATH_PATTERN } from "./render-release.js";
 export type {
+  CspOrigins,
   EngineAssets,
   EngineFile,
   RenderData,

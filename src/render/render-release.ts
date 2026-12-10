@@ -89,8 +89,16 @@ export interface RenderInput {
   readonly builtAt: string;
   readonly data: RenderData;
   readonly engine: EngineAssets;
-  /** Load the tag manager container script (default off: previews and tests send no tracking traffic). */
+  /**
+   * Load the tag manager container script from {@link RenderInput.tagLoader} (default off: previews and tests send no
+   * tracking traffic).
+   */
   readonly tracking?: boolean;
+  /**
+   * The `https:` URL of the tag manager container script, to which the engine appends the URL-encoded container id
+   * (for example a URL ending in `?id=`). The caller (the platform) supplies it; without it no loader is rendered.
+   */
+  readonly tagLoader?: string;
   /**
    * A local site with no platform behind it (the CLI's `build`): the manifest gets no `/api/` proxy and
    * no `proxy` requirement. Default off, so the platform render keeps its exact bytes.
@@ -114,6 +122,9 @@ const SHA256_HEX = /^[a-f0-9]{64}$/;
 const CSP_ORIGIN =
   /^https:\/\/(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:\/[A-Za-z0-9._~/-]*)?$/;
 const CSP_DIRECTIVES = ["script", "connect", "frame"] as const;
+/** An `https:` URL with a lowercase host, optional port, path and plain query (no quote, space or `<`). */
+const TAG_LOADER =
+  /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:\/[A-Za-z0-9._~/-]*)?(?:\?[A-Za-z0-9._~=&-]*)?$/;
 const HTML = "text/html; charset=utf-8";
 
 interface BoundSection {
@@ -217,6 +228,8 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   }
 
   for (const message of cspOriginProblems(input.cspOrigins)) problems.push(problem("invalid_csp_origin", message));
+  if (input.tagLoader !== undefined && (typeof input.tagLoader !== "string" || !TAG_LOADER.test(input.tagLoader)))
+    problems.push(problem("invalid_tag_loader", "tagLoader is not an https URL"));
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
   if (!parsed.success) {
@@ -297,7 +310,8 @@ function releaseIdOf(input: RenderInput): string {
 
 /** Inline executable scripts of a page (their CSP hashes go into the manifest). */
 function gtmScript(prepared: Prepared): string {
-  return gtmBootstrap(prepared.document.site.gtmId, prepared.input.tracking === true);
+  const { tracking, tagLoader } = prepared.input;
+  return gtmBootstrap(prepared.document.site.gtmId, tracking === true ? tagLoader : undefined);
 }
 
 function chromeOf(document: SiteDocument): SitePayload["chrome"] {

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Hex } from "../../src/render/hash.js";
-import type { EngineAssets, RenderInput } from "../../src/render/index.js";
+import type { CspOrigins, EngineAssets, RenderInput } from "../../src/render/index.js";
 
 export const FIXTURES = join(__dirname, "..", "fixtures", "render");
 
@@ -29,6 +29,26 @@ export const ENGINE: EngineAssets = {
       type: "image/svg+xml",
     },
   ],
+};
+
+/**
+ * Test fixture only: the CSP origins the engine had hard-coded up to `the pre-split engine`, same order. The
+ * platform supplies its own list; the SDK source names none.
+ */
+export const CSP_ORIGINS_300A07E: CspOrigins = {
+  script: [
+    "https://www.googletagmanager.com",
+    "https://www.google.com/recaptcha/",
+    "https://www.gstatic.com/recaptcha/",
+  ],
+  connect: [
+    "https://www.googletagmanager.com",
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://content-firebaseappcheck.googleapis.com",
+    "https://www.google.com/recaptcha/",
+  ],
+  frame: ["https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"],
 };
 
 export const CONFIG_REVISION = "c".repeat(64);

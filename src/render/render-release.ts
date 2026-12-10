@@ -62,6 +62,20 @@ export interface RenderData {
   readonly bindings: Readonly<Record<string, readonly Record<string, unknown>[]>>;
 }
 
+/**
+ * Third-party origins the security header set allows, per directive, in the given order. The caller (the platform)
+ * supplies them; the engine names no provider origin. Each entry is an `https:` origin or path prefix, optionally with
+ * one leading `*.` host label. An output check only, not a security control: the platform decides the list.
+ */
+export interface CspOrigins {
+  /** Listed in `script-src` after `'self'` and the inline-script hashes. */
+  readonly script?: readonly string[];
+  /** Listed in `connect-src` after `'self'`. */
+  readonly connect?: readonly string[];
+  /** The whole `frame-src` list; `frame-src 'none'` when empty. */
+  readonly frame?: readonly string[];
+}
+
 export interface RenderInput {
   /** The raw site document (`{ site, tenant }`) of the published revision; validated here. */
   readonly document: unknown;
@@ -82,6 +96,8 @@ export interface RenderInput {
    * no `proxy` requirement. Default off, so the platform render keeps its exact bytes.
    */
   readonly standalone?: boolean;
+  /** Third-party CSP origins (see {@link CspOrigins}). Without it the security header set lists no third-party origin. */
+  readonly cspOrigins?: CspOrigins;
 }
 
 export type RenderReleaseResult =
@@ -94,6 +110,10 @@ export type RenderPageResult =
 export const RUNTIME_PATH_PATTERN = /^\/_cms\/static\/runtime\.([a-f0-9]{16})\.js$/;
 const ENGINE_FILE_PATH = /^\/(?:_cms\/static\/[A-Za-z0-9._-]+|icon\.svg)$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/;
+/** An `https:` origin or path prefix: lowercase host (one optional leading `*.` label), optional port and path. */
+const CSP_ORIGIN =
+  /^https:\/\/(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:\/[A-Za-z0-9._~/-]*)?$/;
+const CSP_DIRECTIVES = ["script", "connect", "frame"] as const;
 const HTML = "text/html; charset=utf-8";
 
 interface BoundSection {
@@ -125,6 +145,29 @@ function isRecordArray(value: unknown): value is Record<string, unknown>[] {
   return (
     Array.isArray(value) && value.every((item) => item !== null && typeof item === "object" && !Array.isArray(item))
   );
+}
+
+/** Shape and syntax of the CSP origin lists; the messages name the directive and index, never the value. */
+function cspOriginProblems(origins: unknown): string[] {
+  if (origins === undefined) return [];
+  if (origins === null || typeof origins !== "object" || Array.isArray(origins))
+    return ["cspOrigins must be an object"];
+  const messages: string[] = [];
+  for (const key of Object.keys(origins))
+    if (!(CSP_DIRECTIVES as readonly string[]).includes(key)) messages.push(`cspOrigins.${key} is not a directive`);
+  for (const directive of CSP_DIRECTIVES) {
+    const list = (origins as Record<string, unknown>)[directive];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) {
+      messages.push(`cspOrigins.${directive} must be a list`);
+      continue;
+    }
+    list.forEach((entry: unknown, index) => {
+      if (typeof entry !== "string" || !CSP_ORIGIN.test(entry))
+        messages.push(`cspOrigins.${directive}[${index}] is not an https origin or prefix`);
+    });
+  }
+  return messages;
 }
 
 /** Every check of a release, before any byte is produced; an empty problem list means the release can be rendered. */
@@ -172,6 +215,8 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
       ),
     );
   }
+
+  for (const message of cspOriginProblems(input.cspOrigins)) problems.push(problem("invalid_csp_origin", message));
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
   if (!parsed.success) {
@@ -412,22 +457,18 @@ function dataFiles(prepared: Prepared): { files: ReleaseFile[]; entries: Release
 }
 
 /** Security headers of every file; the script policy lists the release's inline-script hashes instead of `'unsafe-inline'`. */
-function securityHeaders(hashes: readonly string[]): Record<string, string> {
-  const scripts = [
-    "'self'",
-    ...hashes.map((hash) => `'${hash}'`),
-    "https://www.googletagmanager.com",
-    "https://www.google.com/recaptcha/",
-    "https://www.gstatic.com/recaptcha/",
-  ];
+function securityHeaders(hashes: readonly string[], origins: CspOrigins = {}): Record<string, string> {
+  const scripts = ["'self'", ...hashes.map((hash) => `'${hash}'`), ...(origins.script ?? [])];
+  const connect = ["'self'", ...(origins.connect ?? [])];
+  const frame = origins.frame && origins.frame.length > 0 ? origins.frame : ["'none'"];
   return {
     "Content-Security-Policy": [
       "default-src 'self'",
       `script-src ${scripts.join(" ")}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
-      "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/",
-      "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
+      `connect-src ${connect.join(" ")}`,
+      `frame-src ${frame.join(" ")}`,
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -495,7 +536,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
     notFound: "/404.html",
     urlStyle: { cleanUrls: true, trailingSlash: false },
     redirects: redirectsOf(input.document).map(({ from, to }) => ({ from, to, status: 301 as const })),
-    headerSets: { security: securityHeaders(inlineScriptHashes) },
+    headerSets: { security: securityHeaders(inlineScriptHashes, input.cspOrigins) },
     headerRules: [
       { match: "/**", set: "security" },
       { match: "/_cms/static/**", cache: "immutable" },

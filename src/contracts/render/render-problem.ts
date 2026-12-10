@@ -19,6 +19,7 @@ export const RENDER_PROBLEM_CODES = [
   "missing_engine_asset",
   "unknown_route",
   "engine_react_mismatch",
+  "invalid_csp_origin",
 ] as const;
 
 export type RenderProblemCode = (typeof RENDER_PROBLEM_CODES)[number];

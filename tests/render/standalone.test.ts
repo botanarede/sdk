@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { renderRelease } from "../../src/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
-import { inputFor } from "./render-helpers.js";
+import { CSP_ORIGINS_300A07E, inputFor } from "./render-helpers.js";
 
 /** One digest over every release file (path, then content hash), manifest included. */
 function releaseDigest(result: ReturnType<typeof renderRelease>): string {
@@ -14,11 +14,12 @@ function releaseDigest(result: ReturnType<typeof renderRelease>): string {
 }
 
 describe("renderRelease standalone option", () => {
-  it("default render bytes are unchanged (byte regression, digests taken at main 43f8987)", () => {
-    expect(releaseDigest(renderRelease(inputFor("tenant-a")))).toBe(
+  it("default render bytes are unchanged (byte regression, digests taken at main 43f8987, with the 300a07e CSP origins)", () => {
+    const cspOrigins = CSP_ORIGINS_300A07E;
+    expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
       "d60baafa527e4d32b585adf43105f8700895fface948994436d8d4125c678b42",
     );
-    expect(releaseDigest(renderRelease(inputFor("tenant-b")))).toBe(
+    expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",
     );
   });

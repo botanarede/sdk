@@ -8,11 +8,7 @@
 import { createContext, useContext } from "react";
 import type { TenantConfiguration } from "../schema/index.js";
 import type { ClientServices } from "../client/client-services.js";
-import type {
-  BehaviorPayload,
-  BehaviorDispatchResult,
-  BehaviorEnvironment,
-} from "../behaviors/index.js";
+import type { BehaviorPayload, BehaviorDispatchResult, BehaviorEnvironment } from "../behaviors/index.js";
 
 // ---------------------------------------------------------------------------
 // Context Value
@@ -57,8 +53,7 @@ export function useCmsContext(): CmsContextValue {
   const ctx = useContext(CmsContext);
   if (ctx === null) {
     throw new Error(
-      "useCmsContext must be used within a <CmsProvider>. " +
-        "Wrap your component tree with <CmsProvider>.",
+      "useCmsContext must be used within a <CmsProvider>. " + "Wrap your component tree with <CmsProvider>.",
     );
   }
   return ctx;

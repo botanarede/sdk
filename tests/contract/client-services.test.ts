@@ -11,10 +11,7 @@
  * - BindingResolutionError construction is centralized in binding-service
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  createClientServices,
-  BindingResolutionError,
-} from "../../src/client/index.js";
+import { createClientServices, BindingResolutionError } from "../../src/client/index.js";
 import type { DatabasePort, ContentPort } from "../../src/contracts/ports/index.js";
 import type { DataBinding } from "../../src/schema/index.js";
 
@@ -132,9 +129,7 @@ describe("ClientServices.resolveBinding", () => {
       publicRead: true,
     };
 
-    await expect(services.resolveBinding(binding)).rejects.toThrow(
-      BindingResolutionError,
-    );
+    await expect(services.resolveBinding(binding)).rejects.toThrow(BindingResolutionError);
   });
 
   it("only invokes Port contracts — no other side effects", async () => {
@@ -238,9 +233,7 @@ describe("ClientServices.writeDocument", () => {
   it("throws BindingResolutionError when no DatabasePort provided", async () => {
     const services = createClientServices({});
 
-    await expect(
-      services.writeDocument("path", { x: 1 }),
-    ).rejects.toMatchObject({
+    await expect(services.writeDocument("path", { x: 1 })).rejects.toMatchObject({
       code: "WRITE_FAILED",
     });
   });
@@ -252,9 +245,7 @@ describe("ClientServices.writeDocument", () => {
     });
     const services = createClientServices({ database: mockDb });
 
-    await expect(
-      services.writeDocument("tenants/abc/blocked", { x: 1 }),
-    ).rejects.toMatchObject({
+    await expect(services.writeDocument("tenants/abc/blocked", { x: 1 })).rejects.toMatchObject({
       code: "WRITE_FAILED",
       bindingContext: { path: "tenants/abc/blocked" },
       cause: providerError,
@@ -264,9 +255,7 @@ describe("ClientServices.writeDocument", () => {
   it("passes sectionId in error context when provided", async () => {
     const services = createClientServices({});
 
-    await expect(
-      services.writeDocument("path", {}, { sectionId: "contact" }),
-    ).rejects.toMatchObject({
+    await expect(services.writeDocument("path", {}, { sectionId: "contact" })).rejects.toMatchObject({
       bindingContext: { sectionId: "contact" },
     });
   });
@@ -319,13 +308,8 @@ describe("ClientServices.writeDocument", () => {
 describe("BindingResolutionError centralization", () => {
   it("client-services.ts does not directly construct BindingResolutionError", async () => {
     const { readFile } = await import("node:fs/promises");
-    const source = await readFile(
-      new URL("../../src/client/client-services.ts", import.meta.url),
-      "utf-8",
-    );
+    const source = await readFile(new URL("../../src/client/client-services.ts", import.meta.url), "utf-8");
     expect(source).not.toContain("new BindingResolutionError");
-    expect(source).not.toMatch(
-      /import.*BindingResolutionError.*from.*binding-resolution-error/,
-    );
+    expect(source).not.toMatch(/import.*BindingResolutionError.*from.*binding-resolution-error/);
   });
 });

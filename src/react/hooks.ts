@@ -9,10 +9,7 @@
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { DataBinding } from "../schema/index.js";
-import type {
-  BehaviorPayload,
-  BehaviorDispatchResult,
-} from "../behaviors/index.js";
+import type { BehaviorPayload, BehaviorDispatchResult } from "../behaviors/index.js";
 import type { TenantConfiguration } from "../schema/index.js";
 import type { ClientServices } from "../client/client-services.js";
 import type { BehaviorEnvironment } from "../behaviors/index.js";
@@ -54,9 +51,7 @@ export function useServices(): ClientServices {
  *
  * @throws Error if used outside CmsProvider
  */
-export function useBehavior(): (
-  payload: BehaviorPayload,
-) => Promise<BehaviorDispatchResult> {
+export function useBehavior(): (payload: BehaviorPayload) => Promise<BehaviorDispatchResult> {
   return useCmsContext().dispatch;
 }
 
@@ -95,9 +90,7 @@ export interface BindingState<T = DocumentResult | CollectionResult> {
  * @param binding - DataBinding configuration (or null to skip)
  * @throws Error if used outside CmsProvider
  */
-export function useBinding(
-  binding: DataBinding | null,
-): BindingState {
+export function useBinding(binding: DataBinding | null): BindingState {
   const { services } = useCmsContext();
 
   // Serialize binding for dependency comparison
@@ -136,9 +129,7 @@ export function useBinding(
       .resolveBinding(bindingRef.current!)
       .then((result) => {
         if (cancelled) return;
-        const isEmpty =
-          result === null ||
-          (Array.isArray(result) && result.length === 0);
+        const isEmpty = result === null || (Array.isArray(result) && result.length === 0);
         setState({ loading: false, data: result, error: null, empty: isEmpty });
       })
       .catch((err: unknown) => {

@@ -129,12 +129,8 @@ describe("GenerationService", () => {
       const repo = new JsonTenantRepository();
       const service = new GenerationService({ generator, repository: repo });
 
-      await expect(service.generate({ maxAttempts: 0 })).rejects.toThrow(
-        /maxAttempts must be a positive integer/,
-      );
-      await expect(service.generate({ maxAttempts: -1 })).rejects.toThrow(
-        /maxAttempts must be a positive integer/,
-      );
+      await expect(service.generate({ maxAttempts: 0 })).rejects.toThrow(/maxAttempts must be a positive integer/);
+      await expect(service.generate({ maxAttempts: -1 })).rejects.toThrow(/maxAttempts must be a positive integer/);
       await expect(service.generate({ maxAttempts: Infinity })).rejects.toThrow(
         /maxAttempts must be a positive integer/,
       );

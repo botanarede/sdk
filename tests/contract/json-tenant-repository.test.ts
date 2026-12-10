@@ -263,9 +263,7 @@ describe("JsonTenantRepository", () => {
 
     it("throws INVALID_IDENTIFIER if tenantId in partial is invalid", () => {
       repo.create(makeConfig());
-      expect(() =>
-        repo.update("test-tenant", { tenantId: "BAD!" as unknown as string }),
-      ).toThrow(TenantLifecycleError);
+      expect(() => repo.update("test-tenant", { tenantId: "BAD!" as unknown as string })).toThrow(TenantLifecycleError);
       try {
         repo.update("test-tenant", { tenantId: "BAD!" as unknown as string });
       } catch (e) {
@@ -277,9 +275,7 @@ describe("JsonTenantRepository", () => {
 
     it("rejects changing tenantId to a different valid identifier", () => {
       repo.create(makeConfig());
-      expect(() =>
-        repo.update("test-tenant", { tenantId: "different-tenant" }),
-      ).toThrow(TenantLifecycleError);
+      expect(() => repo.update("test-tenant", { tenantId: "different-tenant" })).toThrow(TenantLifecycleError);
       try {
         repo.update("test-tenant", { tenantId: "different-tenant" });
       } catch (e) {

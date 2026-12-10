@@ -32,10 +32,7 @@ async function normalizeDirectory(directory) {
       const destination = `${source.slice(0, -6)}.d.ts`;
 
       if (await exists(destination)) {
-        const [sourceContents, destinationContents] = await Promise.all([
-          readFile(source),
-          readFile(destination),
-        ]);
+        const [sourceContents, destinationContents] = await Promise.all([readFile(source), readFile(destination)]);
 
         if (!sourceContents.equals(destinationContents)) {
           throw new Error(`Refusing to overwrite differing declaration: ${destination}`);

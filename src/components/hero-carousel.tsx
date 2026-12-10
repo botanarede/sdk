@@ -78,17 +78,14 @@ export function HeroCarousel(props: CmsComponentProps) {
     };
   }, [autoplay, reducedMotion, slides.length, interval]);
 
-  const goToSlide = useCallback(
-    (index: number) => {
-      setCurrentSlide(index);
-      // Reset interval on manual navigation
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    },
-    [],
-  );
+  const goToSlide = useCallback((index: number) => {
+    setCurrentSlide(index);
+    // Reset interval on manual navigation
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -120,11 +117,7 @@ export function HeroCarousel(props: CmsComponentProps) {
   }
 
   if (slides.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No slides configured.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No slides configured.");
   }
 
   const containerStyle = {
@@ -187,18 +180,25 @@ export function HeroCarousel(props: CmsComponentProps) {
         "aria-label": `Slide ${currentSlide + 1} of ${slides.length}`,
         style: { ...slideStyle, opacity: 1 },
       },
-      createElement("picture", null,
+      createElement(
+        "picture",
+        null,
         currentSlideData.mobileImage
           ? createElement("source", {
               media: "(max-width: 768px)",
               srcSet:
-                imageAttributes(currentSlideData.mobileImage, { width: 768, height: 1024, loader: props.imageLoader }).srcSet ??
-                currentSlideData.mobileImage,
+                imageAttributes(currentSlideData.mobileImage, { width: 768, height: 1024, loader: props.imageLoader })
+                  .srcSet ?? currentSlideData.mobileImage,
               sizes: "100vw",
             })
           : null,
         createElement("img", {
-          ...imageAttributes(currentSlideData.desktopImage, { width: 1920, height: 1080, priority: true, loader: props.imageLoader }),
+          ...imageAttributes(currentSlideData.desktopImage, {
+            width: 1920,
+            height: 1080,
+            priority: true,
+            loader: props.imageLoader,
+          }),
           alt: currentSlideData.alt,
           style: { width: "100%", height: "100%", objectFit: "cover" as const },
         }),
@@ -235,7 +235,11 @@ export function HeroCarousel(props: CmsComponentProps) {
               })
             : null,
           overlay.title
-            ? createElement("h1", { style: { fontSize: "2.5rem", fontWeight: 700, marginBottom: "0.5rem" } }, overlay.title)
+            ? createElement(
+                "h1",
+                { style: { fontSize: "2.5rem", fontWeight: 700, marginBottom: "0.5rem" } },
+                overlay.title,
+              )
             : null,
           overlay.tagline
             ? createElement("p", { style: { fontSize: "1.125rem", marginBottom: "1rem" } }, overlay.tagline)

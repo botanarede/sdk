@@ -22,12 +22,7 @@ export type {
   SiteRenderResult,
 } from "./build-types.js";
 
-export type {
-  ProcessExecutor,
-  ProcessResult,
-  ProcessOptions,
-  SpawnedProcess,
-} from "./process-executor.js";
+export type { ProcessExecutor, ProcessResult, ProcessOptions, SpawnedProcess } from "./process-executor.js";
 
 export type { FilesystemPort } from "./filesystem-port.js";
 

@@ -15,16 +15,7 @@
 /**
  * Supported document-store query operators.
  */
-export type QueryOperator =
-  | "=="
-  | "!="
-  | "<"
-  | "<="
-  | ">"
-  | ">="
-  | "in"
-  | "not-in"
-  | "array-contains";
+export type QueryOperator = "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not-in" | "array-contains";
 
 /**
  * A single where-clause filter.

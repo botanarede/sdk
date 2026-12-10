@@ -1,0 +1,6 @@
+dist/
+coverage/
+node_modules/
+pnpm-lock.yaml
+# Golden and sample data are compared as written; keep them byte-stable.
+tests/fixtures/

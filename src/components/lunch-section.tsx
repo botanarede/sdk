@@ -50,11 +50,7 @@ export function LunchSection(props: CmsComponentProps) {
   const links = (props.links as { label: string; href: string }[] | undefined) ?? [];
 
   if (!previewImage && !videoUrl && galleryImages.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No content available.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No content available.");
   }
 
   const mediaContainerStyle = {
@@ -71,7 +67,12 @@ export function LunchSection(props: CmsComponentProps) {
     // Main media
     previewImage && !videoUrl
       ? createElement("img", {
-          ...imageAttributes(previewImage, { width: 1200, height: 675, sizes: "(max-width: 1200px) 100vw, 1200px", loader: props.imageLoader }),
+          ...imageAttributes(previewImage, {
+            width: 1200,
+            height: 675,
+            sizes: "(max-width: 1200px) 100vw, 1200px",
+            loader: props.imageLoader,
+          }),
           alt: heading ?? "Preview",
           style: {
             width: "100%",
@@ -94,16 +95,24 @@ export function LunchSection(props: CmsComponentProps) {
             style: { width: "100%", maxHeight: "32rem", borderRadius: "0.5rem", background: "#000" },
           })
         : createElement(
-          "div",
-          { style: { position: "relative" as const, paddingBottom: "56.25%", height: 0, overflow: "hidden", borderRadius: "0.5rem" } },
-          createElement("iframe", {
-            src: videoUrl,
-            style: { position: "absolute" as const, top: 0, left: 0, width: "100%", height: "100%" },
-            allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
-            allowFullScreen: true,
-            title: heading ?? "Video",
-          }),
-        )
+            "div",
+            {
+              style: {
+                position: "relative" as const,
+                paddingBottom: "56.25%",
+                height: 0,
+                overflow: "hidden",
+                borderRadius: "0.5rem",
+              },
+            },
+            createElement("iframe", {
+              src: videoUrl,
+              style: { position: "absolute" as const, top: 0, left: 0, width: "100%", height: "100%" },
+              allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+              allowFullScreen: true,
+              title: heading ?? "Video",
+            }),
+          )
       : null,
     // Gallery
     galleryImages.length > 0
@@ -113,7 +122,12 @@ export function LunchSection(props: CmsComponentProps) {
           ...galleryImages.map((img, index) =>
             createElement("img", {
               key: index,
-              ...imageAttributes(img.src, { width: 640, height: 384, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+              ...imageAttributes(img.src, {
+                width: 640,
+                height: 384,
+                sizes: "(max-width: 768px) 100vw, 33vw",
+                loader: props.imageLoader,
+              }),
               alt: img.alt,
               style: {
                 width: "100%",
@@ -137,7 +151,13 @@ export function LunchSection(props: CmsComponentProps) {
               {
                 key: link.href,
                 href: link.href,
-                style: { padding: "0.5rem 1rem", borderRadius: "4px", background: css.accent, color: css.accentContrast, textDecoration: "none" },
+                style: {
+                  padding: "0.5rem 1rem",
+                  borderRadius: "4px",
+                  background: css.accent,
+                  color: css.accentContrast,
+                  textDecoration: "none",
+                },
               },
               link.label,
             ),

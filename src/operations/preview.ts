@@ -11,11 +11,7 @@
  */
 import type { ProcessExecutor } from "./process-executor.js";
 import type { FilesystemPort } from "./filesystem-port.js";
-import type {
-  PreviewConfig,
-  PreviewState,
-  PreviewResult,
-} from "./preview-types.js";
+import type { PreviewConfig, PreviewState, PreviewResult } from "./preview-types.js";
 
 // ---------------------------------------------------------------------------
 // Preview Dependencies (injected for testability)
@@ -120,10 +116,7 @@ function parseState(json: string, expectedTenantId: string): PreviewState | null
  * @param deps - Injected dependencies.
  * @returns PreviewResult — discriminated union reporting the action taken.
  */
-export async function startPreview(
-  config: PreviewConfig,
-  deps: PreviewDependencies,
-): Promise<PreviewResult> {
+export async function startPreview(config: PreviewConfig, deps: PreviewDependencies): Promise<PreviewResult> {
   const port = config.port ?? DEFAULT_PORT;
   const pidFile = stateFilePath(config);
 
@@ -211,8 +204,7 @@ export async function startPreview(
     });
     pid = spawned.pid;
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to spawn preview process";
+    const message = error instanceof Error ? error.message : "Failed to spawn preview process";
     return {
       action: "start-failed",
       tenantId: config.tenantId,

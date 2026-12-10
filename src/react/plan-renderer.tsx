@@ -20,9 +20,7 @@ export type { CmsComponentProps } from "../core/component-props.js";
 /**
  * A runtime component map: PascalCase type key → React component.
  */
-export type ComponentMap = Readonly<
-  Record<string, ComponentType<CmsComponentProps>>
->;
+export type ComponentMap = Readonly<Record<string, ComponentType<CmsComponentProps>>>;
 
 /**
  * Props for the PlanRenderer component.
@@ -78,11 +76,7 @@ function defaultRenderError(instance: ResolvedInstance, error: string): ReactNod
  * - Resolved props and a behavior dispatch callback are passed to each component.
  * - Empty plans (plan.empty === true) render nothing.
  */
-export function PlanRenderer({
-  plan,
-  components,
-  renderError = defaultRenderError,
-}: PlanRendererProps): ReactNode {
+export function PlanRenderer({ plan, components, renderError = defaultRenderError }: PlanRendererProps): ReactNode {
   const { dispatch } = useCmsContext();
 
   // Empty plans render nothing
@@ -105,7 +99,8 @@ export function PlanRenderer({
         const sectionId = typeof section.id === "string" ? section.id : `nested-${index}`;
         const componentType = typeof section.type === "string" ? section.type : "";
         const Component = components[componentType];
-        const nestedProps = section.props !== null && typeof section.props === "object" ? (section.props as Record<string, unknown>) : {};
+        const nestedProps =
+          section.props !== null && typeof section.props === "object" ? (section.props as Record<string, unknown>) : {};
         if (!Component) {
           return createElement(
             Fragment,
@@ -129,7 +124,9 @@ export function PlanRenderer({
 
       if (!Component) {
         elements.push(
-          createElement(Fragment, { key: instance.sectionId },
+          createElement(
+            Fragment,
+            { key: instance.sectionId },
             renderError(
               instance,
               `Component "${instance.componentType}" is not registered in the runtime component map.`,

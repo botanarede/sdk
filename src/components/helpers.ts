@@ -66,8 +66,7 @@ export const css = {
 export const sectionStyle: CSSProperties = {
   padding: "2rem 1rem",
   color: css.text,
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
 };
 
 /** Heading styles */

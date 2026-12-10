@@ -23,7 +23,11 @@ export interface HostConfigWriter {
   write(
     manifest: ReleaseManifest,
     options: { readonly upstreams: Readonly<Record<string, UpstreamRef>> },
-  ): { readonly files: Readonly<Record<string, Uint8Array>>; readonly settings?: unknown; readonly gaps: readonly HostConfigGap[] };
+  ): {
+    readonly files: Readonly<Record<string, Uint8Array>>;
+    readonly settings?: unknown;
+    readonly gaps: readonly HostConfigGap[];
+  };
 }
 
 /** Append-only error codes of a publish. */
@@ -60,6 +64,9 @@ export interface HostPublisher extends HostConfigWriter {
     target: HostTarget,
     signal: AbortSignal,
   ): Promise<PublishResult>;
-  live(target: HostTarget, signal: AbortSignal): Promise<{ readonly hostVersion: string; readonly releaseId?: string } | null>;
+  live(
+    target: HostTarget,
+    signal: AbortSignal,
+  ): Promise<{ readonly hostVersion: string; readonly releaseId?: string } | null>;
   rollback(target: HostTarget, hostVersion: string, signal: AbortSignal): Promise<PublishResult>;
 }

@@ -12,15 +12,7 @@ import { fileURLToPath } from "node:url";
  * matches are reported by entry index, never by value.
  */
 
-const SKIPPED_DIRECTORIES = new Set([
-  ".git",
-  "node_modules",
-  "dist",
-  "coverage",
-  ".pnpm-store",
-  ".next",
-  ".turbo",
-]);
+const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", "dist", "coverage", ".pnpm-store", ".next", ".turbo"]);
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -108,7 +100,10 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const scope = denylist.length > 0 ? `credential patterns and ${denylist.length} denylist entries` : "credential patterns (TENANT_DENYLIST unset)";
+  const scope =
+    denylist.length > 0
+      ? `credential patterns and ${denylist.length} denylist entries`
+      : "credential patterns (TENANT_DENYLIST unset)";
   console.log(`Neutrality verification passed: ${scope}.`);
 }
 

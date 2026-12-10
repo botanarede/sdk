@@ -1,11 +1,7 @@
 /**
  * Lifecycle module barrel — tenant configuration lifecycle operations.
  */
-export {
-  TenantLifecycleError,
-  type LifecycleOperation,
-  type LifecycleErrorCode,
-} from "./tenant-lifecycle-error.js";
+export { TenantLifecycleError, type LifecycleOperation, type LifecycleErrorCode } from "./tenant-lifecycle-error.js";
 
 export type { TenantRepository, TenantMetadata } from "./tenant-repository.js";
 

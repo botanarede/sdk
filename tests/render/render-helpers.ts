@@ -18,8 +18,16 @@ const RUNTIME = new TextEncoder().encode("/* synthetic runtime */\n");
 export const ENGINE: EngineAssets = {
   version: "0.0.0-test",
   files: [
-    { path: `/_cms/static/runtime.${sha256Hex(RUNTIME).slice(0, 16)}.js`, content: RUNTIME, type: "text/javascript; charset=utf-8" },
-    { path: "/icon.svg", content: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>\n'), type: "image/svg+xml" },
+    {
+      path: `/_cms/static/runtime.${sha256Hex(RUNTIME).slice(0, 16)}.js`,
+      content: RUNTIME,
+      type: "text/javascript; charset=utf-8",
+    },
+    {
+      path: "/icon.svg",
+      content: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>\n'),
+      type: "image/svg+xml",
+    },
   ],
 };
 
@@ -29,7 +37,12 @@ export const BUILT_AT = "2026-12-09T13:00:00.000Z";
 export function inputFor(name: "tenant-a" | "tenant-b", overrides: Partial<RenderInput> = {}): RenderInput {
   return {
     document: fixture(name),
-    identity: { tenantId: name, revision: 7, configRevision: CONFIG_REVISION, kind: name === "tenant-b" ? "logo-only" : "full" },
+    identity: {
+      tenantId: name,
+      revision: 7,
+      configRevision: CONFIG_REVISION,
+      kind: name === "tenant-b" ? "logo-only" : "full",
+    },
     builtAt: BUILT_AT,
     data: { dataRevision: 3, publicTables: [], bindings: {} },
     engine: ENGINE,
@@ -50,8 +63,23 @@ export function boundDocument(): Record<string, any> {
         {
           id: "agenda-list",
           type: "EventGrid",
-          props: { heading: "Upcoming", ticketLabel: "Tickets", locale: "en-GB", timeZone: "America/Sao_Paulo", emptyMessage: "Nothing yet" },
-          binding: { type: "collection", path: "events", query: { where: [{ field: "date", op: ">=", value: "@today" }], orderBy: "date", orderDirection: "asc", limit: 2 } },
+          props: {
+            heading: "Upcoming",
+            ticketLabel: "Tickets",
+            locale: "en-GB",
+            timeZone: "America/Sao_Paulo",
+            emptyMessage: "Nothing yet",
+          },
+          binding: {
+            type: "collection",
+            path: "events",
+            query: {
+              where: [{ field: "date", op: ">=", value: "@today" }],
+              orderBy: "date",
+              orderDirection: "asc",
+              limit: 2,
+            },
+          },
         },
       ],
     },
@@ -61,7 +89,12 @@ export function boundDocument(): Record<string, any> {
       route: "/photos",
       layoutId: "site",
       sections: [
-        { id: "album-list", type: "AlbumGrid", props: { heading: "Albums", viewLabel: "View", previewLabel: "Preview" }, binding: { type: "collection", path: "albums", query: { orderBy: "order", orderDirection: "asc" } } },
+        {
+          id: "album-list",
+          type: "AlbumGrid",
+          props: { heading: "Albums", viewLabel: "View", previewLabel: "Preview" },
+          binding: { type: "collection", path: "albums", query: { orderBy: "order", orderDirection: "asc" } },
+        },
       ],
     },
   );

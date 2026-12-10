@@ -123,9 +123,7 @@ class ComponentRegistryImpl implements ComponentRegistry {
  * @returns A frozen ComponentRegistry
  * @throws Error if any key is not a valid PascalCase identifier
  */
-export function createRegistry(
-  contracts: Record<string, ComponentContract> = {},
-): ComponentRegistry {
+export function createRegistry(contracts: Record<string, ComponentContract> = {}): ComponentRegistry {
   const registry = new ComponentRegistryImpl(contracts);
   return Object.freeze(registry);
 }

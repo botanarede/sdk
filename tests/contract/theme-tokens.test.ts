@@ -11,10 +11,7 @@ import {
   themeTokens,
   createTailwindPreset,
 } from "../../src/theme/index.js";
-import type {
-  ColorTokens,
-  ThemeTokens,
-} from "../../src/theme/index.js";
+import type { ColorTokens, ThemeTokens } from "../../src/theme/index.js";
 
 describe("Theme Tokens", () => {
   describe("colorTokens", () => {
@@ -73,9 +70,7 @@ describe("Theme Tokens", () => {
     it("provides hex color values for all color token keys", () => {
       const colorKeys = Object.keys(colorTokens);
       for (const key of colorKeys) {
-        expect((lightColors as unknown as Record<string, string>)[key]).toMatch(
-          /^#[0-9a-fA-F]{6}$/,
-        );
+        expect((lightColors as unknown as Record<string, string>)[key]).toMatch(/^#[0-9a-fA-F]{6}$/);
       }
     });
 
@@ -88,9 +83,7 @@ describe("Theme Tokens", () => {
     it("provides hex color values for all color token keys", () => {
       const colorKeys = Object.keys(colorTokens);
       for (const key of colorKeys) {
-        expect((darkColors as unknown as Record<string, string>)[key]).toMatch(
-          /^#[0-9a-fA-F]{6}$/,
-        );
+        expect((darkColors as unknown as Record<string, string>)[key]).toMatch(/^#[0-9a-fA-F]{6}$/);
       }
     });
 

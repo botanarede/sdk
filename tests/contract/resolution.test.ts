@@ -33,9 +33,7 @@ function makeConfig(overrides: Partial<TenantConfiguration> = {}): TenantConfigu
         id: "home",
         title: "Home",
         route: "/",
-        sections: [
-          { id: "hero", type: "HeroCarousel", props: { autoplay: true } },
-        ],
+        sections: [{ id: "hero", type: "HeroCarousel", props: { autoplay: true } }],
       },
     ],
     layouts: [],
@@ -88,10 +86,7 @@ describe("resolve", () => {
       expect(plan.slots[0].instances[0].componentType).toBe("HeroCarousel");
       expect(plan.slots[0].instances[0].props).toEqual({ autoplay: true });
       expect(plan.slots[0].instances[0].binding).toBe(null);
-      expect(plan.slots[0].instances[0].declaredBehaviors).toEqual([
-        "route-navigate",
-        "fullscreen-media",
-      ]);
+      expect(plan.slots[0].instances[0].declaredBehaviors).toEqual(["route-navigate", "fullscreen-media"]);
       expect(plan.diagnostics).toHaveLength(0);
     });
 
@@ -315,9 +310,7 @@ describe("resolve", () => {
       const plan = resolve(config, "/about", registry);
 
       expect(plan.layoutId).toBe(null);
-      expect(plan.diagnostics.some((d) => d.code === "MISSING_LAYOUT_REFERENCE")).toBe(
-        true,
-      );
+      expect(plan.diagnostics.some((d) => d.code === "MISSING_LAYOUT_REFERENCE")).toBe(true);
       // No implicit fallback — plan is empty
       expect(plan.empty).toBe(true);
       expect(plan.slots).toHaveLength(0);
@@ -466,9 +459,7 @@ describe("resolve", () => {
 
       const plan = resolve(config, "/p1", registry, { strict: true });
 
-      expect(plan.diagnostics.some((d) => d.code === "UNREFERENCED_SECTION_STRICT")).toBe(
-        true,
-      );
+      expect(plan.diagnostics.some((d) => d.code === "UNREFERENCED_SECTION_STRICT")).toBe(true);
       // s2 is NOT included in the plan
       const allInstances = plan.slots.flatMap((s) => s.instances);
       expect(allInstances.find((i) => i.sectionId === "s2")).toBeUndefined();
@@ -490,9 +481,7 @@ describe("resolve", () => {
 
       const plan = resolve(config, "/p1", registry, { strict: true });
 
-      expect(plan.diagnostics.some((d) => d.code === "UNREFERENCED_SECTION_STRICT")).toBe(
-        true,
-      );
+      expect(plan.diagnostics.some((d) => d.code === "UNREFERENCED_SECTION_STRICT")).toBe(true);
       expect(plan.slots.flatMap((s) => s.instances)).toHaveLength(0);
     });
 
@@ -539,9 +528,7 @@ describe("resolve", () => {
 
       const plan = resolve(config, "/p1", registry);
 
-      expect(plan.diagnostics.some((d) => d.code === "MISSING_COMPONENT_REFERENCE")).toBe(
-        true,
-      );
+      expect(plan.diagnostics.some((d) => d.code === "MISSING_COMPONENT_REFERENCE")).toBe(true);
       // Still includes the instance with empty behaviors
       expect(plan.slots[0].instances[0].sectionId).toBe("s1");
       expect(plan.slots[0].instances[0].declaredBehaviors).toEqual([]);
@@ -652,9 +639,7 @@ describe("resolve", () => {
             id: "home",
             title: "Home",
             route: "/",
-            sections: [
-              { id: "s1", type: "HeroCarousel", props: { key: "value" } },
-            ],
+            sections: [{ id: "s1", type: "HeroCarousel", props: { key: "value" } }],
           },
         ],
       });
@@ -783,9 +768,7 @@ describe("resolve", () => {
             title: "P1",
             route: "/p1",
             layoutId: "missing",
-            sections: [
-              { id: "s1", type: "Missing", slot: "nonexistent", feature: "gone" },
-            ],
+            sections: [{ id: "s1", type: "Missing", slot: "nonexistent", feature: "gone" }],
           },
         ],
       });

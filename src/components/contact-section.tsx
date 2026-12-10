@@ -29,7 +29,7 @@ interface FormField {
 }
 
 export function ContactSection(props: CmsComponentProps) {
-  const { sectionId, dispatch } = props;
+  const { sectionId } = props;
   const [submitting, setSubmitting] = useState(false);
 
   if (isLoading(props)) {
@@ -115,7 +115,7 @@ export function ContactSection(props: CmsComponentProps) {
     { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Contact" },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     // Contact info
-    (email || whatsapp || location)
+    email || whatsapp || location
       ? createElement(
           "div",
           { style: { marginBottom: "1.5rem", color: css.textMuted, fontSize: "0.875rem" } },
@@ -134,14 +134,17 @@ export function ContactSection(props: CmsComponentProps) {
                 "WhatsApp: ",
                 createElement(
                   "a",
-                  { href: `https://wa.me/${whatsapp.replace(/\D/g, "")}`, style: { color: css.accent }, target: "_blank", rel: "noopener noreferrer" },
+                  {
+                    href: `https://wa.me/${whatsapp.replace(/\D/g, "")}`,
+                    style: { color: css.accent },
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                  },
                   whatsappDisplay ?? whatsapp,
                 ),
               )
             : null,
-          location
-            ? createElement("p", { style: { marginBottom: "0.5rem" } }, "📍 ", location)
-            : null,
+          location ? createElement("p", { style: { marginBottom: "0.5rem" } }, "📍 ", location) : null,
         )
       : null,
     // Form
@@ -157,7 +160,9 @@ export function ContactSection(props: CmsComponentProps) {
                 "label",
                 { htmlFor: `${sectionId}-${field.name}`, style: labelStyle },
                 field.label,
-                field.required ? createElement("span", { "aria-hidden": "true", style: { color: css.accent } }, " *") : null,
+                field.required
+                  ? createElement("span", { "aria-hidden": "true", style: { color: css.accent } }, " *")
+                  : null,
               ),
               field.type === "textarea"
                 ? createElement("textarea", {

@@ -21,18 +21,12 @@ describe("DatabasePort interface", () => {
       async getDocument(path: string): Promise<DocumentResult> {
         return { id: "1", name: "test", _path: path };
       },
-      async queryCollection(
-        path: string,
-        query?: CollectionQuery,
-      ): Promise<CollectionResult> {
+      async queryCollection(path: string, query?: CollectionQuery): Promise<CollectionResult> {
         void path;
         void query;
         return [{ id: "1" }, { id: "2" }];
       },
-      async writeDocument(
-        path: string,
-        data: Record<string, unknown>,
-      ): Promise<void> {
+      async writeDocument(path: string, data: Record<string, unknown>): Promise<void> {
         void path;
         void data;
       },
@@ -47,9 +41,7 @@ describe("DatabasePort interface", () => {
     const coll = await mockDb.queryCollection("tenants/abc/events");
     expect(coll).toHaveLength(2);
 
-    await expect(
-      mockDb.writeDocument("tenants/abc/data/x", { value: 42 }),
-    ).resolves.toBeUndefined();
+    await expect(mockDb.writeDocument("tenants/abc/data/x", { value: 42 })).resolves.toBeUndefined();
   });
 
   it("returns null for missing documents (contractual absence)", async () => {
@@ -74,10 +66,7 @@ describe("DatabasePort interface", () => {
       async getDocument(): Promise<DocumentResult> {
         return null;
       },
-      async queryCollection(
-        _path: string,
-        query?: CollectionQuery,
-      ): Promise<CollectionResult> {
+      async queryCollection(_path: string, query?: CollectionQuery): Promise<CollectionResult> {
         capturedQuery = query;
         return [];
       },
@@ -100,9 +89,7 @@ describe("DatabasePort interface", () => {
     const filter: QueryFilter = { field: "age", op: ">=", value: 18 };
     expect(filter.op).toBe(">=");
 
-    const ops: QueryOperator[] = [
-      "==", "!=", "<", "<=", ">", ">=", "in", "not-in", "array-contains",
-    ];
+    const ops: QueryOperator[] = ["==", "!=", "<", "<=", ">", ">=", "in", "not-in", "array-contains"];
     expect(ops).toHaveLength(9);
   });
 });

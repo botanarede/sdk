@@ -74,10 +74,10 @@ environment variable (comma-separated, case-insensitive). Set it locally before 
 
 ## Error idioms
 
-| Context | Idiom |
-|---------|-------|
-| Invalid tenant data (validation) | Collected `Error[]` in three buckets, never throw |
-| Runtime binding I/O failure | Throw typed `BindingResolutionError` |
-| Behavior dispatch | Return typed `BehaviorDispatchResult`, never throw |
-| Not found (document/content) | Return `null` |
-| Registry collision | Explicit error, never last-write-wins |
+| Context                          | Idiom                                              |
+| -------------------------------- | -------------------------------------------------- |
+| Invalid tenant data (validation) | Collected `Error[]` in three buckets, never throw  |
+| Runtime binding I/O failure      | Throw typed `BindingResolutionError`               |
+| Behavior dispatch                | Return typed `BehaviorDispatchResult`, never throw |
+| Not found (document/content)     | Return `null`                                      |
+| Registry collision               | Explicit error, never last-write-wins              |

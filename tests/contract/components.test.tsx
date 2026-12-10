@@ -108,10 +108,13 @@ describe("StructuredData", () => {
 
   it("renders JSON-LD script with schema data", () => {
     const { container } = render(
-      createElement(StructuredData, baseProps({
-        type: "LocalBusiness",
-        schemaData: { name: "Test Biz" },
-      })),
+      createElement(
+        StructuredData,
+        baseProps({
+          type: "LocalBusiness",
+          schemaData: { name: "Test Biz" },
+        }),
+      ),
     );
     const script = container.querySelector("script[type='application/ld+json']");
     expect(script).not.toBeNull();
@@ -138,13 +141,16 @@ describe("SiteFooter", () => {
 
   it("renders populated footer with brand, links, and copyright", () => {
     render(
-      createElement(SiteFooter, baseProps({
-        brandName: "TestBrand",
-        tagline: "A cool tagline",
-        quickLinks: [{ label: "Home", href: "/" }],
-        social: [{ platform: "Twitter", url: "https://twitter.com/test" }],
-        copyrightYear: 2026,
-      })),
+      createElement(
+        SiteFooter,
+        baseProps({
+          brandName: "TestBrand",
+          tagline: "A cool tagline",
+          quickLinks: [{ label: "Home", href: "/" }],
+          social: [{ platform: "Twitter", url: "https://twitter.com/test" }],
+          copyrightYear: 2026,
+        }),
+      ),
     );
     expect(screen.getByText("TestBrand")).toBeDefined();
     expect(screen.getByText("A cool tagline")).toBeDefined();
@@ -155,9 +161,12 @@ describe("SiteFooter", () => {
 
   it("has keyboard-accessible links", () => {
     render(
-      createElement(SiteFooter, baseProps({
-        quickLinks: [{ label: "About", href: "/about" }],
-      })),
+      createElement(
+        SiteFooter,
+        baseProps({
+          quickLinks: [{ label: "About", href: "/about" }],
+        }),
+      ),
     );
     const link = screen.getByText("About");
     expect(link.tagName).toBe("A");
@@ -183,11 +192,20 @@ describe("MarkdownPage", () => {
 
   it("renders Markdown content through an injected renderer", () => {
     render(
-      createElement(MarkdownPage, baseProps({
-        __content: "# Hello World\n\nContent here",
-        renderMarkdown: (markdown: string) => markdown.split("\n\n").map((block, index) =>
-          index === 0 ? createElement("h1", { key: index }, block.slice(2)) : createElement("p", { key: index }, block)),
-      })),
+      createElement(
+        MarkdownPage,
+        baseProps({
+          __content: "# Hello World\n\nContent here",
+          renderMarkdown: (markdown: string) =>
+            markdown
+              .split("\n\n")
+              .map((block, index) =>
+                index === 0
+                  ? createElement("h1", { key: index }, block.slice(2))
+                  : createElement("p", { key: index }, block),
+              ),
+        }),
+      ),
     );
     expect(screen.getByRole("heading", { name: "Hello World" })).toBeDefined();
     expect(screen.getByText("Content here")).toBeDefined();
@@ -195,9 +213,13 @@ describe("MarkdownPage", () => {
 
   it("never renders raw HTML without a renderer: the content is escaped text", () => {
     const { container } = render(
-      createElement(MarkdownPage, baseProps({
-        __content: 'Safe text <img src="x" onerror="alert(1)"><script>alert(2)</script>\n\n<iframe src="https://example.test"></iframe>',
-      })),
+      createElement(
+        MarkdownPage,
+        baseProps({
+          __content:
+            'Safe text <img src="x" onerror="alert(1)"><script>alert(2)</script>\n\n<iframe src="https://example.test"></iframe>',
+        }),
+      ),
     );
     expect(container.querySelector("img, script, iframe, [onerror]")).toBeNull();
     expect(container.textContent).toContain('Safe text <img src="x"');
@@ -222,14 +244,17 @@ describe("ContactSection", () => {
 
   it("renders form with fields and labels", () => {
     render(
-      createElement(ContactSection, baseProps({
-        heading: "Contact Us",
-        fields: [
-          { name: "name", label: "Name", type: "text", required: true },
-          { name: "email", label: "Email", type: "email" },
-          { name: "message", label: "Message", type: "textarea" },
-        ],
-      })),
+      createElement(
+        ContactSection,
+        baseProps({
+          heading: "Contact Us",
+          fields: [
+            { name: "name", label: "Name", type: "text", required: true },
+            { name: "email", label: "Email", type: "email" },
+            { name: "message", label: "Message", type: "textarea" },
+          ],
+        }),
+      ),
     );
     expect(screen.getByText("Contact Us")).toBeDefined();
     expect(screen.getByLabelText(/Name/)).toBeDefined();
@@ -239,11 +264,14 @@ describe("ContactSection", () => {
 
   it("renders contact info", () => {
     render(
-      createElement(ContactSection, baseProps({
-        email: "test@example.com",
-        whatsapp: "+5511999999999",
-        location: "São Paulo, Brazil",
-      })),
+      createElement(
+        ContactSection,
+        baseProps({
+          email: "test@example.com",
+          whatsapp: "+5511999999999",
+          location: "São Paulo, Brazil",
+        }),
+      ),
     );
     expect(screen.getByText("test@example.com")).toBeDefined();
     expect(screen.getByText("São Paulo, Brazil", { exact: false })).toBeDefined();
@@ -308,13 +336,16 @@ describe("EventGrid", () => {
 
   it("renders event cards in a grid", () => {
     const { container } = render(
-      createElement(EventGrid, baseProps({
-        heading: "Upcoming Events",
-        items: [
-          { id: "1", title: "Concert", date: "2026-08-01", location: "Venue A" },
-          { id: "2", title: "Show", date: "2026-08-15" },
-        ],
-      })),
+      createElement(
+        EventGrid,
+        baseProps({
+          heading: "Upcoming Events",
+          items: [
+            { id: "1", title: "Concert", date: "2026-08-01", location: "Venue A" },
+            { id: "2", title: "Show", date: "2026-08-15" },
+          ],
+        }),
+      ),
     );
     expect(screen.getByText("Upcoming Events")).toBeDefined();
     expect(screen.getByText("Concert")).toBeDefined();
@@ -326,9 +357,12 @@ describe("EventGrid", () => {
 
   it("uses responsive grid with auto-fill", () => {
     const { container } = render(
-      createElement(EventGrid, baseProps({
-        items: [{ id: "1", title: "Event", date: "2026-01-01" }],
-      })),
+      createElement(
+        EventGrid,
+        baseProps({
+          items: [{ id: "1", title: "Event", date: "2026-01-01" }],
+        }),
+      ),
     );
     const grid = container.querySelector("[style*='auto-fill']");
     expect(grid).not.toBeNull();
@@ -402,9 +436,7 @@ describe("HeroCarousel", () => {
       removeListener: vi.fn(),
     }));
 
-    const { container } = render(
-      createElement(HeroCarousel, baseProps({ slides, autoplay: true })),
-    );
+    const { container } = render(createElement(HeroCarousel, baseProps({ slides, autoplay: true })));
     const section = container.querySelector("[data-reduced-motion='true']");
     expect(section).not.toBeNull();
   });
@@ -423,13 +455,16 @@ describe("MembersGrid", () => {
 
   it("renders members in a responsive grid", () => {
     const { container } = render(
-      createElement(MembersGrid, baseProps({
-        heading: "Band Members",
-        members: [
-          { name: "Alice", instrument: "Guitar", photo: "/alice.jpg", instagram: "@alice" },
-          { name: "Bob", instrument: "Bass", photo: "/bob.jpg" },
-        ],
-      })),
+      createElement(
+        MembersGrid,
+        baseProps({
+          heading: "Band Members",
+          members: [
+            { name: "Alice", instrument: "Guitar", photo: "/alice.jpg", instagram: "@alice" },
+            { name: "Bob", instrument: "Bass", photo: "/bob.jpg" },
+          ],
+        }),
+      ),
     );
     expect(screen.getByText("Band Members")).toBeDefined();
     expect(screen.getByText("Alice")).toBeDefined();
@@ -453,11 +488,12 @@ describe("MediaGallery", () => {
 
   it("renders media items with play buttons", () => {
     render(
-      createElement(MediaGallery, baseProps({
-        items: [
-          { title: "Video 1", poster: "/poster1.jpg", videoUrl: "https://youtube.com/1" },
-        ],
-      })),
+      createElement(
+        MediaGallery,
+        baseProps({
+          items: [{ title: "Video 1", poster: "/poster1.jpg", videoUrl: "https://youtube.com/1" }],
+        }),
+      ),
     );
     const playBtn = screen.getByLabelText("Play Video 1");
     expect(playBtn).toBeDefined();
@@ -477,12 +513,15 @@ describe("MenuDisplay", () => {
 
   it("renders menu with navigation", () => {
     render(
-      createElement(MenuDisplay, baseProps({
-        pages: [
-          { front: "/page1-front.jpg", back: "/page1-back.jpg", label: "Page 1" },
-          { front: "/page2-front.jpg" },
-        ],
-      })),
+      createElement(
+        MenuDisplay,
+        baseProps({
+          pages: [
+            { front: "/page1-front.jpg", back: "/page1-back.jpg", label: "Page 1" },
+            { front: "/page2-front.jpg" },
+          ],
+        }),
+      ),
     );
     expect(screen.getByLabelText("Previous page")).toBeDefined();
     expect(screen.getByLabelText("Next page")).toBeDefined();
@@ -491,12 +530,12 @@ describe("MenuDisplay", () => {
 
   it("navigates pages on button click", () => {
     render(
-      createElement(MenuDisplay, baseProps({
-        pages: [
-          { front: "/page1.jpg" },
-          { front: "/page2.jpg" },
-        ],
-      })),
+      createElement(
+        MenuDisplay,
+        baseProps({
+          pages: [{ front: "/page1.jpg" }, { front: "/page2.jpg" }],
+        }),
+      ),
     );
     const nextBtn = screen.getByLabelText("Next page");
     fireEvent.click(nextBtn);
@@ -517,17 +556,20 @@ describe("PhotoGallery", () => {
 
   it("renders photo sections", () => {
     render(
-      createElement(PhotoGallery, baseProps({
-        sections: [
-          {
-            title: "Gallery 1",
-            images: [
-              { src: "/img1.jpg", alt: "Image 1" },
-              { src: "/img2.jpg", alt: "Image 2" },
-            ],
-          },
-        ],
-      })),
+      createElement(
+        PhotoGallery,
+        baseProps({
+          sections: [
+            {
+              title: "Gallery 1",
+              images: [
+                { src: "/img1.jpg", alt: "Image 1" },
+                { src: "/img2.jpg", alt: "Image 2" },
+              ],
+            },
+          ],
+        }),
+      ),
     );
     expect(screen.getByText("Gallery 1")).toBeDefined();
     expect(screen.getByAltText("Image 1")).toBeDefined();
@@ -548,10 +590,13 @@ describe("LunchSection", () => {
 
   it("renders with preview image", () => {
     render(
-      createElement(LunchSection, baseProps({
-        heading: "Lunch Menu",
-        previewImage: "/lunch.jpg",
-      })),
+      createElement(
+        LunchSection,
+        baseProps({
+          heading: "Lunch Menu",
+          previewImage: "/lunch.jpg",
+        }),
+      ),
     );
     expect(screen.getByText("Lunch Menu")).toBeDefined();
     const img = screen.getByAltText("Lunch Menu");
@@ -577,19 +622,20 @@ describe("ContactSectionConnected", () => {
   it("dispatches toast on form submission", async () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
     render(
-      createElement(ContactSectionConnected, baseProps({
-        dispatch,
-        heading: "Contact",
-        fields: [{ name: "msg", label: "Message", type: "text" }],
-      })),
+      createElement(
+        ContactSectionConnected,
+        baseProps({
+          dispatch,
+          heading: "Contact",
+          fields: [{ name: "msg", label: "Message", type: "text" }],
+        }),
+      ),
     );
     const form = screen.getByText("Send").closest("form")!;
     await act(async () => {
       fireEvent.submit(form);
     });
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "toast", severity: "success" }),
-    );
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ kind: "toast", severity: "success" }));
   });
 });
 
@@ -602,14 +648,17 @@ describe("ContactTabsAdvanced", () => {
   it("dispatches tab-sync on tab change", () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
     render(
-      createElement(ContactTabsAdvanced, baseProps({
-        dispatch,
-        tabs: [
-          { id: "a", label: "Tab A", content: "A" },
-          { id: "b", label: "Tab B", content: "B" },
-        ],
-        tabGroupId: "test-group",
-      })),
+      createElement(
+        ContactTabsAdvanced,
+        baseProps({
+          dispatch,
+          tabs: [
+            { id: "a", label: "Tab A", content: "A" },
+            { id: "b", label: "Tab B", content: "B" },
+          ],
+          tabGroupId: "test-group",
+        }),
+      ),
     );
     fireEvent.click(screen.getByText("Tab B"));
     expect(dispatch).toHaveBeenCalledWith({
@@ -634,12 +683,13 @@ describe("RadarSection", () => {
   it("dispatches route-navigate on article click", () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
     render(
-      createElement(RadarSection, baseProps({
-        dispatch,
-        __data: [
-          { id: "1", title: "Article 1", slug: "article-1" },
-        ],
-      })),
+      createElement(
+        RadarSection,
+        baseProps({
+          dispatch,
+          __data: [{ id: "1", title: "Article 1", slug: "article-1" }],
+        }),
+      ),
     );
     fireEvent.click(screen.getByText("Article 1"));
     expect(dispatch).toHaveBeenCalledWith({
@@ -651,10 +701,13 @@ describe("RadarSection", () => {
   it("supports keyboard activation with Enter", () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
     render(
-      createElement(RadarSection, baseProps({
-        dispatch,
-        __data: [{ id: "2", title: "Article 2" }],
-      })),
+      createElement(
+        RadarSection,
+        baseProps({
+          dispatch,
+          __data: [{ id: "2", title: "Article 2" }],
+        }),
+      ),
     );
     const article = screen.getByText("Article 2").closest("[role='link']")!;
     fireEvent.keyDown(article, { key: "Enter" });
@@ -666,12 +719,15 @@ describe("RadarSection", () => {
 
   it("uses responsive grid", () => {
     const { container } = render(
-      createElement(RadarSection, baseProps({
-        __data: [
-          { id: "1", title: "A1" },
-          { id: "2", title: "A2" },
-        ],
-      })),
+      createElement(
+        RadarSection,
+        baseProps({
+          __data: [
+            { id: "1", title: "A1" },
+            { id: "2", title: "A2" },
+          ],
+        }),
+      ),
     );
     const grid = container.querySelector("[style*='auto-fill']");
     expect(grid).not.toBeNull();
@@ -685,10 +741,13 @@ describe("RadarSection", () => {
 describe("StructuredData — XSS sanitization", () => {
   it("escapes angle brackets in JSON-LD output", () => {
     const { container } = render(
-      createElement(StructuredData, baseProps({
-        type: "LocalBusiness",
-        schemaData: { name: "</script><img src=x onerror=alert(1)>" },
-      })),
+      createElement(
+        StructuredData,
+        baseProps({
+          type: "LocalBusiness",
+          schemaData: { name: "</script><img src=x onerror=alert(1)>" },
+        }),
+      ),
     );
     const script = container.querySelector("script[type='application/ld+json']");
     expect(script).not.toBeNull();
@@ -703,9 +762,7 @@ describe("StructuredData — XSS sanitization", () => {
   it("logs warning on error state", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(createElement(StructuredData, errorProps("Schema fetch failed")));
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("Schema fetch failed"),
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("Schema fetch failed"));
     warnSpy.mockRestore();
   });
 });
@@ -718,10 +775,13 @@ describe("SiteFooter — empty state", () => {
 
   it("uses fixed copyright year from props", () => {
     render(
-      createElement(SiteFooter, baseProps({
-        brandName: "TestBrand",
-        copyrightYear: 2025,
-      })),
+      createElement(
+        SiteFooter,
+        baseProps({
+          brandName: "TestBrand",
+          copyrightYear: 2025,
+        }),
+      ),
     );
     expect(screen.getByText(/© 2025/)).toBeDefined();
   });
@@ -750,9 +810,7 @@ describe("HeroCarousel — index clamping", () => {
       { desktopImage: "/s2.jpg", alt: "S2" },
       { desktopImage: "/s3.jpg", alt: "S3" },
     ];
-    const { rerender } = render(
-      createElement(HeroCarousel, baseProps({ slides: slides3, autoplay: false })),
-    );
+    const { rerender } = render(createElement(HeroCarousel, baseProps({ slides: slides3, autoplay: false })));
     // Navigate to slide 3 (index 2)
     const carousel = screen.getByRole("region");
     fireEvent.keyDown(carousel, { key: "ArrowRight" });
@@ -769,21 +827,15 @@ describe("HeroCarousel — index clamping", () => {
   });
 
   it("renders mobileImage via picture source element", () => {
-    const slides = [
-      { desktopImage: "/desktop.jpg", mobileImage: "/mobile.jpg", alt: "Slide" },
-    ];
-    const { container } = render(
-      createElement(HeroCarousel, baseProps({ slides, autoplay: false })),
-    );
+    const slides = [{ desktopImage: "/desktop.jpg", mobileImage: "/mobile.jpg", alt: "Slide" }];
+    const { container } = render(createElement(HeroCarousel, baseProps({ slides, autoplay: false })));
     const source = container.querySelector("source[media='(max-width: 768px)']");
     expect(source).not.toBeNull();
     expect(source!.getAttribute("srcset")).toBe("/mobile.jpg");
   });
 
   it("renders caption text below slide", () => {
-    const slides = [
-      { desktopImage: "/img.jpg", alt: "Slide", caption: "A test caption" },
-    ];
+    const slides = [{ desktopImage: "/img.jpg", alt: "Slide", caption: "A test caption" }];
     render(createElement(HeroCarousel, baseProps({ slides, autoplay: false })));
     expect(screen.getByText("A test caption")).toBeDefined();
   });
@@ -792,13 +844,16 @@ describe("HeroCarousel — index clamping", () => {
 describe("ContactTabs — defaultTab fallback", () => {
   it("falls back to first tab when defaultTab is invalid", () => {
     render(
-      createElement(ContactTabs, baseProps({
-        tabs: [
-          { id: "a", label: "Tab A", content: "Content A" },
-          { id: "b", label: "Tab B", content: "Content B" },
-        ],
-        defaultTab: "nonexistent",
-      })),
+      createElement(
+        ContactTabs,
+        baseProps({
+          tabs: [
+            { id: "a", label: "Tab A", content: "Content A" },
+            { id: "b", label: "Tab B", content: "Content B" },
+          ],
+          defaultTab: "nonexistent",
+        }),
+      ),
     );
     const tabA = screen.getByText("Tab A");
     expect(tabA.getAttribute("aria-selected")).toBe("true");
@@ -808,18 +863,21 @@ describe("ContactTabs — defaultTab fallback", () => {
 describe("PhotoGallery — initialVisibleCount clamping", () => {
   it("clamps initialVisibleCount of 0 to 1", () => {
     render(
-      createElement(PhotoGallery, baseProps({
-        initialVisibleCount: 0,
-        sections: [
-          {
-            title: "Section",
-            images: [
-              { src: "/img1.jpg", alt: "Img 1" },
-              { src: "/img2.jpg", alt: "Img 2" },
-            ],
-          },
-        ],
-      })),
+      createElement(
+        PhotoGallery,
+        baseProps({
+          initialVisibleCount: 0,
+          sections: [
+            {
+              title: "Section",
+              images: [
+                { src: "/img1.jpg", alt: "Img 1" },
+                { src: "/img2.jpg", alt: "Img 2" },
+              ],
+            },
+          ],
+        }),
+      ),
     );
     // With initialVisibleCount clamped to 1, at least one image should render
     expect(screen.getByAltText("Img 1")).toBeDefined();

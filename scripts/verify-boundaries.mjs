@@ -42,9 +42,7 @@ async function listSourceFiles(directory) {
     entries.map(async (entry) => {
       const path = resolve(directory, entry.name);
       if (entry.isDirectory()) return listSourceFiles(path);
-      return entry.isFile() && SOURCE_EXTENSIONS.test(entry.name) && !entry.name.endsWith(".d.ts")
-        ? [path]
-        : [];
+      return entry.isFile() && SOURCE_EXTENSIONS.test(entry.name) && !entry.name.endsWith(".d.ts") ? [path] : [];
     }),
   );
   return files.flat().sort();
@@ -214,7 +212,10 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
 
       if (target && sourceFiles.has(target)) {
         graph.get(file).push({ specifier, target });
-      } else if (!target && (specifier.startsWith(".") || specifier.startsWith("@core/") || specifier.startsWith("@schema/"))) {
+      } else if (
+        !target &&
+        (specifier.startsWith(".") || specifier.startsWith("@core/") || specifier.startsWith("@schema/"))
+      ) {
         errors.push(`Unresolved local import from ${displayPath(file, absoluteRoot)}: ${specifier}`);
       }
     }
@@ -224,9 +225,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   const entryFiles = Object.fromEntries(
     Object.entries(ENTRY_PATHS).map(([name, path]) => [name, resolve(absoluteRoot, path)]),
   );
-  const entryDirectories = Object.fromEntries(
-    Object.entries(entryFiles).map(([name, path]) => [name, dirname(path)]),
-  );
+  const entryDirectories = Object.fromEntries(Object.entries(entryFiles).map(([name, path]) => [name, dirname(path)]));
   // Contracts are a leaf every entry may import (checked separately below).
   // The render engine composes root, react, theme and components; no other entry reaches it.
   const rules = [
@@ -274,8 +273,8 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     errors.push(`Dependency cycle: ${cycle.map((file) => displayPath(file, absoluteRoot)).join(" -> ")}`);
   }
 
-  errors.push(...await verifyContractsLeaf(absoluteRoot, files));
-  errors.push(...await verifyRenderEngine(absoluteRoot, files));
+  errors.push(...(await verifyContractsLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
   return [...new Set(errors)].sort();
 }
@@ -301,7 +300,8 @@ async function verifyContractsLeaf(projectRoot, files) {
     }
     const code = stripComments(text);
     if (/\bfetch\s*\(/.test(code)) errors.push(`contracts leaf rule: ${label} calls fetch`);
-    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code)) errors.push(`contracts leaf rule: ${label} reads the environment`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`contracts leaf rule: ${label} reads the environment`);
   }
   return errors;
 }
@@ -313,15 +313,32 @@ const RENDER_FETCH_ALLOWED = "src/render/browser/data-file.ts";
 
 /** Runtime (value) import specifiers: `import type`, `export type` and all-type named imports are skipped. */
 function collectRuntimeSpecifiers(sourceText, fileName) {
-  const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
   const specifiers = [];
   for (const node of sourceFile.statements) {
     if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
       const clause = node.importClause;
-      const typeOnly = clause && (clause.isTypeOnly || (!clause.name && clause.namedBindings && ts.isNamedImports(clause.namedBindings) &&
-        clause.namedBindings.elements.length > 0 && clause.namedBindings.elements.every((element) => element.isTypeOnly)));
+      const typeOnly =
+        clause &&
+        (clause.isTypeOnly ||
+          (!clause.name &&
+            clause.namedBindings &&
+            ts.isNamedImports(clause.namedBindings) &&
+            clause.namedBindings.elements.length > 0 &&
+            clause.namedBindings.elements.every((element) => element.isTypeOnly)));
       if (!typeOnly) specifiers.push(node.moduleSpecifier.text);
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier) && !node.isTypeOnly) {
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteralLike(node.moduleSpecifier) &&
+      !node.isTypeOnly
+    ) {
       specifiers.push(node.moduleSpecifier.text);
     }
   }
@@ -340,7 +357,13 @@ async function verifyRenderEngine(projectRoot, files) {
   const entry = resolve(projectRoot, ENTRY_PATHS.render);
   if (!files.includes(entry)) return errors;
   const options = loadCompilerOptions(projectRoot);
-  const forbidden = ["src/contracts/ports", "src/client/cms-api-client.ts", "src/operations", "src/cli", "src/render/browser"].map((path) => resolve(projectRoot, path));
+  const forbidden = [
+    "src/contracts/ports",
+    "src/client/cms-api-client.ts",
+    "src/operations",
+    "src/cli",
+    "src/render/browser",
+  ].map((path) => resolve(projectRoot, path));
   const seen = new Set();
   const queue = [[entry]];
   while (queue.length > 0) {
@@ -375,7 +398,8 @@ function renderFileProblems(label, text, fetchAllowed) {
   const errors = [];
   const code = stripComments(text);
   if (/["']node:[^"']+["']/.test(code)) errors.push(`render engine rule: ${label} imports a node: built-in`);
-  if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code)) errors.push(`render engine rule: ${label} reads the environment`);
+  if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+    errors.push(`render engine rule: ${label} reads the environment`);
   if (!fetchAllowed && /(?<![.\w$])fetch(?![\w$])/.test(code)) errors.push(`render engine rule: ${label} uses fetch`);
   return errors;
 }

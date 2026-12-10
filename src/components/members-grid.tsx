@@ -51,11 +51,7 @@ export function MembersGrid(props: CmsComponentProps) {
   const members = (props.members as MemberItem[] | undefined) ?? [];
 
   if (members.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No members to display.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No members to display.");
   }
 
   return createElement(
@@ -70,7 +66,12 @@ export function MembersGrid(props: CmsComponentProps) {
           "div",
           { key: member.name, style: { ...cardStyle, textAlign: "center" as const } },
           createElement("img", {
-            ...imageAttributes(member.photo, { width: 640, height: 384, sizes: "(max-width: 768px) 100vw, 25vw", loader: props.imageLoader }),
+            ...imageAttributes(member.photo, {
+              width: 640,
+              height: 384,
+              sizes: "(max-width: 768px) 100vw, 25vw",
+              loader: props.imageLoader,
+            }),
             alt: member.name,
             style: {
               width: "100%",
@@ -81,11 +82,7 @@ export function MembersGrid(props: CmsComponentProps) {
           createElement(
             "div",
             { style: { padding: "1rem" } },
-            createElement(
-              "h3",
-              { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.25rem" } },
-              member.name,
-            ),
+            createElement("h3", { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.25rem" } }, member.name),
             createElement(
               "p",
               { style: { fontSize: "0.875rem", color: css.textMuted, marginBottom: "0.5rem" } },

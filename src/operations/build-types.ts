@@ -23,7 +23,11 @@ export interface SiteRenderInput {
     readonly kind: "full" | "logo-only";
   };
   readonly builtAt: string;
-  readonly data: { readonly dataRevision: number; readonly publicTables: readonly string[]; readonly bindings: Readonly<Record<string, never>> };
+  readonly data: {
+    readonly dataRevision: number;
+    readonly publicTables: readonly string[];
+    readonly bindings: Readonly<Record<string, never>>;
+  };
   readonly engine: unknown;
   readonly standalone: true;
 }
@@ -60,11 +64,7 @@ export interface BuildConfig {
 }
 
 export type BuildFailureCode =
-  | "INVALID_BUILD_CONFIGURATION"
-  | "DOCUMENT_NOT_FOUND"
-  | "INVALID_DOCUMENT"
-  | "RENDER_FAILED"
-  | "WRITE_FAILED";
+  "INVALID_BUILD_CONFIGURATION" | "DOCUMENT_NOT_FOUND" | "INVALID_DOCUMENT" | "RENDER_FAILED" | "WRITE_FAILED";
 
 /** Context of a failed stage; `problems` holds the engine's problems (`code: message`). */
 export interface BuildStageFailure {

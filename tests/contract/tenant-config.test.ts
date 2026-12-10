@@ -160,71 +160,61 @@ describe("TenantConfigurationSchema — valid parsing (AC-1)", () => {
 
 describe("TenantConfigurationSchema — malformed input (AC-1)", () => {
   it("rejects missing tenantId with path-specific issue", () => {
-    const config = { ...validConfig() as object, tenantId: undefined };
+    const config = { ...(validConfig() as object), tenantId: undefined };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const tenantIdIssues = result.error.issues.filter(
-        (i) => i.path.length > 0 && i.path[0] === "tenantId",
-      );
+      const tenantIdIssues = result.error.issues.filter((i) => i.path.length > 0 && i.path[0] === "tenantId");
       expect(tenantIdIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects invalid tenantId with path-specific issue", () => {
-    const config = { ...validConfig() as object, tenantId: "Invalid-Id" };
+    const config = { ...(validConfig() as object), tenantId: "Invalid-Id" };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const tenantIdIssues = result.error.issues.filter(
-        (i) => i.path.length > 0 && i.path[0] === "tenantId",
-      );
+      const tenantIdIssues = result.error.issues.filter((i) => i.path.length > 0 && i.path[0] === "tenantId");
       expect(tenantIdIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects empty name with path-specific issue", () => {
-    const config = { ...validConfig() as object, name: "" };
+    const config = { ...(validConfig() as object), name: "" };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const nameIssues = result.error.issues.filter(
-        (i) => i.path.length > 0 && i.path[0] === "name",
-      );
+      const nameIssues = result.error.issues.filter((i) => i.path.length > 0 && i.path[0] === "name");
       expect(nameIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects empty pages array with path-specific issue", () => {
-    const config = { ...validConfig() as object, pages: [] };
+    const config = { ...(validConfig() as object), pages: [] };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const pageIssues = result.error.issues.filter(
-        (i) => i.path.length > 0 && i.path[0] === "pages",
-      );
+      const pageIssues = result.error.issues.filter((i) => i.path.length > 0 && i.path[0] === "pages");
       expect(pageIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects invalid page route with nested path", () => {
     const config = {
-      ...validConfig() as object,
+      ...(validConfig() as object),
       pages: [{ id: "home", title: "Home", route: "no-slash" }],
     };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const routeIssues = result.error.issues.filter(
-        (i) => i.path.includes("route"),
-      );
+      const routeIssues = result.error.issues.filter((i) => i.path.includes("route"));
       expect(routeIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects invalid section component type (not PascalCase) with path", () => {
     const config = {
-      ...minimalConfig() as object,
+      ...(minimalConfig() as object),
       pages: [
         {
           id: "home",
@@ -237,39 +227,33 @@ describe("TenantConfigurationSchema — malformed input (AC-1)", () => {
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const typeIssues = result.error.issues.filter(
-        (i) => i.path.includes("type"),
-      );
+      const typeIssues = result.error.issues.filter((i) => i.path.includes("type"));
       expect(typeIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects layout with no slots", () => {
     const config = {
-      ...validConfig() as object,
+      ...(validConfig() as object),
       layouts: [{ id: "empty-layout", slots: [] }],
     };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const slotIssues = result.error.issues.filter(
-        (i) => i.path.includes("slots"),
-      );
+      const slotIssues = result.error.issues.filter((i) => i.path.includes("slots"));
       expect(slotIssues.length).toBeGreaterThan(0);
     }
   });
 
   it("rejects missing metadata version", () => {
     const config = {
-      ...validConfig() as object,
+      ...(validConfig() as object),
       metadata: { createdAt: "2026-01-01T00:00:00.000Z" },
     };
     const result = TenantConfigurationSchema.safeParse(config);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const versionIssues = result.error.issues.filter(
-        (i) => i.path.includes("version"),
-      );
+      const versionIssues = result.error.issues.filter((i) => i.path.includes("version"));
       expect(versionIssues.length).toBeGreaterThan(0);
     }
   });
@@ -329,10 +313,8 @@ describe("TenantConfigurationSchema — immutability and serializability (AC-2)"
 
   it("feature keys remain explicit — not inferred from page references", () => {
     const input = {
-      ...minimalConfig() as object,
-      pages: [
-        { id: "home", title: "Home", route: "/", feature: "someFeature" },
-      ],
+      ...(minimalConfig() as object),
+      pages: [{ id: "home", title: "Home", route: "/", feature: "someFeature" }],
     };
 
     const result = TenantConfigurationSchema.safeParse(input);

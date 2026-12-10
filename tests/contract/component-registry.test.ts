@@ -13,9 +13,7 @@ import {
   RegistryCollisionError,
   V1_COMPONENT_CONTRACTS,
 } from "../../src/registry/index.js";
-import type {
-  ComponentContract,
-} from "../../src/registry/index.js";
+import type { ComponentContract } from "../../src/registry/index.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -149,9 +147,7 @@ describe("extendRegistry", () => {
 
   it("throws RegistryCollisionError for duplicate case-sensitive key", () => {
     const base = createRegistry({ HeroCarousel: makeContract() });
-    expect(() =>
-      extendRegistry(base, { HeroCarousel: makeContract() }),
-    ).toThrow(RegistryCollisionError);
+    expect(() => extendRegistry(base, { HeroCarousel: makeContract() })).toThrow(RegistryCollisionError);
   });
 
   it("RegistryCollisionError includes the colliding key", () => {
@@ -338,15 +334,11 @@ describe("prototype pollution protection", () => {
 
 describe("PascalCase key validation", () => {
   it("rejects empty string key", () => {
-    expect(() => createRegistry({ "": makeContract() })).toThrow(
-      /Invalid registry key/,
-    );
+    expect(() => createRegistry({ "": makeContract() })).toThrow(/Invalid registry key/);
   });
 
   it("rejects lowercase-starting key", () => {
-    expect(() => createRegistry({ "fooBar": makeContract() })).toThrow(
-      /Invalid registry key/,
-    );
+    expect(() => createRegistry({ fooBar: makeContract() })).toThrow(/Invalid registry key/);
   });
 
   it("accepts valid PascalCase keys", () => {
@@ -361,8 +353,6 @@ describe("PascalCase key validation", () => {
 
   it("rejects invalid keys in extendRegistry additions", () => {
     const base = createRegistry({ Foo: makeContract() });
-    expect(() => extendRegistry(base, { "bar": makeContract() })).toThrow(
-      /Invalid registry key/,
-    );
+    expect(() => extendRegistry(base, { bar: makeContract() })).toThrow(/Invalid registry key/);
   });
 });

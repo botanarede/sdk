@@ -38,31 +38,21 @@ export interface ClientServices {
    *
    * @throws BindingResolutionError on provider failure
    */
-  resolveBinding(
-    binding: DataBinding,
-    options?: ResolveBindingOptions,
-  ): Promise<DocumentResult | CollectionResult>;
+  resolveBinding(binding: DataBinding, options?: ResolveBindingOptions): Promise<DocumentResult | CollectionResult>;
 
   /**
    * Load content through the Content Port.
    *
    * @throws BindingResolutionError on provider failure
    */
-  loadContent(
-    path: string,
-    options?: ResolveBindingOptions,
-  ): Promise<ContentResult | null>;
+  loadContent(path: string, options?: ResolveBindingOptions): Promise<ContentResult | null>;
 
   /**
    * Write a document through the Database Port.
    *
    * @throws BindingResolutionError on provider failure
    */
-  writeDocument(
-    path: string,
-    data: Record<string, unknown>,
-    options?: ResolveBindingOptions,
-  ): Promise<void>;
+  writeDocument(path: string, data: Record<string, unknown>, options?: ResolveBindingOptions): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,20 +95,13 @@ export function createClientServices(config: ClientServicesConfig): ClientServic
       return result as DocumentResult | CollectionResult;
     },
 
-    async loadContent(
-      path: string,
-      options?: ResolveBindingOptions,
-    ): Promise<ContentResult | null> {
+    async loadContent(path: string, options?: ResolveBindingOptions): Promise<ContentResult | null> {
       // Delegate port validation to binding-service (sole error constructor)
       const validatedPort = requireContentPort(content, path, options);
       return resolveContent(path, validatedPort, options);
     },
 
-    async writeDocument(
-      path: string,
-      data: Record<string, unknown>,
-      options?: ResolveBindingOptions,
-    ): Promise<void> {
+    async writeDocument(path: string, data: Record<string, unknown>, options?: ResolveBindingOptions): Promise<void> {
       // Delegate entirely to binding-service (sole error constructor + deep-copy)
       await resolveWriteDocument(path, data, database, options);
     },

@@ -41,10 +41,7 @@ function deepFreeze<T>(obj: T): T {
 /**
  * Create an empty resolution plan with diagnostics.
  */
-function emptyPlan(
-  route: string,
-  diagnostics: ResolutionDiagnostic[],
-): ResolutionPlan {
+function emptyPlan(route: string, diagnostics: ResolutionDiagnostic[]): ResolutionPlan {
   return Object.freeze({
     pageId: "",
     route,
@@ -59,10 +56,7 @@ function emptyPlan(
  * Check if a feature is enabled in the configuration.
  * A feature reference that is not declared in features is treated as disabled.
  */
-function isFeatureEnabled(
-  featureKey: string | undefined,
-  features: Readonly<Record<string, boolean>>,
-): boolean {
+function isFeatureEnabled(featureKey: string | undefined, features: Readonly<Record<string, boolean>>): boolean {
   if (featureKey === undefined) return true;
   return features[featureKey] === true;
 }
@@ -141,9 +135,7 @@ export function resolve(
   }
 
   // --- Determine available slot ids ---
-  const layoutSlotIds: string[] = layout
-    ? layout.slots.map((s) => s.id)
-    : ["main"];
+  const layoutSlotIds: string[] = layout ? layout.slots.map((s) => s.id) : ["main"];
 
   // --- Process sections into resolved instances ---
   const slotBuckets: Map<string, ResolvedInstance[]> = new Map();
@@ -205,7 +197,13 @@ export function resolve(
             });
           }
         }
-        const instance = resolveInstance(section, registry, diagnostics, options, `pages.${page.id}.sections[${secIdx}]`);
+        const instance = resolveInstance(
+          section,
+          registry,
+          diagnostics,
+          options,
+          `pages.${page.id}.sections[${secIdx}]`,
+        );
         slotBuckets.get("main")!.push(instance);
         continue;
       }
@@ -284,9 +282,7 @@ function resolveInstance(
     : Object.freeze([]);
 
   // Deep-copy props to avoid aliasing caller config
-  const props: Record<string, unknown> = section.props
-    ? structuredClone(section.props)
-    : {};
+  const props: Record<string, unknown> = section.props ? structuredClone(section.props) : {};
 
   // Token resolution: resolve $-prefixed top-level string values
   if (options.tokenContext) {

@@ -40,7 +40,9 @@ const TabDefinitionSchema = z.object({
   label: z.string(),
   content: z.any(), // ReactNode at runtime
   /** Nested section configs rendered by the host renderer. */
-  sections: z.array(z.object({ id: z.string(), type: z.string(), props: z.record(z.string(), z.unknown()).optional() })).optional(),
+  sections: z
+    .array(z.object({ id: z.string(), type: z.string(), props: z.record(z.string(), z.unknown()).optional() }))
+    .optional(),
 });
 
 const EventItemSchema = z.object({
@@ -459,7 +461,16 @@ export const AlbumGridContract: ComponentContract = freeze({
   configSchema: z.object({
     heading: z.string().optional(),
     items: z
-      .array(z.object({ id: z.string(), name: z.string(), date: z.string().optional(), cover: z.string().optional(), link: z.string().optional(), order: z.number().optional() }))
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          date: z.string().optional(),
+          cover: z.string().optional(),
+          link: z.string().optional(),
+          order: z.number().optional(),
+        }),
+      )
       .optional(),
     emptyMessage: z.string().optional(),
     viewLabel: z.string().optional(),

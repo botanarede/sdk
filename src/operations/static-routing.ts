@@ -5,7 +5,11 @@
  * clean URLs without a trailing slash, the 301 redirects, `404.html` with status 404, the header sets, cache classes
  * and `noindex` of the header rules. The manifest's own path is served too (it is not in its file map).
  */
-import { RELEASE_MANIFEST_PATH, type ReleaseCacheClass, type ReleaseManifest } from "../contracts/render/release-manifest.js";
+import {
+  RELEASE_MANIFEST_PATH,
+  type ReleaseCacheClass,
+  type ReleaseManifest,
+} from "../contracts/render/release-manifest.js";
 
 export type StaticRoute =
   | { readonly status: 200 | 404; readonly file: string; readonly headers: Readonly<Record<string, string>> }

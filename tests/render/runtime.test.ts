@@ -20,7 +20,14 @@ function boundInput(): RenderInput {
   const document = boundDocument();
   const plans = bindingPlansOf(SiteDocumentSchema.parse(document));
   const keyOf = (table: string) => plans.find((plan) => plan.table === table)!.bindingKey;
-  return inputFor("tenant-a", { document, data: { dataRevision: 5, publicTables: ["events", "albums"], bindings: { [keyOf("events")]: EVENTS, [keyOf("albums")]: ALBUMS } } });
+  return inputFor("tenant-a", {
+    document,
+    data: {
+      dataRevision: 5,
+      publicTables: ["events", "albums"],
+      bindings: { [keyOf("events")]: EVENTS, [keyOf("albums")]: ALBUMS },
+    },
+  });
 }
 
 function pageOf(input: RenderInput, path: string): string {
@@ -36,9 +43,19 @@ function load(html: string): SitePayload {
 }
 
 const pending = () => new Promise<never>(() => {});
-const api = { getItems: vi.fn(pending), formDefinition: vi.fn(pending), availability: vi.fn(pending), submitForm: vi.fn(pending) };
+const api = {
+  getItems: vi.fn(pending),
+  formDefinition: vi.fn(pending),
+  availability: vi.fn(pending),
+  submitForm: vi.fn(pending),
+};
 // jsdom has no matchMedia; the hero carousel reads the reduced-motion preference after mount.
-window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never;
+window.matchMedia ??= ((query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener() {},
+  removeEventListener() {},
+})) as never;
 const mainText = () => document.querySelector("main")!.textContent!;
 let root: Root | null = null;
 
@@ -55,7 +72,12 @@ async function hydrate(payload: SitePayload) {
   await act(async () => {
     root = hydrateRoot(
       document,
-      createElement(SiteDocument, { lang: document.documentElement.lang, payload, api: api as never, onReady: (u) => (update = u) }),
+      createElement(SiteDocument, {
+        lang: document.documentElement.lang,
+        payload,
+        api: api as never,
+        onReady: (u) => (update = u),
+      }),
       { onRecoverableError: (error) => errors.push(error) },
     );
   });
@@ -64,7 +86,12 @@ async function hydrate(payload: SitePayload) {
 }
 
 describe("hydration", () => {
-  for (const [name, path] of [["tenant-a", "/agenda.html"], ["tenant-a", "/contact.html"], ["tenant-a", "/404.html"], ["tenant-b", "/index.html"]] as const) {
+  for (const [name, path] of [
+    ["tenant-a", "/agenda.html"],
+    ["tenant-a", "/contact.html"],
+    ["tenant-a", "/404.html"],
+    ["tenant-b", "/index.html"],
+  ] as const) {
     it(`${name} ${path} hydrates with no mismatch and keeps the server text`, async () => {
       const input = name === "tenant-a" ? boundInput() : inputFor("tenant-b");
       const payload = load(pageOf(input, path));
@@ -110,10 +137,15 @@ describe("data refresh", () => {
   it("re-renders a bound section for a newer dataRevision, with the deferred filter and limit applied", async () => {
     const payload = load(pageOf(boundInput(), "/agenda.html"));
     const { update } = await hydrate(payload);
-    const { file } = fileFor(payload, { items: [{ id: "e9", title: "Synthetic replaced evening", date: "2026-12-12" }, ...EVENTS] });
+    const { file } = fileFor(payload, {
+      items: [{ id: "e9", title: "Synthetic replaced evening", date: "2026-12-12" }, ...EVENTS],
+    });
     let applied = 0;
     await act(async () => {
-      applied = await refreshBindings(payload, update, { read: async (p) => (p.includes(file.bindingKey) ? file : null), now });
+      applied = await refreshBindings(payload, update, {
+        read: async (p) => (p.includes(file.bindingKey) ? file : null),
+        now,
+      });
     });
     expect(applied).toBe(1);
     const text = mainText();
@@ -152,7 +184,10 @@ describe("data refresh", () => {
     const { update } = await hydrate(payload);
     const { file } = fileFor(payload, { dataRevision: payload.dataRevision, items: EVENTS });
     await act(async () => {
-      await refreshBindings(payload, update, { read: async () => file, now: () => new Date("2026-12-11T15:00:00.000Z") });
+      await refreshBindings(payload, update, {
+        read: async () => file,
+        now: () => new Date("2026-12-11T15:00:00.000Z"),
+      });
     });
     const text = mainText();
     expect(text).not.toContain("Synthetic evening today");
@@ -163,7 +198,11 @@ describe("data refresh", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: 1 }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await readDataFile("/_cms/data/0123456789abcdef.json")).toEqual({ ok: 1 });
-    expect(fetchMock).toHaveBeenCalledWith("/_cms/data/0123456789abcdef.json", { cache: "no-cache", credentials: "omit", redirect: "error" });
+    expect(fetchMock).toHaveBeenCalledWith("/_cms/data/0123456789abcdef.json", {
+      cache: "no-cache",
+      credentials: "omit",
+      redirect: "error",
+    });
     expect(await readDataFile("https://elsewhere.example.test/_cms/data/0123456789abcdef.json")).toBeNull();
     expect(await readDataFile("/api/tables/get-items")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);

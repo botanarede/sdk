@@ -20,12 +20,7 @@ import { z } from "zod";
  * - "document": component can consume a single document from a document port
  * - "content": component can consume rendered content (e.g. markdown HTML)
  */
-export const DataBindingSupportSchema = z.enum([
-  "none",
-  "collection",
-  "document",
-  "content",
-]);
+export const DataBindingSupportSchema = z.enum(["none", "collection", "document", "content"]);
 
 export type DataBindingSupport = z.infer<typeof DataBindingSupportSchema>;
 
@@ -56,13 +51,7 @@ export type BehaviorType = z.infer<typeof BehaviorTypeSchema>;
 /**
  * Component category classification.
  */
-export const ComponentCategorySchema = z.enum([
-  "section",
-  "connected",
-  "content",
-  "layout",
-  "meta",
-]);
+export const ComponentCategorySchema = z.enum(["section", "connected", "content", "layout", "meta"]);
 
 export type ComponentCategory = z.infer<typeof ComponentCategorySchema>;
 

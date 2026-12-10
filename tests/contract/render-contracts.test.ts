@@ -17,7 +17,16 @@ const HEX64 = "a".repeat(64);
 function manifest(overrides: Record<string, unknown> = {}) {
   return {
     schema: 4,
-    release: { id: HEX64, tenantId: "tenant-a", revision: 3, configRevision: HEX64, engineVersion: "0.0.0", kind: "full", builtAt: "2026-12-09T10:00:00.000Z", dataRevision: 1 },
+    release: {
+      id: HEX64,
+      tenantId: "tenant-a",
+      revision: 3,
+      configRevision: HEX64,
+      engineVersion: "0.0.0",
+      kind: "full",
+      builtAt: "2026-12-09T10:00:00.000Z",
+      dataRevision: 1,
+    },
     site: { origin: "https://tenant-a.example.test" },
     files: { "/index.html": { sha256: HEX64, bytes: 10, type: "text/html; charset=utf-8", cache: "page" } },
     routes: { "/": "/index.html" },
@@ -25,7 +34,10 @@ function manifest(overrides: Record<string, unknown> = {}) {
     urlStyle: { cleanUrls: true, trailingSlash: false },
     redirects: [{ from: "/old", to: "/", status: 301 }],
     headerSets: { security: { "X-Frame-Options": "DENY" } },
-    headerRules: [{ match: "/**", set: "security" }, { match: "/_cms/data/**", cache: "data", noindex: true }],
+    headerRules: [
+      { match: "/**", set: "security" },
+      { match: "/_cms/data/**", cache: "data", noindex: true },
+    ],
     proxies: [{ pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true }],
     requires: ["headers", "redirects", "proxy", "cleanUrls", "notFound"],
     inlineScriptHashes: ["sha256-AAAA"],
@@ -42,9 +54,15 @@ describe("ReleaseManifestSchema (schema 4)", () => {
 
   it("refuses another schema, a URL as upstream and a data path that names a table", () => {
     expect(ReleaseManifestSchema.safeParse(manifest({ schema: 3 })).success).toBe(false);
-    const proxied = manifest({ proxies: [{ pathPrefix: "/api/", upstream: "https://api.example.test", required: true, cache: "no-store", noindex: true }] });
+    const proxied = manifest({
+      proxies: [
+        { pathPrefix: "/api/", upstream: "https://api.example.test", required: true, cache: "no-store", noindex: true },
+      ],
+    });
     expect(ReleaseManifestSchema.safeParse(proxied).success).toBe(false);
-    const named = manifest({ data: [{ bindingKey: "0123456789abcdef", path: "/_cms/data/events.json", sections: ["events"] }] });
+    const named = manifest({
+      data: [{ bindingKey: "0123456789abcdef", path: "/_cms/data/events.json", sections: ["events"] }],
+    });
     expect(ReleaseManifestSchema.safeParse(named).success).toBe(false);
   });
 });
@@ -67,7 +85,10 @@ describe("PublishedDataSchema", () => {
   });
 
   it("refuses a deferred filter whose value is not @today and a key that is not 16 hex", () => {
-    expect(PublishedDataSchema.safeParse({ ...file, deferred: { where: { field: "date", op: ">=", value: "2026-01-01" } } }).success).toBe(false);
+    expect(
+      PublishedDataSchema.safeParse({ ...file, deferred: { where: { field: "date", op: ">=", value: "2026-01-01" } } })
+        .success,
+    ).toBe(false);
     expect(PublishedDataSchema.safeParse({ ...file, bindingKey: "events" }).success).toBe(false);
   });
 });

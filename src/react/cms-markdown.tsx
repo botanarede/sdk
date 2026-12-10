@@ -42,12 +42,7 @@ export interface CmsMarkdownProps {
  *   - error → renders error state
  *   - content=null → renders nothing (empty state)
  */
-export function CmsMarkdown({
-  content,
-  loading = false,
-  error = null,
-  className,
-}: CmsMarkdownProps): ReactNode {
+export function CmsMarkdown({ content, loading = false, error = null, className }: CmsMarkdownProps): ReactNode {
   // Loading state
   if (loading) {
     return createElement(
@@ -72,11 +67,7 @@ export function CmsMarkdown({
         className,
         role: "alert",
       },
-      createElement(
-        "p",
-        { style: { color: "#991b1b" } },
-        `[Markdown Error] ${error.message}`,
-      ),
+      createElement("p", { style: { color: "#991b1b" } }, `[Markdown Error] ${error.message}`),
     );
   }
 
@@ -86,9 +77,5 @@ export function CmsMarkdown({
   }
 
   // Render with defaults only — no rehype-raw, no custom plugins
-  return createElement(
-    "div",
-    { "data-cms-markdown": true, className },
-    createElement(Markdown, { children: content }),
-  );
+  return createElement("div", { "data-cms-markdown": true, className }, createElement(Markdown, { children: content }));
 }

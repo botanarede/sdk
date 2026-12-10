@@ -16,7 +16,11 @@ export interface RefreshDeps {
   readonly now: () => Date;
 }
 
-export async function refreshBindings(payload: SitePayload, update: (data: SectionData) => void, deps: RefreshDeps): Promise<number> {
+export async function refreshBindings(
+  payload: SitePayload,
+  update: (data: SectionData) => void,
+  deps: RefreshDeps,
+): Promise<number> {
   let applied = 0;
   const today = todayIn(deps.now(), payload.timeZone);
   for (const binding of payload.bindings) {
@@ -30,7 +34,8 @@ export async function refreshBindings(payload: SitePayload, update: (data: Secti
     if (!parsed.success || parsed.data.bindingKey !== binding.bindingKey || parsed.data.kind !== binding.kind) continue;
     const file = parsed.data;
     const newer = file.dataRevision > payload.dataRevision;
-    const dayChanged = file.dataRevision === payload.dataRevision && file.deferred?.where !== undefined && today !== payload.snapshotDay;
+    const dayChanged =
+      file.dataRevision === payload.dataRevision && file.deferred?.where !== undefined && today !== payload.snapshotDay;
     if (!newer && !dayChanged) continue;
     const value = file.kind === "document" ? (file.items[0] ?? null) : applyDeferred(file.items, file.deferred, today);
     update(Object.fromEntries(binding.sections.map((sectionId) => [sectionId, value])));

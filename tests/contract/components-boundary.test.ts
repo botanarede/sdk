@@ -22,17 +22,17 @@ const FORBIDDEN_IMPORTS = [
 ];
 
 const ALLOWED_RELATIVE_PREFIXES = [
-  "./",                    // same directory
-  "../core/",             // root types
-  "../behaviors/",        // root behaviors (transitively through core)
-  "../registry/",         // root registry (transitively through core)
-  "../schema/",           // root schema (transitively through core)
-  "../client/",           // root client (transitively through core)
-  "../ports/",            // root ports (transitively through core)
-  "../resolution/",       // root resolution
-  "../lifecycle/",        // root lifecycle
-  "../validation/",       // root validation
-  "../dto/",              // root DTO
+  "./", // same directory
+  "../core/", // root types
+  "../behaviors/", // root behaviors (transitively through core)
+  "../registry/", // root registry (transitively through core)
+  "../schema/", // root schema (transitively through core)
+  "../client/", // root client (transitively through core)
+  "../ports/", // root ports (transitively through core)
+  "../resolution/", // root resolution
+  "../lifecycle/", // root lifecycle
+  "../validation/", // root validation
+  "../dto/", // root DTO
 ];
 
 async function listTsFiles(dir: string): Promise<string[]> {

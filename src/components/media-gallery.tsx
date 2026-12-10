@@ -11,7 +11,6 @@ import {
   isLoading,
   isError,
   getErrorMessage,
-  css,
   sectionStyle,
   headingStyle,
   loadingStyle,
@@ -51,11 +50,7 @@ export function MediaGallery(props: CmsComponentProps) {
   const items = (props.items as MediaItem[] | undefined) ?? [];
 
   if (items.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No media available.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No media available.");
   }
 
   return createElement(
@@ -98,7 +93,12 @@ export function MediaGallery(props: CmsComponentProps) {
                   disabled: !item.videoUrl,
                 },
                 createElement("img", {
-                  ...imageAttributes(item.poster, { width: 640, height: 360, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+                  ...imageAttributes(item.poster, {
+                    width: 640,
+                    height: 360,
+                    sizes: "(max-width: 768px) 100vw, 33vw",
+                    loader: props.imageLoader,
+                  }),
                   alt: item.title,
                   style: { width: "100%", height: "10rem", objectFit: "cover" as const },
                 }),
@@ -121,11 +121,7 @@ export function MediaGallery(props: CmsComponentProps) {
                     )
                   : null,
               ),
-          createElement(
-            "p",
-            { style: { padding: "0.75rem", fontSize: "0.875rem", fontWeight: 500 } },
-            item.title,
-          ),
+          createElement("p", { style: { padding: "0.75rem", fontSize: "0.875rem", fontWeight: 500 } }, item.title),
         ),
       ),
     ),

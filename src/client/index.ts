@@ -3,11 +3,7 @@
  *
  * Architecture: Port-based client services.
  */
-export {
-  BindingResolutionError,
-  type BindingErrorCode,
-  type BindingContext,
-} from "./binding-resolution-error.js";
+export { BindingResolutionError, type BindingErrorCode, type BindingContext } from "./binding-resolution-error.js";
 
 export {
   resolveBinding,
@@ -21,11 +17,7 @@ export {
   type ResolveBindingOptions,
 } from "./binding-service.js";
 
-export {
-  createClientServices,
-  type ClientServices,
-  type ClientServicesConfig,
-} from "./client-services.js";
+export { createClientServices, type ClientServices, type ClientServicesConfig } from "./client-services.js";
 
 export {
   createCmsApiClient,

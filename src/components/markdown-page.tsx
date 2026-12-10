@@ -45,11 +45,7 @@ export function MarkdownPage(props: CmsComponentProps) {
   const className = props.className as string | undefined;
 
   if (!content) {
-    return createElement(
-      "article",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No content available.",
-    );
+    return createElement("article", { "data-section-id": sectionId, style: emptyStyle }, "No content available.");
   }
 
   const articleStyle = {

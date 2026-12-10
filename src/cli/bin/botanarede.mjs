@@ -39,14 +39,7 @@ function error(stage, message) {
 }
 
 /** Options that require a value (not boolean flags). */
-const VALUE_OPTIONS = new Set([
-  "template",
-  "name",
-  "port",
-  "output",
-  "target",
-  "project",
-]);
+const VALUE_OPTIONS = new Set(["template", "name", "port", "output", "target", "project"]);
 
 /** Parse CLI arguments into a command and options object. */
 function parseArgs(argv) {
@@ -108,6 +101,7 @@ async function loadSiteDocument(projectDir) {
       return null;
     }
     // JSON parse error or permission error — report generic message (no credentials in output)
+    // eslint-disable-next-line preserve-caught-error -- the cause is dropped on purpose: it may quote file content.
     throw new Error(`Failed to read ${SITE_FILE}: file is malformed or inaccessible.`);
   }
 }
@@ -139,9 +133,7 @@ async function runBuild(stage, projectDir, outputPath, report = (line) => consol
 
 async function handleInit(options) {
   const template = options.template || "hello-world";
-  const targetDir = options._positional?.[0]
-    ? pathResolve(process.cwd(), options._positional[0])
-    : process.cwd();
+  const targetDir = options._positional?.[0] ? pathResolve(process.cwd(), options._positional[0]) : process.cwd();
   const projectName = options.name || undefined;
 
   log("init", `Scaffolding project with template: ${template}`);
@@ -223,7 +215,10 @@ async function handleDev(options) {
 
   switch (result.action) {
     case "started":
-      log("dev", `Serving out/ on http://127.0.0.1:${result.port} (PID: ${result.pid}); rebuilds when ${SITE_FILE} changes`);
+      log(
+        "dev",
+        `Serving out/ on http://127.0.0.1:${result.port} (PID: ${result.pid}); rebuilds when ${SITE_FILE} changes`,
+      );
       log("dev", "Log: .cms/dev.log. Stop with: botanarede stop");
       break;
     case "already-running":
@@ -274,9 +269,7 @@ async function handleStop(_options) {
   log("stop", `Stopping preview for tenant: ${tenantId}`);
 
   const { stopPreview } = await import("../../operations/index.mjs");
-  const { NodeProcessExecutor } = await import(
-    "../../operations/adapters/node-process-executor.mjs"
-  );
+  const { NodeProcessExecutor } = await import("../../operations/adapters/node-process-executor.mjs");
   const { NodeFilesystem } = await import("../../operations/adapters/node-filesystem.mjs");
 
   const stateDir = pathResolve(projectDir, ".cms");
@@ -323,9 +316,7 @@ async function handleBuild(options) {
     return;
   }
 
-  const outputPath = options.output
-    ? pathResolve(projectDir, options.output)
-    : pathResolve(projectDir, "out");
+  const outputPath = options.output ? pathResolve(projectDir, options.output) : pathResolve(projectDir, "out");
 
   log("build", `Building ${SITE_FILE} with the SDK engine`);
   const result = await runBuild("build", projectDir, outputPath);

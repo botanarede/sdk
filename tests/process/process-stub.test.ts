@@ -30,22 +30,20 @@ describe("process-stub infrastructure", () => {
   });
 
   it("captures stdout from a spawned process", () => {
-    const result = spawnSync(
-      process.execPath,
-      ["-e", 'process.stdout.write("hello stdout")'],
-      { encoding: "utf8", timeout: 5000 },
-    );
+    const result = spawnSync(process.execPath, ["-e", 'process.stdout.write("hello stdout")'], {
+      encoding: "utf8",
+      timeout: 5000,
+    });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("hello stdout");
   });
 
   it("captures stderr from a spawned process", () => {
-    const result = spawnSync(
-      process.execPath,
-      ["-e", 'process.stderr.write("hello stderr")'],
-      { encoding: "utf8", timeout: 5000 },
-    );
+    const result = spawnSync(process.execPath, ["-e", 'process.stderr.write("hello stderr")'], {
+      encoding: "utf8",
+      timeout: 5000,
+    });
 
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("hello stderr");
@@ -65,11 +63,10 @@ describe("process-stub infrastructure", () => {
   }, 30_000);
 
   it("detects process timeout via error property", () => {
-    const result = spawnSync(
-      process.execPath,
-      ["-e", "setTimeout(() => {}, 60000)"],
-      { encoding: "utf8", timeout: 100 },
-    );
+    const result = spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], {
+      encoding: "utf8",
+      timeout: 100,
+    });
 
     // Timed-out processes have result.error set
     expect(result.error).toBeDefined();

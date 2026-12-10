@@ -52,7 +52,9 @@ export function pageHeadTags(document: SiteDocument, page: Page): string {
     meta("og:type", { property: "og:type", content: "website" }),
     meta("twitter:card", { name: "twitter:card", content: imageUrl ? "summary_large_image" : "summary" }),
     meta("twitter:title", { name: "twitter:title", content: title }),
-    description !== undefined ? meta("twitter:description", { name: "twitter:description", content: description }) : null,
+    description !== undefined
+      ? meta("twitter:description", { name: "twitter:description", content: description })
+      : null,
     imageUrl ? meta("twitter:image", { name: "twitter:image", content: imageUrl }) : null,
     image && image.alt ? meta("twitter:image:alt", { name: "twitter:image:alt", content: image.alt }) : null,
     ICON(),
@@ -63,18 +65,32 @@ export function pageHeadTags(document: SiteDocument, page: Page): string {
 /** The metadata tags of the not-found page. */
 export function notFoundHeadTags(): string {
   return renderToStaticMarkup(
-    createElement(Fragment, null, ...BASE_TAGS(), createElement("meta", { key: "robots", name: "robots", content: "noindex, nofollow" }), ICON()),
+    createElement(
+      Fragment,
+      null,
+      ...BASE_TAGS(),
+      createElement("meta", { key: "robots", name: "robots", content: "noindex, nofollow" }),
+      ICON(),
+    ),
   );
 }
 
 /** Structured data of `page`: site-wide objects, the page's own, and its breadcrumb. */
 export function jsonLdBlocks(document: SiteDocument, page: Page): Record<string, unknown>[] {
   const origin = originOf(document);
-  const crumbs = [{ name: document.site.title, route: "/" }, ...(page.route === "/" ? [] : [{ name: page.title, route: page.route }])];
+  const crumbs = [
+    { name: document.site.title, route: "/" },
+    ...(page.route === "/" ? [] : [{ name: page.title, route: page.route }]),
+  ];
   const breadcrumb = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: absolute(crumb.route, origin) })),
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absolute(crumb.route, origin),
+    })),
   };
   return [...document.site.jsonLd, ...(page.seo?.jsonLd ?? []), breadcrumb];
 }
@@ -98,9 +114,18 @@ export function sitemapXml(document: SiteDocument): string {
 /** `robots.txt`: `noindex` pages and declared private paths are disallowed; points at the sitemap. */
 export function robotsTxt(document: SiteDocument): string {
   const { site, tenant } = document;
-  const disallow = [...new Set([...tenant.pages.filter((p) => p.seo?.noindex).map((p) => p.route), ...site.robotsDisallow])];
+  const disallow = [
+    ...new Set([...tenant.pages.filter((p) => p.seo?.noindex).map((p) => p.route), ...site.robotsDisallow]),
+  ];
   const extra = site.robotsExtra.length > 0 ? [...site.robotsExtra, ""] : [];
-  const lines = ["User-agent: *", "Allow: /", ...disallow.map((path) => `Disallow: ${path}`), "", ...extra, `Sitemap: ${originOf(document)}/sitemap.xml`];
+  const lines = [
+    "User-agent: *",
+    "Allow: /",
+    ...disallow.map((path) => `Disallow: ${path}`),
+    "",
+    ...extra,
+    `Sitemap: ${originOf(document)}/sitemap.xml`,
+  ];
   return `${lines.join("\n")}\n`;
 }
 

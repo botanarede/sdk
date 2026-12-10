@@ -17,13 +17,21 @@ import { ENGINE } from "../render/render-helpers.js";
 const HELLO_WORLD = readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8");
 const BUILT_AT = "2026-12-09T12:00:00.000Z";
 
-const engine: SiteEngine = { render: renderRelease as SiteEngine["render"], assets: ENGINE, canonicalJson, sha256Hex, logoOnlyProblems };
+const engine: SiteEngine = {
+  render: renderRelease as SiteEngine["render"],
+  assets: ENGINE,
+  canonicalJson,
+  sha256Hex,
+  logoOnlyProblems,
+};
 
 function listFiles(root: string, dir = root): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? listFiles(root, path) : [`/${relative(root, path)}`];
-  }).sort();
+  return readdirSync(dir)
+    .flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? listFiles(root, path) : [`/${relative(root, path)}`];
+    })
+    .sort();
 }
 
 describe("localRenderInput / siteProblems", () => {
@@ -31,7 +39,12 @@ describe("localRenderInput / siteProblems", () => {
 
   it("derives the local identity from the document", () => {
     const input = localRenderInput(document, BUILT_AT, engine);
-    expect(input.identity).toEqual({ tenantId: "hello-world", revision: 1, configRevision: sha256Hex(canonicalJson(document)), kind: "logo-only" });
+    expect(input.identity).toEqual({
+      tenantId: "hello-world",
+      revision: 1,
+      configRevision: sha256Hex(canonicalJson(document)),
+      kind: "logo-only",
+    });
     expect(input.standalone).toBe(true);
     expect(input.data).toEqual({ dataRevision: 0, publicTables: [], bindings: {} });
   });
@@ -44,7 +57,9 @@ describe("localRenderInput / siteProblems", () => {
   it("reports no problem for the template and the engine's problems otherwise", () => {
     expect(siteProblems(document, engine)).toEqual([]);
     const noBaseUrl = { ...document, site: { ...document.site, baseUrl: undefined } };
-    expect(siteProblems(noBaseUrl, engine)).toContain("missing_base_url: site.baseUrl is required for a static release");
+    expect(siteProblems(noBaseUrl, engine)).toContain(
+      "missing_base_url: site.baseUrl is required for a static release",
+    );
   });
 });
 
@@ -69,7 +84,17 @@ describe("buildSite", () => {
     const expected = renderRelease(localRenderInput(JSON.parse(HELLO_WORLD), BUILT_AT, engine) as never);
     if (!expected.ok) throw new Error("render failed");
     expect(listFiles(out)).toEqual(expected.files.map((f) => f.path).sort());
-    expect(listFiles(out)).toEqual(["/404.html", ENGINE.files[0]!.path, "/cms-release.json", "/icon.svg", "/index.html", "/robots.txt", "/sitemap.xml"].sort());
+    expect(listFiles(out)).toEqual(
+      [
+        "/404.html",
+        ENGINE.files[0]!.path,
+        "/cms-release.json",
+        "/icon.svg",
+        "/index.html",
+        "/robots.txt",
+        "/sitemap.xml",
+      ].sort(),
+    );
     const manifest = JSON.parse(readFileSync(join(out, "cms-release.json"), "utf8"));
     for (const [path, entry] of Object.entries(manifest.files as Record<string, { sha256: string }>)) {
       expect(sha256Hex(new Uint8Array(readFileSync(join(out, path))))).toBe(entry.sha256);
@@ -143,7 +168,9 @@ describe("NodeReleaseOutput", () => {
     const out = join(root, "out");
     mkdirSync(out);
     writeFileSync(join(out, "keep.html"), "old");
-    await expect(new NodeReleaseOutput().replace(out, [{ path: "/../escape.html", content: new Uint8Array() }])).rejects.toThrow("not allowed");
+    await expect(
+      new NodeReleaseOutput().replace(out, [{ path: "/../escape.html", content: new Uint8Array() }]),
+    ).rejects.toThrow("not allowed");
     expect(listFiles(out)).toEqual(["/keep.html"]);
     expect(readdirSync(root)).toEqual(["out"]);
   });

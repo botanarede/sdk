@@ -7,7 +7,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parityDifferences, parityExtract, renderRelease, routeFile, type ParityExtract } from "../../src/render/index.js";
+import {
+  parityDifferences,
+  parityExtract,
+  renderRelease,
+  routeFile,
+  type ParityExtract,
+} from "../../src/render/index.js";
 import { FIXTURES, inputFor } from "./render-helpers.js";
 
 interface Golden {
@@ -21,7 +27,10 @@ interface Golden {
  * paragraph), the reference site shows the same content as escaped text. Everything else of that page is equal.
  */
 const DESIGNED: Record<string, { kinds: string[]; normalize: (body: string) => string }> = {
-  "tenant-a /members": { kinds: ["body"], normalize: (body) => body.replace("<p>Members sign in here.</p>", "Members sign in here.") },
+  "tenant-a /members": {
+    kinds: ["body"],
+    normalize: (body) => body.replace("<p>Members sign in here.</p>", "Members sign in here."),
+  },
 };
 
 for (const tenant of ["tenant-a", "tenant-b"] as const) {
@@ -55,7 +64,8 @@ for (const tenant of ["tenant-a", "tenant-b"] as const) {
 
 describe("parity mode", () => {
   it("strips scripts, comments and the hidden placeholder from the body, and nothing else", () => {
-    const html = '<html><head><title>T</title><meta name="cms-release" content="x"/></head><body><div hidden=""><!--$--><!--/$--></div><p>A<!-- --> B</p><script>x()</script></body></html>';
+    const html =
+      '<html><head><title>T</title><meta name="cms-release" content="x"/></head><body><div hidden=""><!--$--><!--/$--></div><p>A<!-- --> B</p><script>x()</script></body></html>';
     expect(parityExtract(html)).toMatchObject({ body: "<p>A B</p>", metadata: ["title:T"], visibleText: "A B" });
   });
 

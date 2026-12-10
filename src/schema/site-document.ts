@@ -20,7 +20,10 @@ export const SiteSettingsSchema = z.object({
    * visitor request (prerendering). Defaults to `<tenantId>.<SITE_BASE_DOMAIN>`,
    * the host the platform maps on tenant creation.
    */
-  host: z.string().regex(/^[a-z0-9.-]+$/).optional(),
+  host: z
+    .string()
+    .regex(/^[a-z0-9.-]+$/)
+    .optional(),
   /** Public origin used for canonical URLs, Open Graph and the sitemap (e.g. `https://example.com`). */
   baseUrl: z.string().url().optional(),
   /** Default description and keywords when a page declares none. */
@@ -29,7 +32,10 @@ export const SiteSettingsSchema = z.object({
   /** Default Open Graph image. */
   image: z.object({ url: z.string().min(1), alt: z.string().default("") }).optional(),
   /** Google Tag Manager container id; the loader runs only with `SITE_TRACKING=on`. */
-  gtmId: z.string().regex(/^GTM-[A-Z0-9]+$/).optional(),
+  gtmId: z
+    .string()
+    .regex(/^GTM-[A-Z0-9]+$/)
+    .optional(),
   /** Site-wide structured data (organisation, business) rendered on every page. */
   jsonLd: z.array(z.record(z.string(), z.unknown())).default([]),
   /** Extra paths kept out of crawlers besides `noindex` pages. */

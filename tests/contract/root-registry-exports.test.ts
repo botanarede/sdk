@@ -72,8 +72,6 @@ describe("root entry registry exports", () => {
   it("collision error works through root imports", async () => {
     const root = await import("../../src/core/index.js");
     const base = root.createRegistry({ Foo: root.HeroCarouselContract });
-    expect(() =>
-      root.extendRegistry(base, { Foo: root.SiteFooterContract }),
-    ).toThrow(root.RegistryCollisionError);
+    expect(() => root.extendRegistry(base, { Foo: root.SiteFooterContract })).toThrow(root.RegistryCollisionError);
   });
 });

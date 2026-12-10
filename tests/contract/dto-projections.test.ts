@@ -6,10 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { projectPublic, projectAdmin } from "../../src/dto/index.js";
-import type {
-  PublicTenantDTO,
-  AdminTenantDTO,
-} from "../../src/dto/index.js";
+import type { PublicTenantDTO, AdminTenantDTO } from "../../src/dto/index.js";
 import type { TenantConfiguration } from "../../src/schema/index.js";
 
 // ---------------------------------------------------------------------------
@@ -282,7 +279,8 @@ describe("projectAdmin", () => {
     };
     const dto = projectAdmin(config);
     // Mutate the DTO's nested binding query
-    (dto.pages[0].sections[0].binding!.query!.where as Array<{ field: string; op: string; value: unknown }>)[0].value = "mutated";
+    (dto.pages[0].sections[0].binding!.query!.where as Array<{ field: string; op: string; value: unknown }>)[0].value =
+      "mutated";
     // Input unchanged
     expect(config.pages[0].sections[0].binding!.query!.where![0].value).toBe("active");
   });

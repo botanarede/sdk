@@ -10,12 +10,7 @@
  * Input is never mutated. Output is a fresh object graph.
  * Public projection excludes all private/admin data.
  */
-import type {
-  TenantConfiguration,
-  Section,
-  Layout,
-  FeatureFlags,
-} from "../schema/index.js";
+import type { TenantConfiguration, Section, Layout, FeatureFlags } from "../schema/index.js";
 
 // ---------------------------------------------------------------------------
 // Public DTO
@@ -179,12 +174,8 @@ export function projectAdmin(config: TenantConfiguration): AdminTenantDTO {
     metadata: {
       version: config.metadata.version,
       createdAt: config.metadata.createdAt,
-      ...(config.metadata.updatedAt !== undefined
-        ? { updatedAt: config.metadata.updatedAt }
-        : {}),
-      ...(config.metadata.description !== undefined
-        ? { description: config.metadata.description }
-        : {}),
+      ...(config.metadata.updatedAt !== undefined ? { updatedAt: config.metadata.updatedAt } : {}),
+      ...(config.metadata.description !== undefined ? { description: config.metadata.description } : {}),
     },
   };
 }
@@ -201,13 +192,9 @@ function deepCopySection(section: Section): Section {
     id: section.id,
     type: section.type,
     ...(section.slot !== undefined ? { slot: section.slot } : {}),
-    ...(section.props !== undefined
-      ? { props: JSON.parse(JSON.stringify(section.props)) }
-      : {}),
+    ...(section.props !== undefined ? { props: JSON.parse(JSON.stringify(section.props)) } : {}),
     ...(section.feature !== undefined ? { feature: section.feature } : {}),
-    ...(section.binding !== undefined
-      ? { binding: JSON.parse(JSON.stringify(section.binding)) }
-      : {}),
+    ...(section.binding !== undefined ? { binding: JSON.parse(JSON.stringify(section.binding)) } : {}),
   };
 }
 
@@ -219,9 +206,7 @@ function copyLayouts(layouts: Layout[]) {
     id: layout.id,
     slots: layout.slots.map((slot) => ({
       id: slot.id,
-      ...(slot.defaultComponent !== undefined
-        ? { defaultComponent: slot.defaultComponent }
-        : {}),
+      ...(slot.defaultComponent !== undefined ? { defaultComponent: slot.defaultComponent } : {}),
     })),
   }));
 }
@@ -245,9 +230,7 @@ function filterPublicSections(sections: Section[]): PublicSectionDTO[] {
         id: section.id,
         type: section.type,
         ...(section.slot !== undefined ? { slot: section.slot } : {}),
-        ...(section.props !== undefined
-          ? { props: JSON.parse(JSON.stringify(section.props)) }
-          : {}),
+        ...(section.props !== undefined ? { props: JSON.parse(JSON.stringify(section.props)) } : {}),
         ...(section.feature !== undefined ? { feature: section.feature } : {}),
         ...(section.binding !== undefined
           ? {

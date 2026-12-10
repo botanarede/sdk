@@ -39,10 +39,14 @@ const registry = createRegistry({
 describe("resolution deep immutability", () => {
   it("nested props cannot be mutated through the plan", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { nested: { deep: "value" } } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { nested: { deep: "value" } } }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry);
@@ -60,10 +64,14 @@ describe("resolution deep immutability", () => {
   it("mutating plan props does not affect the original config", () => {
     const nestedObj = { items: [1, 2, 3], meta: { count: 3 } };
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { data: nestedObj } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { data: nestedObj } }],
+        },
+      ],
     });
 
     const configSnapshot = JSON.parse(JSON.stringify(config));
@@ -73,18 +81,25 @@ describe("resolution deep immutability", () => {
 
   it("binding with query is deeply frozen", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{
-          id: "s1", type: "Grid",
-          binding: {
-            type: "collection",
-            path: "events",
-            publicRead: true,
-            query: { limit: 10, orderBy: "date", orderDirection: "desc" },
-          },
-        }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [
+            {
+              id: "s1",
+              type: "Grid",
+              binding: {
+                type: "collection",
+                path: "events",
+                publicRead: true,
+                query: { limit: 10, orderBy: "date", orderDirection: "desc" },
+              },
+            },
+          ],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry);
@@ -108,10 +123,14 @@ describe("resolution deep immutability", () => {
       query: { limit: 5, orderBy: "date", orderDirection: "desc" as const },
     };
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Grid", binding }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Grid", binding }],
+        },
+      ],
     });
 
     resolve(config, "/p1", registry);
@@ -126,10 +145,14 @@ describe("resolution deep immutability", () => {
       Widget: makeContract({ declaredBehaviors: [] }),
     });
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Widget" }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Widget" }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", emptyBehaviorRegistry);
@@ -143,10 +166,14 @@ describe("resolution deep immutability", () => {
 
   it("declaredBehaviors from registry is an independent frozen copy", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero" }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero" }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry);

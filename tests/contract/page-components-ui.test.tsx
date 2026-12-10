@@ -7,7 +7,12 @@ import { createElement, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AlbumGrid, ContactTabs, EventGrid, FaqAccordion, MenuDisplay } from "../../src/components/index.js";
 import { DeclaredForm } from "../../src/react/declared-form.js";
-import { bookableDays, createCmsApiClient, type CmsApiClient, type FormDefinition } from "../../src/client/cms-api-client.js";
+import {
+  bookableDays,
+  createCmsApiClient,
+  type CmsApiClient,
+  type FormDefinition,
+} from "../../src/client/cms-api-client.js";
 
 afterEach(() => {
   cleanup();
@@ -46,7 +51,15 @@ describe("MenuDisplay", () => {
   const pages = [{ front: "/menu-front.png", back: "/menu-back.png", label: "Menu" }];
 
   it("flips front and back, and opens/closes fullscreen by button and by Escape", () => {
-    render(createElement(MenuDisplay, { ...base, pages, backLabel: "Back side", frontLabel: "Front side", fullscreenLabel: "Enlarge" }));
+    render(
+      createElement(MenuDisplay, {
+        ...base,
+        pages,
+        backLabel: "Back side",
+        frontLabel: "Front side",
+        fullscreenLabel: "Enlarge",
+      }),
+    );
     const image = () => screen.getAllByRole("img")[0].getAttribute("src");
     expect(image()).toBe("/menu-front.png");
     fireEvent.click(screen.getByText("Back side"));
@@ -78,7 +91,9 @@ describe("AlbumGrid", () => {
     expect(ids).toEqual(["a", "b", "c"]);
     const links = screen.getAllByText("View");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["https://photos.example/a", "https://photos.example/b"]);
-    expect(links.every((l) => l.getAttribute("target") === "_blank" && l.getAttribute("rel")?.includes("noopener"))).toBe(true);
+    expect(
+      links.every((l) => l.getAttribute("target") === "_blank" && l.getAttribute("rel")?.includes("noopener")),
+    ).toBe(true);
   });
 
   it("the preview modal closes by button, backdrop and Escape, not by a click inside", () => {
@@ -144,7 +159,11 @@ describe("ContactTabs", () => {
     );
   const tabs = [
     { id: "contact", label: "Contact", sections: [{ id: "c", type: "X", props: { text: "Contact panel" } }] },
-    { id: "guest-list", label: "Guest list", sections: [{ id: "g", type: "X", props: { text: "Guest panel", dirty: true } }] },
+    {
+      id: "guest-list",
+      label: "Guest list",
+      sections: [{ id: "g", type: "X", props: { text: "Guest panel", dirty: true } }],
+    },
     { id: "faq", label: "FAQ", sections: [{ id: "f", type: "X", props: { text: "FAQ panel" } }] },
   ];
 
@@ -188,13 +207,21 @@ describe("createCmsApiClient", () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const fetchFn = (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
-      if (url.endsWith("/submit")) return new Response(JSON.stringify({ errors: [{ field: "name", message: "Too short" }] }), { status: 400 });
+      if (url.endsWith("/submit"))
+        return new Response(JSON.stringify({ errors: [{ field: "name", message: "Too short" }] }), { status: 400 });
       return new Response(JSON.stringify({ content: [{ id: "x" }] }), { status: 200 });
     }) as unknown as typeof fetch;
-    const client = createCmsApiClient({ baseUrl: "http://site.localhost:4100/", attestation: async () => "token", fetchFn });
+    const client = createCmsApiClient({
+      baseUrl: "http://site.localhost:4100/",
+      attestation: async () => "token",
+      fetchFn,
+    });
 
     expect(await client.getItems("events")).toEqual([{ id: "x" }]);
-    expect(await client.submitForm("contact", { name: "A" })).toEqual({ kind: "invalid", errors: [{ field: "name", message: "Too short" }] });
+    expect(await client.submitForm("contact", { name: "A" })).toEqual({
+      kind: "invalid",
+      errors: [{ field: "name", message: "Too short" }],
+    });
     expect(calls[0].url).toBe("http://site.localhost:4100/api/tables/get-items");
     expect((calls[0].init.headers as Record<string, string>)["x-client-attestation"]).toBe("token");
   });
@@ -216,29 +243,60 @@ describe("DeclaredForm", () => {
       },
       required: ["name", "guests", "date", "time"],
     },
-    booking: { dateField: "date", slotField: "time", weekdays: [6], slots: ["12:00", "13:00"], blockedDates: ["2026-10-10"] },
+    booking: {
+      dateField: "date",
+      slotField: "time",
+      weekdays: [6],
+      slots: ["12:00", "13:00"],
+      blockedDates: ["2026-10-10"],
+    },
     options: {},
   };
 
-  function fakeApi(definition: FormDefinition, submit: CmsApiClient["submitForm"] = async () => ({ kind: "submitted", id: "new" })) {
+  function fakeApi(
+    definition: FormDefinition,
+    submit: CmsApiClient["submitForm"] = async () => ({ kind: "submitted", id: "new" }),
+  ) {
     return {
       formDefinition: vi.fn(async () => definition),
-      availability: vi.fn(async (_name: string, date: string) => ({ date, slots: [{ slot: "12:00", remaining: 0 }, { slot: "13:00", remaining: 3 }] })),
+      availability: vi.fn(async (_name: string, date: string) => ({
+        date,
+        slots: [
+          { slot: "12:00", remaining: 0 },
+          { slot: "13:00", remaining: 3 },
+        ],
+      })),
       submitForm: vi.fn(submit),
     };
   }
 
   it("renders fields in declaration order with required marks", async () => {
-    render(createElement(DeclaredForm, { name: "booking", api: fakeApi(bookingDefinition), today: new Date(2026, 9, 1) }));
+    render(
+      createElement(DeclaredForm, { name: "booking", api: fakeApi(bookingDefinition), today: new Date(2026, 9, 1) }),
+    );
     const form = await screen.findByRole("form", { name: "Book a table" });
-    expect([...form.querySelectorAll("[data-field]")].map((n) => n.getAttribute("data-field"))).toEqual(["name", "guests", "date", "time", "notes"]);
+    expect([...form.querySelectorAll("[data-field]")].map((n) => n.getAttribute("data-field"))).toEqual([
+      "name",
+      "guests",
+      "date",
+      "time",
+      "notes",
+    ]);
     expect(within(form).getByText("Name").textContent).toBe("Name *");
     expect(within(form).getByText("Notes").textContent).toBe("Notes");
   });
 
   it("offers only bookable days and marks a full slot unavailable", async () => {
     const api = fakeApi(bookingDefinition);
-    render(createElement(DeclaredForm, { name: "booking", api, today: new Date(2026, 9, 1), bookingWindowDays: 21, fullLabel: "full" }));
+    render(
+      createElement(DeclaredForm, {
+        name: "booking",
+        api,
+        today: new Date(2026, 9, 1),
+        bookingWindowDays: 21,
+        fullLabel: "full",
+      }),
+    );
     const day = (await screen.findByLabelText(/Day/)) as HTMLSelectElement;
     const dayValues = [...day.options].map((o) => o.value).filter(Boolean);
     expect(dayValues).toEqual(["2026-10-03", "2026-10-17"]);
@@ -254,9 +312,19 @@ describe("DeclaredForm", () => {
   it("appends a suggestion tag to notes, marks the form dirty, shows API field errors, then success", async () => {
     let attempt = 0;
     const api = fakeApi(bookingDefinition, async () =>
-      ++attempt === 1 ? { kind: "invalid", errors: [{ field: "guests", message: "Between 5 and 20" }] } : { kind: "submitted", id: "new" },
+      ++attempt === 1
+        ? { kind: "invalid", errors: [{ field: "guests", message: "Between 5 and 20" }] }
+        : { kind: "submitted", id: "new" },
     );
-    render(createElement(DeclaredForm, { name: "booking", api, today: new Date(2026, 9, 1), suggestions: { notes: ["Birthday", "Window"] }, successMessage: "Thanks!" }));
+    render(
+      createElement(DeclaredForm, {
+        name: "booking",
+        api,
+        today: new Date(2026, 9, 1),
+        suggestions: { notes: ["Birthday", "Window"] },
+        successMessage: "Thanks!",
+      }),
+    );
     const form = await screen.findByRole("form");
     expect(form.getAttribute("data-dirty")).toBe("false");
     fireEvent.click(screen.getByText("Birthday"));
@@ -281,10 +349,18 @@ describe("DeclaredForm", () => {
       description: "Guest list",
       requiresConfirmation: false,
       input: { type: "object", properties: { event: { fieldType: "select", label: "Event" } }, required: ["event"] },
-      options: { event: [{ value: "e1", label: "First" }, { value: "e2", label: "Second" }] },
+      options: {
+        event: [
+          { value: "e1", label: "First" },
+          { value: "e2", label: "Second" },
+        ],
+      },
     };
     render(createElement(DeclaredForm, { name: "guest-list", api: fakeApi(definition) }));
     const select = (await screen.findByLabelText(/Event/)) as HTMLSelectElement;
-    expect([...select.options].filter((o) => o.value).map((o) => [o.value, o.textContent])).toEqual([["e1", "First"], ["e2", "Second"]]);
+    expect([...select.options].filter((o) => o.value).map((o) => [o.value, o.textContent])).toEqual([
+      ["e1", "First"],
+      ["e2", "Second"],
+    ]);
   });
 });

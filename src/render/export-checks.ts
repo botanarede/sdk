@@ -36,14 +36,15 @@ type Doc = { site?: Record<string, unknown>; tenant?: { pages?: unknown } } | nu
 export function logoOnlyProblems(doc: unknown): string[] {
   const problems: string[] = [];
   const d = doc as Doc;
-  const site = (d && typeof d === "object" ? d.site ?? {} : {}) as Record<string, unknown>;
+  const site = (d && typeof d === "object" ? (d.site ?? {}) : {}) as Record<string, unknown>;
   const pages = (Array.isArray(d?.tenant?.pages) ? d!.tenant!.pages : []) as Array<Record<string, unknown> | null>;
   if (pages.length !== 1 || pages[0]?.route !== "/") problems.push("logo-only: one page with route /");
   if (pages.some((page) => isSet(page?.sections))) problems.push("logo-only: no sections");
   for (const key of ["nav", "menuLinks", "footer", "gtmId", "redirects", "image"]) {
     if (isSet(site[key])) problems.push(`logo-only: no site.${key}`);
   }
-  if (pages.some((page) => isSet((page?.seo as Record<string, unknown> | undefined)?.image))) problems.push("logo-only: no page seo.image");
+  if (pages.some((page) => isSet((page?.seo as Record<string, unknown> | undefined)?.image)))
+    problems.push("logo-only: no page seo.image");
 
   const logo = site.logo as { url?: unknown; alt?: unknown } | undefined;
   const url = logo?.url;
@@ -53,14 +54,23 @@ export function logoOnlyProblems(doc: unknown): string[] {
   } else {
     const bytes = fromBase64(url.slice(url.indexOf(",") + 1)) ?? new Uint8Array();
     if (bytes.length > MAX_LOGO_BYTES) problems.push("logo-only: site.logo is over 200 KiB");
-    else if (bytes.length === 0 || !logoBytesMatch(match[1]!, bytes)) problems.push("logo-only: site.logo bytes do not match its type");
+    else if (bytes.length === 0 || !logoBytesMatch(match[1]!, bytes))
+      problems.push("logo-only: site.logo bytes do not match its type");
   }
   if (typeof logo?.alt !== "string" || logo.alt.trim().length === 0) problems.push("logo-only: site.logo.alt is empty");
   return problems;
 }
 
 export interface ExportProblem {
-  readonly kind: "tenant_mismatch" | "unsafe_route" | "reserved_route" | "duplicate_route" | "missing_root" | "missing_base_url" | "invalid_redirect" | "invalid_document";
+  readonly kind:
+    | "tenant_mismatch"
+    | "unsafe_route"
+    | "reserved_route"
+    | "duplicate_route"
+    | "missing_root"
+    | "missing_base_url"
+    | "invalid_redirect"
+    | "invalid_document";
   readonly message: string;
 }
 
@@ -68,14 +78,16 @@ export interface ExportProblem {
 export function checkExportConfig(doc: unknown, tenantId: string): ExportProblem[] {
   const problems: ExportProblem[] = [];
   const routes: string[] = [];
-  if (!doc || typeof doc !== "object") return [{ kind: "invalid_document", message: "Config document must be a JSON object" }];
+  if (!doc || typeof doc !== "object")
+    return [{ kind: "invalid_document", message: "Config document must be a JSON object" }];
   const { site, tenant } = doc as Record<string, unknown>;
 
   if (!tenant || typeof tenant !== "object") {
     problems.push({ kind: "invalid_document", message: "Config document missing tenant" });
   } else {
     const t = tenant as Record<string, unknown>;
-    if (t.tenantId !== tenantId) problems.push({ kind: "tenant_mismatch", message: "tenant.tenantId must match the release tenant" });
+    if (t.tenantId !== tenantId)
+      problems.push({ kind: "tenant_mismatch", message: "tenant.tenantId must match the release tenant" });
     const pages = t.pages;
     if (!Array.isArray(pages)) {
       problems.push({ kind: "invalid_document", message: "tenant.pages must be an array" });
@@ -92,7 +104,8 @@ export function checkExportConfig(doc: unknown, tenantId: string): ExportProblem
           problems.push({ kind: "unsafe_route", message: `Route is not safe: ${route}` });
         } else {
           const first = route.split("/")[1];
-          if (first && RESERVED_FIRST_SEGMENTS.has(first)) problems.push({ kind: "reserved_route", message: `Route first segment is reserved: ${route}` });
+          if (first && RESERVED_FIRST_SEGMENTS.has(first))
+            problems.push({ kind: "reserved_route", message: `Route first segment is reserved: ${route}` });
         }
         if (routes.includes(route)) problems.push({ kind: "duplicate_route", message: `Duplicate route: ${route}` });
         else routes.push(route);
@@ -105,7 +118,7 @@ export function checkExportConfig(doc: unknown, tenantId: string): ExportProblem
     problems.push({ kind: "invalid_document", message: "Config document missing site" });
   } else {
     const s = site as Record<string, unknown>;
-    let url: URL | null = null;
+    let url: URL | null;
     try {
       url = typeof s.baseUrl === "string" && s.baseUrl ? new URL(s.baseUrl) : null;
     } catch {
@@ -132,7 +145,14 @@ export function checkRedirects(redirects: unknown, routes: readonly string[]): s
   if (!Array.isArray(redirects)) return ["site.redirects must be an array"];
   if (redirects.length > MAX_REDIRECTS) return [`site.redirects exceeds MAX_REDIRECTS (${MAX_REDIRECTS})`];
 
-  const servedPaths = new Set(["/404", "/404.html", "/robots.txt", "/sitemap.xml", "/cms-build.json", "/cms-release.json"]);
+  const servedPaths = new Set([
+    "/404",
+    "/404.html",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/cms-build.json",
+    "/cms-release.json",
+  ]);
   for (const r of routes) {
     if (r === "/") {
       servedPaths.add("/index");
@@ -151,7 +171,8 @@ export function checkRedirects(redirects: unknown, routes: readonly string[]): s
       continue;
     }
     const entryObj = entry as Record<string, unknown>;
-    for (const key of Object.keys(entryObj)) if (key !== "from" && key !== "to") problems.push(`site.redirects[${i}]: unknown key ${key}`);
+    for (const key of Object.keys(entryObj))
+      if (key !== "from" && key !== "to") problems.push(`site.redirects[${i}]: unknown key ${key}`);
     if (!("from" in entryObj)) problems.push(`site.redirects[${i}]: missing key from`);
     if (!("to" in entryObj)) problems.push(`site.redirects[${i}]: missing key to`);
     const { from, to } = entryObj;
@@ -160,11 +181,13 @@ export function checkRedirects(redirects: unknown, routes: readonly string[]): s
       continue;
     }
     const segments = from.split("/").slice(1);
-    const isSafePath = SAFE_LEGACY_PATH_RE.test(from) && from.length <= 256 && !segments.some((seg) => seg === "." || seg === "..");
+    const isSafePath =
+      SAFE_LEGACY_PATH_RE.test(from) && from.length <= 256 && !segments.some((seg) => seg === "." || seg === "..");
     if (!isSafePath) {
       problems.push(`site.redirects[${i}]: from is not a safe legacy path`);
     } else {
-      if (REDIRECT_RESERVED_FIRST.has(segments[0]!)) problems.push(`site.redirects[${i}]: from uses reserved first segment`);
+      if (REDIRECT_RESERVED_FIRST.has(segments[0]!))
+        problems.push(`site.redirects[${i}]: from uses reserved first segment`);
       if (servedPaths.has(from)) problems.push(`site.redirects[${i}]: from is a served path`);
       if (seenFrom.has(from)) problems.push(`site.redirects[${i}]: duplicate from`);
       else seenFrom.add(from);
@@ -180,6 +203,9 @@ export function checkRedirects(redirects: unknown, routes: readonly string[]): s
 
 /** Redirects of a raw document that passed {@link checkRedirects}. */
 export function redirectsOf(doc: unknown): Array<{ from: string; to: string }> {
-  const list = ((doc as { site?: { redirects?: unknown } } | null)?.site?.redirects ?? []) as Array<{ from: string; to: string }>;
+  const list = ((doc as { site?: { redirects?: unknown } } | null)?.site?.redirects ?? []) as Array<{
+    from: string;
+    to: string;
+  }>;
   return Array.isArray(list) ? list.map(({ from, to }) => ({ from, to })) : [];
 }

@@ -48,12 +48,7 @@ describe("TenantLifecycleError", () => {
   });
 
   it("carries all defined error codes", () => {
-    const codes = [
-      "INVALID_IDENTIFIER",
-      "DUPLICATE_TENANT",
-      "TENANT_NOT_FOUND",
-      "VALIDATION_FAILED",
-    ] as const;
+    const codes = ["INVALID_IDENTIFIER", "DUPLICATE_TENANT", "TENANT_NOT_FOUND", "VALIDATION_FAILED"] as const;
 
     for (const code of codes) {
       const err = new TenantLifecycleError({

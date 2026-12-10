@@ -18,21 +18,12 @@ import type { TenantConfiguration } from "../schema/index.js";
 /**
  * Ordered stages of the onboarding workflow.
  */
-export type OnboardStage =
-  | "validate-identifier"
-  | "validate-configuration"
-  | "create"
-  | "preview";
+export type OnboardStage = "validate-identifier" | "validate-configuration" | "create" | "preview";
 
 /**
  * Ordered stages of the update workflow.
  */
-export type UpdateStage =
-  | "validate-identifier"
-  | "read-existing"
-  | "validate-merged"
-  | "update"
-  | "preview";
+export type UpdateStage = "validate-identifier" | "read-existing" | "validate-merged" | "update" | "preview";
 
 // ---------------------------------------------------------------------------
 // Workflow Configuration

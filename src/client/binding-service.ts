@@ -9,17 +9,9 @@
  * Contractual absence remains `null`.
  */
 import type { DataBinding } from "../schema/index.js";
-import type {
-  DatabasePort,
-  DocumentResult,
-  CollectionResult,
-  CollectionQuery,
-} from "../contracts/ports/index.js";
+import type { DatabasePort, DocumentResult, CollectionResult, CollectionQuery } from "../contracts/ports/index.js";
 import type { ContentPort, ContentResult } from "../contracts/ports/index.js";
-import {
-  BindingResolutionError,
-  type BindingContext,
-} from "./binding-resolution-error.js";
+import { BindingResolutionError, type BindingContext } from "./binding-resolution-error.js";
 
 // ---------------------------------------------------------------------------
 // Binding Resolution Result Types
@@ -45,10 +37,7 @@ export type ContentBindingResult = ContentResult | null;
 /**
  * Union of all binding resolution results.
  */
-export type BindingResult =
-  | DocumentBindingResult
-  | CollectionBindingResult
-  | ContentBindingResult;
+export type BindingResult = DocumentBindingResult | CollectionBindingResult | ContentBindingResult;
 
 // ---------------------------------------------------------------------------
 // Binding Service Options
@@ -98,11 +87,7 @@ export async function resolveBinding(
       };
 
       if (!ports.database) {
-        throw new BindingResolutionError(
-          "DOCUMENT_LOAD_FAILED",
-          context,
-          new Error("No DatabasePort provided"),
-        );
+        throw new BindingResolutionError("DOCUMENT_LOAD_FAILED", context, new Error("No DatabasePort provided"));
       }
 
       try {
@@ -120,11 +105,7 @@ export async function resolveBinding(
       };
 
       if (!ports.database) {
-        throw new BindingResolutionError(
-          "COLLECTION_QUERY_FAILED",
-          context,
-          new Error("No DatabasePort provided"),
-        );
+        throw new BindingResolutionError("COLLECTION_QUERY_FAILED", context, new Error("No DatabasePort provided"));
       }
 
       // Deep-copy query values to prevent mutation of caller-owned inputs
@@ -144,11 +125,7 @@ export async function resolveBinding(
       try {
         return await ports.database.queryCollection(binding.path, query);
       } catch (cause: unknown) {
-        throw new BindingResolutionError(
-          "COLLECTION_QUERY_FAILED",
-          context,
-          cause,
-        );
+        throw new BindingResolutionError("COLLECTION_QUERY_FAILED", context, cause);
       }
     }
 
@@ -267,11 +244,7 @@ export async function resolveWriteDocument(
   };
 
   if (!databasePort) {
-    throw new BindingResolutionError(
-      "WRITE_FAILED",
-      context,
-      new Error("No DatabasePort provided"),
-    );
+    throw new BindingResolutionError("WRITE_FAILED", context, new Error("No DatabasePort provided"));
   }
 
   // Deep-copy caller-owned data before passing to adapter

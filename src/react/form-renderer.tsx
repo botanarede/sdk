@@ -75,7 +75,10 @@ export interface FieldExtras {
 const PRIVATE_MEDIA_PREFIX = "/api/uploads/";
 
 /** The `<img>` of an image field: private references go through `previewSrc`, `https:`, `data:` and `blob:` values render directly, anything else renders nothing. */
-function ImagePreview(props: { readonly value: string; readonly previewSrc?: (value: string) => Promise<string | null> }): ReactNode {
+function ImagePreview(props: {
+  readonly value: string;
+  readonly previewSrc?: (value: string) => Promise<string | null>;
+}): ReactNode {
   const { value, previewSrc } = props;
   const direct = /^(https:|data:|blob:)/i.test(value);
   const [resolved, setResolved] = useState<string | null>(null);
@@ -219,7 +222,11 @@ function renderFieldControl(
         },
         createElement("option", { value: "", disabled: true }, extras.placeholder ?? "Select…"),
         ...choices.map((choice) =>
-          createElement("option", { key: choice.value, value: choice.value, disabled: disabled.has(choice.value) }, choice.label),
+          createElement(
+            "option",
+            { key: choice.value, value: choice.value, disabled: disabled.has(choice.value) },
+            choice.label,
+          ),
         ),
       );
     }
@@ -305,10 +312,15 @@ export function FormRenderer({
     const attempt = (uploadAttempts.current[name] ?? 0) + 1;
     uploadAttempts.current[name] = attempt;
     try {
-      void Promise.resolve(onFile(file)).then((value) => {
-        if (uploadAttempts.current[name] === attempt) update(name, value);
-      }, () => undefined);
-    } catch { /* caller owns the error; do not change the field */ }
+      void Promise.resolve(onFile(file)).then(
+        (value) => {
+          if (uploadAttempts.current[name] === attempt) update(name, value);
+        },
+        () => undefined,
+      );
+    } catch {
+      /* caller owns the error; do not change the field */
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -330,7 +342,14 @@ export function FormRenderer({
         field.label,
         isRequired ? createElement("span", { "aria-hidden": true }, " *") : null,
       ),
-      renderFieldControl(name, field, values[name], (value) => update(name, value), extras, extras.onFile ? (file) => upload(name, file, extras.onFile!) : undefined),
+      renderFieldControl(
+        name,
+        field,
+        values[name],
+        (value) => update(name, value),
+        extras,
+        extras.onFile ? (file) => upload(name, file, extras.onFile!) : undefined,
+      ),
       tags.length > 0
         ? createElement(
             "div",
@@ -358,8 +377,15 @@ export function FormRenderer({
 
   return createElement(
     "form",
-    { onSubmit: handleSubmit, "aria-label": declaration.description, "data-dirty": pristine ? "false" : "true", noValidate: true },
+    {
+      onSubmit: handleSubmit,
+      "aria-label": declaration.description,
+      "data-dirty": pristine ? "false" : "true",
+      noValidate: true,
+    },
     createElement("fieldset", { disabled: readOnly, style: { border: 0, padding: 0, margin: 0 } }, ...fields),
-    readOnly ? null : createElement("button", { type: "submit", disabled: isSubmitting, style: submitStyle }, submitLabel),
+    readOnly
+      ? null
+      : createElement("button", { type: "submit", disabled: isSubmitting, style: submitStyle }, submitLabel),
   );
 }

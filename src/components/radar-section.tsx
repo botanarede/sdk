@@ -57,11 +57,7 @@ export function RadarSection(props: CmsComponentProps) {
   const items = limit ? allItems.slice(0, limit) : allItems;
 
   if (items.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      emptyMessage,
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, emptyMessage);
   }
 
   const handleArticleClick = useCallback(
@@ -101,7 +97,12 @@ export function RadarSection(props: CmsComponentProps) {
           },
           article.image
             ? createElement("img", {
-                ...imageAttributes(article.image, { width: 640, height: 360, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+                ...imageAttributes(article.image, {
+                  width: 640,
+                  height: 360,
+                  sizes: "(max-width: 768px) 100vw, 33vw",
+                  loader: props.imageLoader,
+                }),
                 alt: article.title,
                 style: { width: "100%", height: "10rem", objectFit: "cover" as const },
               })
@@ -122,11 +123,7 @@ export function RadarSection(props: CmsComponentProps) {
                 )
               : null,
             article.excerpt
-              ? createElement(
-                  "p",
-                  { style: { fontSize: "0.875rem", color: css.textMuted } },
-                  article.excerpt,
-                )
+              ? createElement("p", { style: { fontSize: "0.875rem", color: css.textMuted } }, article.excerpt)
               : null,
           ),
         ),

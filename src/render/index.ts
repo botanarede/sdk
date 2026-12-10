@@ -7,7 +7,14 @@
  * The shapes it produces (manifest, release file, data file, problems) are contracts in `./contracts`.
  */
 export { renderRelease, renderPage, bindingPlansOf, routeFile, RUNTIME_PATH_PATTERN } from "./render-release.js";
-export type { EngineAssets, EngineFile, RenderData, RenderInput, RenderPageResult, RenderReleaseResult } from "./render-release.js";
+export type {
+  EngineAssets,
+  EngineFile,
+  RenderData,
+  RenderInput,
+  RenderPageResult,
+  RenderReleaseResult,
+} from "./render-release.js";
 export { planBinding, applyDeferred, todayIn } from "./binding.js";
 export type { BindingPlan, BindingPlanResult, SupersetQuery } from "./binding.js";
 export { checkExportConfig, checkRedirects, logoOnlyProblems, SAFE_ROUTE_PATTERN } from "./export-checks.js";
@@ -15,5 +22,14 @@ export type { ExportProblem } from "./export-checks.js";
 export { sha256Hex, cspHash, canonicalJson } from "./hash.js";
 export { robotsTxt, sitemapXml, jsonLdBlocks, gtmBootstrap } from "./seo.js";
 export type { SitePayload, PayloadBinding } from "./site-app.js";
-export { parityExtract, parityDifferences, bodyMarkup, visibleText, linksOf, metadataOf, jsonLdOf, logosOf } from "./parity.js";
+export {
+  parityExtract,
+  parityDifferences,
+  bodyMarkup,
+  visibleText,
+  linksOf,
+  metadataOf,
+  jsonLdOf,
+  logosOf,
+} from "./parity.js";
 export type { ParityExtract, ParityKind } from "./parity.js";

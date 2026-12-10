@@ -1,5 +1,5 @@
 /**
- * Story 22.5 B3: the CSP origins are an engine input. The platform supplies them; without the field the security
+ * The CSP origins are an engine input. The platform supplies them; without the field the security
  * header set lists no third-party origin; malformed entries are a `RenderProblem`. Synthetic data only.
  */
 import { readFileSync } from "node:fs";
@@ -18,7 +18,7 @@ function directive(policy: string, name: string): string {
   return policy.split("; ").find((part) => part.startsWith(`${name} `))!;
 }
 
-describe("CSP origins as an engine input (Story 22.5 B3)", () => {
+describe("CSP origins as an engine input", () => {
   it("with the 300a07e list the header equals the one the engine hard-coded, byte for byte", () => {
     const policy = csp(CSP_ORIGINS_300A07E);
     const result = renderRelease(inputFor("tenant-a"));

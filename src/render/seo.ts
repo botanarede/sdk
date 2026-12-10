@@ -130,15 +130,16 @@ export function robotsTxt(document: SiteDocument): string {
 }
 
 /**
- * Inline GTM bootstrap. `dataLayer` always exists (the site pushes its own events there); the container script loads
- * only when `load` is true, so previews and tests send no tracking traffic.
+ * Inline tag manager bootstrap. `dataLayer` always exists (the site pushes its own events there); the container script
+ * loads only when the caller gives its `loaderUrl` (the container id is appended URL-encoded), so previews and tests
+ * send no tracking traffic. The engine names no loader origin.
  */
-export function gtmBootstrap(gtmId: string | undefined, load: boolean): string {
+export function gtmBootstrap(gtmId: string | undefined, loaderUrl?: string): string {
   const init = "window.dataLayer=window.dataLayer||[];";
   if (!gtmId) return init;
   const start = `window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:${JSON.stringify(gtmId)}});`;
-  const loader = load
-    ? `(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id="+${JSON.stringify(encodeURIComponent(gtmId))};document.head.appendChild(s);})();`
+  const loader = loaderUrl
+    ? `(function(){var s=document.createElement("script");s.async=true;s.src=${JSON.stringify(loaderUrl)}+${JSON.stringify(encodeURIComponent(gtmId))};document.head.appendChild(s);})();`
     : "";
   return init + start + loader;
 }

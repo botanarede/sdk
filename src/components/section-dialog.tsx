@@ -92,16 +92,25 @@ export function SectionDialog(props: CmsComponentProps) {
   const close = useCallback(() => {
     setOpen(false);
     // Clear the hash so the same link opens the panel again.
-    if (hash && currentHash() === hash) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    if (hash && currentHash() === hash)
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     triggerRef.current?.focus();
   }, [hash]);
 
   const titleId = `${sectionId}-title`;
   return createElement(
     "div",
-    { id: hash, "data-section-id": sectionId, style: { ...sectionStyle, textAlign: "center" as const, scrollMarginTop: "4rem" } },
+    {
+      id: hash,
+      "data-section-id": sectionId,
+      style: { ...sectionStyle, textAlign: "center" as const, scrollMarginTop: "4rem" },
+    },
     prompt ? createElement("p", { style: { margin: "0 0 1rem", fontSize: "1.125rem" } }, prompt) : null,
-    createElement("button", { ref: triggerRef, type: "button", "aria-haspopup": "dialog", onClick: () => setOpen(true), style: triggerStyle }, triggerLabel),
+    createElement(
+      "button",
+      { ref: triggerRef, type: "button", "aria-haspopup": "dialog", onClick: () => setOpen(true), style: triggerStyle },
+      triggerLabel,
+    ),
     open
       ? createElement(
           "div",
@@ -122,9 +131,21 @@ export function SectionDialog(props: CmsComponentProps) {
             },
             createElement(
               "div",
-              { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", marginBottom: "1rem" } },
+              {
+                style: {
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "1rem",
+                  marginBottom: "1rem",
+                },
+              },
               createElement("h2", { id: titleId, style: { margin: 0, fontSize: "1.25rem" } }, title),
-              createElement("button", { type: "button", "aria-label": closeLabel, onClick: close, style: closeStyle }, "×"),
+              createElement(
+                "button",
+                { type: "button", "aria-label": closeLabel, onClick: close, style: closeStyle },
+                "×",
+              ),
             ),
             renderSections && sections ? renderSections(sections) : null,
           ),

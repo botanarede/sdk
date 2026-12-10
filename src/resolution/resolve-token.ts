@@ -25,10 +25,7 @@ export type TokenResult =
  * @param context - The object to resolve against
  * @returns TokenResult with either the found value or a diagnostic
  */
-export function resolveToken(
-  path: string,
-  context: Readonly<Record<string, unknown>>,
-): TokenResult {
+export function resolveToken(path: string, context: Readonly<Record<string, unknown>>): TokenResult {
   if (path === "") {
     return {
       found: false,

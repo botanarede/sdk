@@ -45,9 +45,7 @@ describe("deterministic ordering", () => {
     };
 
     const sortedKeys = Object.keys(data.nested).sort();
-    const repeats = Array.from({ length: 5 }, () =>
-      Object.keys(data.nested).sort(),
-    );
+    const repeats = Array.from({ length: 5 }, () => Object.keys(data.nested).sort());
 
     for (const sorted of repeats) {
       expect(sorted).toEqual(sortedKeys);
@@ -62,11 +60,7 @@ describe("deterministic ordering", () => {
     errors.push({ path: "metadata.version", message: "invalid semver" });
 
     // Collected errors are stable in insertion order
-    expect(errors.map((e) => e.path)).toEqual([
-      "pages[0].route",
-      "features.darkMode",
-      "metadata.version",
-    ]);
+    expect(errors.map((e) => e.path)).toEqual(["pages[0].route", "features.darkMode", "metadata.version"]);
 
     // Serialized form is deterministic
     const serialized1 = JSON.stringify(errors);
@@ -83,9 +77,7 @@ describe("deterministic ordering", () => {
       context: { pageId: "about", layoutId: "main-layout" },
     };
 
-    const serializations = Array.from({ length: 10 }, () =>
-      JSON.stringify(diagnostic),
-    );
+    const serializations = Array.from({ length: 10 }, () => JSON.stringify(diagnostic));
 
     for (let i = 1; i < serializations.length; i++) {
       expect(serializations[i]).toBe(serializations[0]);
@@ -95,9 +87,10 @@ describe("deterministic ordering", () => {
 
 describe("caller-owned immutability", () => {
   it("frozen fixture objects cannot be mutated", () => {
-    const fixture = deepFreeze(
-      loadFixture("sample-tenant.json") as object,
-    ) as { tenantId: string; pages: Array<{ id: string }> };
+    const fixture = deepFreeze(loadFixture("sample-tenant.json") as object) as {
+      tenantId: string;
+      pages: Array<{ id: string }>;
+    };
 
     // Attempting mutation on frozen object throws in strict mode
     expect(() => {

@@ -77,7 +77,8 @@ function componentMap(locale: string, api: CmsApiClient): ComponentMap {
   }
   // The SDK markdown renderer (react-markdown defaults, no raw HTML), as `CmsMarkdown`.
   const MarkdownPage = map.MarkdownPage!;
-  map.MarkdownPage = (props: CmsComponentProps) => createElement(MarkdownPage, { ...props, renderMarkdown: renderMarkdown } as CmsComponentProps);
+  map.MarkdownPage = (props: CmsComponentProps) =>
+    createElement(MarkdownPage, { ...props, renderMarkdown: renderMarkdown } as CmsComponentProps);
   map.DeclaredForm = (props: CmsComponentProps) =>
     createElement(DeclaredForm, { locale, ...(props as unknown as Omit<DeclaredFormProps, "api">), api });
   return map;
@@ -90,7 +91,9 @@ function withData(plan: ResolutionPlan, data: SectionData): ResolutionPlan {
     slots: plan.slots.map((slot) => ({
       ...slot,
       instances: slot.instances.map((instance) =>
-        Object.hasOwn(data, instance.sectionId) ? { ...instance, props: { ...instance.props, __data: data[instance.sectionId] } } : instance,
+        Object.hasOwn(data, instance.sectionId)
+          ? { ...instance, props: { ...instance.props, __data: data[instance.sectionId] } }
+          : instance,
       ),
     })),
   };
@@ -107,12 +110,25 @@ function NotFoundSection({ texts }: { readonly texts: NonNullable<SitePayload["n
   );
 }
 
-function PageContent({ payload, api, data }: { readonly payload: SitePayload; readonly api: CmsApiClient; readonly data: SectionData }) {
+function PageContent({
+  payload,
+  api,
+  data,
+}: {
+  readonly payload: SitePayload;
+  readonly api: CmsApiClient;
+  readonly data: SectionData;
+}) {
   const components = useMemo(() => componentMap(payload.locale, api), [payload.locale, api]);
   if (payload.notFound) return createElement(NotFoundSection, { texts: payload.notFound });
   if (!payload.plan || !payload.tenant) return null;
   const children = createElement(PlanRenderer, { plan: withData(payload.plan, data), components });
-  return createElement(CmsProvider, { tenant: payload.tenant, services: EMPTY_SERVICES, environment: ENVIRONMENT, children });
+  return createElement(CmsProvider, {
+    tenant: payload.tenant,
+    services: EMPTY_SERVICES,
+    environment: ENVIRONMENT,
+    children,
+  });
 }
 
 /** The body children of a page, as the reference site's layout renders them. */
@@ -129,9 +145,21 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
       null,
       createElement(
         "div",
-        { style: { minHeight: "100svh", display: "grid", placeItems: "center", padding: "1rem", boxSizing: "border-box" } },
+        {
+          style: {
+            minHeight: "100svh",
+            display: "grid",
+            placeItems: "center",
+            padding: "1rem",
+            boxSizing: "border-box",
+          },
+        },
         chrome.logo
-          ? createElement("img", { src: chrome.logo.url, alt: chrome.logo.alt, style: { maxWidth: "min(60vw, 480px)", maxHeight: "80svh", width: "auto", height: "auto" } })
+          ? createElement("img", {
+              src: chrome.logo.url,
+              alt: chrome.logo.alt,
+              style: { maxWidth: "min(60vw, 480px)", maxHeight: "80svh", width: "auto", height: "auto" },
+            })
           : null,
       ),
       content,
@@ -160,6 +188,10 @@ export function SiteDocument(props: SiteDocumentProps & { readonly lang: string 
     "html",
     { lang: props.lang },
     createElement("head", null),
-    createElement("body", null, createElement(SiteBody, { payload: props.payload, api: props.api, onReady: props.onReady })),
+    createElement(
+      "body",
+      null,
+      createElement(SiteBody, { payload: props.payload, api: props.api, onReady: props.onReady }),
+    ),
   );
 }

@@ -21,11 +21,7 @@ describe("root entry — Port and Client exports", () => {
     expect(root.BindingResolutionError).toBeDefined();
     expect(typeof root.BindingResolutionError).toBe("function");
 
-    const err = new root.BindingResolutionError(
-      "DOCUMENT_LOAD_FAILED",
-      { type: "document", path: "test" },
-      null,
-    );
+    const err = new root.BindingResolutionError("DOCUMENT_LOAD_FAILED", { type: "document", path: "test" }, null);
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(root.BindingResolutionError);
   });

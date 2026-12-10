@@ -4,15 +4,7 @@
  * Architecture: private adapter, not re-exported from package.
  * Provides the real implementation of FilesystemPort for production use.
  */
-import {
-  access,
-  copyFile as fsCopyFile,
-  mkdir,
-  readFile,
-  writeFile,
-  unlink,
-  readdir,
-} from "node:fs/promises";
+import { access, copyFile as fsCopyFile, mkdir, readFile, writeFile, unlink, readdir } from "node:fs/promises";
 import type { FilesystemPort } from "../filesystem-port.js";
 
 /**

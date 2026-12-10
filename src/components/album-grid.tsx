@@ -7,7 +7,19 @@
 import { createElement, useEffect, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
-import { isLoading, isError, getErrorMessage, css, sectionStyle, headingStyle, loadingStyle, errorStyle, emptyStyle, gridStyle, cardStyle } from "./helpers.js";
+import {
+  isLoading,
+  isError,
+  getErrorMessage,
+  css,
+  sectionStyle,
+  headingStyle,
+  loadingStyle,
+  errorStyle,
+  emptyStyle,
+  gridStyle,
+  cardStyle,
+} from "./helpers.js";
 
 interface AlbumItem {
   id: string;
@@ -21,7 +33,10 @@ interface AlbumItem {
 /** Albums by ascending `order`; albums without one keep their relative position, last. */
 export function sortAlbums(items: readonly AlbumItem[]): AlbumItem[] {
   const rank = (item: AlbumItem) => (typeof item.order === "number" ? item.order : Number.POSITIVE_INFINITY);
-  return items.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index).map(({ item }) => item);
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+    .map(({ item }) => item);
 }
 
 export function AlbumGrid(props: CmsComponentProps) {
@@ -38,10 +53,18 @@ export function AlbumGrid(props: CmsComponentProps) {
   }, [preview]);
 
   if (isLoading(props)) {
-    return createElement("section", { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true }, "Loading albums…");
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
+      "Loading albums…",
+    );
   }
   if (isError(props)) {
-    return createElement("section", { "data-section-id": sectionId, style: errorStyle, role: "alert" }, getErrorMessage(props));
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: errorStyle, role: "alert" },
+      getErrorMessage(props),
+    );
   }
 
   const heading = props.heading as string | undefined;
@@ -49,10 +72,21 @@ export function AlbumGrid(props: CmsComponentProps) {
   const previewLabel = (props.previewLabel as string | undefined) ?? "Preview";
   const items = sortAlbums((props.items as AlbumItem[] | undefined) ?? (props.__data as AlbumItem[] | undefined) ?? []);
   if (items.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, (props.emptyMessage as string) ?? "No albums yet.");
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: emptyStyle },
+      (props.emptyMessage as string) ?? "No albums yet.",
+    );
   }
 
-  const actionStyle = { color: css.accent, background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.875rem" };
+  const actionStyle = {
+    color: css.accent,
+    background: "none",
+    border: "none",
+    padding: 0,
+    cursor: "pointer",
+    fontSize: "0.875rem",
+  };
 
   return createElement(
     "section",
@@ -67,7 +101,12 @@ export function AlbumGrid(props: CmsComponentProps) {
           { key: album.id, style: cardStyle, "data-album-id": album.id },
           album.cover
             ? createElement("img", {
-                ...imageAttributes(album.cover, { width: 640, height: 384, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+                ...imageAttributes(album.cover, {
+                  width: 640,
+                  height: 384,
+                  sizes: "(max-width: 768px) 100vw, 33vw",
+                  loader: props.imageLoader,
+                }),
                 alt: album.name,
                 style: { width: "100%", height: "12rem", objectFit: "cover" as const },
               })
@@ -76,12 +115,26 @@ export function AlbumGrid(props: CmsComponentProps) {
             "div",
             { style: { padding: "1rem", display: "grid", gap: "0.5rem" } },
             createElement("h3", { style: { margin: 0, fontSize: "1rem", fontWeight: 600 } }, album.name),
-            album.date ? createElement("p", { style: { margin: 0, fontSize: "0.75rem", color: css.textMuted } }, album.date) : null,
+            album.date
+              ? createElement("p", { style: { margin: 0, fontSize: "0.75rem", color: css.textMuted } }, album.date)
+              : null,
             createElement(
               "div",
               { style: { display: "flex", gap: "1rem" } },
-              album.link ? createElement("a", { href: album.link, target: "_blank", rel: "noopener noreferrer", style: actionStyle }, viewLabel) : null,
-              album.cover ? createElement("button", { type: "button", onClick: () => setPreview(album), style: actionStyle }, previewLabel) : null,
+              album.link
+                ? createElement(
+                    "a",
+                    { href: album.link, target: "_blank", rel: "noopener noreferrer", style: actionStyle },
+                    viewLabel,
+                  )
+                : null,
+              album.cover
+                ? createElement(
+                    "button",
+                    { type: "button", onClick: () => setPreview(album), style: actionStyle },
+                    previewLabel,
+                  )
+                : null,
             ),
           ),
         ),
@@ -95,15 +148,43 @@ export function AlbumGrid(props: CmsComponentProps) {
             onClick: (event: { target: unknown; currentTarget: unknown }) => {
               if (event.target === event.currentTarget) setPreview(null);
             },
-            style: { position: "fixed" as const, inset: 0, background: "rgba(0,0,0,0.75)", display: "grid", placeItems: "center", zIndex: 50 },
+            style: {
+              position: "fixed" as const,
+              inset: 0,
+              background: "rgba(0,0,0,0.75)",
+              display: "grid",
+              placeItems: "center",
+              zIndex: 50,
+            },
           },
           createElement(
             "div",
-            { role: "dialog", "aria-modal": true, "aria-label": preview.name, style: { position: "relative" as const, maxWidth: "90vw", maxHeight: "90vh" } },
-            createElement("img", { src: preview.cover, alt: preview.name, style: { maxWidth: "90vw", maxHeight: "85vh", display: "block" } }),
+            {
+              role: "dialog",
+              "aria-modal": true,
+              "aria-label": preview.name,
+              style: { position: "relative" as const, maxWidth: "90vw", maxHeight: "90vh" },
+            },
+            createElement("img", {
+              src: preview.cover,
+              alt: preview.name,
+              style: { maxWidth: "90vw", maxHeight: "85vh", display: "block" },
+            }),
             createElement(
               "button",
-              { type: "button", "aria-label": "Close", onClick: () => setPreview(null), style: { position: "absolute" as const, top: "0.5rem", right: "0.5rem", ...actionStyle, color: "#fff", fontSize: "1.5rem" } },
+              {
+                type: "button",
+                "aria-label": "Close",
+                onClick: () => setPreview(null),
+                style: {
+                  position: "absolute" as const,
+                  top: "0.5rem",
+                  right: "0.5rem",
+                  ...actionStyle,
+                  color: "#fff",
+                  fontSize: "1.5rem",
+                },
+              },
               "×",
             ),
           ),

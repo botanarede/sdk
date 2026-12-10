@@ -5,14 +5,13 @@
  * Verifies the React entry exports, provider behavior, hooks, and renderer
  * behave as specified.
  */
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { renderHook, render, act } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { TenantConfiguration } from "../../src/schema/index.js";
 import type { ClientServices } from "../../src/client/client-services.js";
 import type { BehaviorEnvironment } from "../../src/behaviors/index.js";
-import type { ResolutionPlan } from "../../src/resolution/index.js";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -186,9 +185,7 @@ describe("CmsProvider", () => {
   });
 
   it("provides behavior environment via useBehaviorEnvironment", async () => {
-    const { CmsProvider, useBehaviorEnvironment } = await import(
-      "../../src/react/index.js"
-    );
+    const { CmsProvider, useBehaviorEnvironment } = await import("../../src/react/index.js");
     const environment = createMockEnvironment();
 
     const wrapper = ({ children }: { children: ReactNode }) =>
@@ -250,9 +247,7 @@ describe("useBinding", () => {
 
     // Create a service that never resolves (pending promise)
     const services = createMockServices();
-    (services.resolveBinding as ReturnType<typeof vi.fn>).mockReturnValue(
-      new Promise(() => {}),
-    );
+    (services.resolveBinding as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
 
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(CmsProvider, {
@@ -300,9 +295,7 @@ describe("useBinding", () => {
   it("returns error state on resolution failure", async () => {
     const { CmsProvider, useBinding } = await import("../../src/react/index.js");
     const services = createMockServices();
-    (services.resolveBinding as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error("DB unavailable"),
-    );
+    (services.resolveBinding as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("DB unavailable"));
 
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(CmsProvider, {
@@ -422,9 +415,7 @@ describe("useWriteDocument", () => {
   it("transitions to error state on failure", async () => {
     const { CmsProvider, useWriteDocument } = await import("../../src/react/index.js");
     const services = createMockServices();
-    (services.writeDocument as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error("Write failed"),
-    );
+    (services.writeDocument as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Write failed"));
 
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(CmsProvider, {
@@ -449,14 +440,16 @@ describe("useWriteDocument", () => {
 
   it("preserves BindingResolutionError when thrown by the port", async () => {
     const { CmsProvider, useWriteDocument } = await import("../../src/react/index.js");
-    const { BindingResolutionError } = await import(
-      "../../src/client/binding-resolution-error.js"
-    );
+    const { BindingResolutionError } = await import("../../src/client/binding-resolution-error.js");
     const services = createMockServices();
-    const bindingError = new BindingResolutionError("WRITE_FAILED", {
-      type: "document",
-      path: "test/doc",
-    }, new Error("underlying failure"));
+    const bindingError = new BindingResolutionError(
+      "WRITE_FAILED",
+      {
+        type: "document",
+        path: "test/doc",
+      },
+      new Error("underlying failure"),
+    );
     (services.writeDocument as ReturnType<typeof vi.fn>).mockRejectedValue(bindingError);
 
     const wrapper = ({ children }: { children: ReactNode }) =>
@@ -546,9 +539,7 @@ describe("useBinding stale state on key change", () => {
     const { CmsProvider, useBinding } = await import("../../src/react/index.js");
     const services = createMockServices();
     // Never resolves — we just want to observe the immediate state change
-    (services.resolveBinding as ReturnType<typeof vi.fn>).mockReturnValue(
-      new Promise(() => {}),
-    );
+    (services.resolveBinding as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
 
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(CmsProvider, {
@@ -561,10 +552,10 @@ describe("useBinding stale state on key change", () => {
     const bindingA = { type: "document" as const, path: "path/a", publicRead: true };
     const bindingB = { type: "document" as const, path: "path/b", publicRead: true };
 
-    const { result, rerender } = renderHook(
-      ({ binding }) => useBinding(binding),
-      { wrapper, initialProps: { binding: bindingA as typeof bindingA | null } },
-    );
+    const { result, rerender } = renderHook(({ binding }) => useBinding(binding), {
+      wrapper,
+      initialProps: { binding: bindingA as typeof bindingA | null },
+    });
 
     // Initial render: loading for A
     expect(result.current.loading).toBe(true);
@@ -593,10 +584,10 @@ describe("useBinding stale state on key change", () => {
 
     const bindingA = { type: "document" as const, path: "path/a", publicRead: true };
 
-    const { result, rerender } = renderHook(
-      ({ binding }) => useBinding(binding),
-      { wrapper, initialProps: { binding: bindingA as typeof bindingA | null } },
-    );
+    const { result, rerender } = renderHook(({ binding }) => useBinding(binding), {
+      wrapper,
+      initialProps: { binding: bindingA as typeof bindingA | null },
+    });
 
     // Wait for resolution
     await vi.waitFor(() => {

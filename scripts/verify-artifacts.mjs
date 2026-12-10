@@ -54,13 +54,7 @@ async function listFiles(directory, root = directory) {
 }
 
 function collectDeclarationSpecifiers(sourceText, fileName) {
-  const sourceFile = ts.createSourceFile(
-    fileName,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const specifiers = [];
 
   function visit(node) {
@@ -122,9 +116,7 @@ async function compileStrictConsumer(packageRoot, packageName) {
       getCurrentDirectory: () => packageRoot,
       getNewLine: () => "\n",
     };
-    return [
-      `Strict public-entry consumer failed to compile:\n${ts.formatDiagnostics(diagnostics, host).trim()}`,
-    ];
+    return [`Strict public-entry consumer failed to compile:\n${ts.formatDiagnostics(diagnostics, host).trim()}`];
   } finally {
     await rm(consumerPath, { force: true });
   }
@@ -153,7 +145,8 @@ export async function verifyArtifacts(distDirectory = "dist", packageFile = "pac
       !RUNTIME_BUNDLE.test(file),
   );
   if (missing.length > 0) errors.push(`Missing artifacts: ${missing.join(", ")}`);
-  if (actualArtifacts.filter((file) => RUNTIME_BUNDLE.test(file)).length !== 1) errors.push("Expected exactly one render runtime bundle");
+  if (actualArtifacts.filter((file) => RUNTIME_BUNDLE.test(file)).length !== 1)
+    errors.push("Expected exactly one render runtime bundle");
   if (unexpected.length > 0) errors.push(`Unexpected artifacts: ${unexpected.join(", ")}`);
 
   let packageJson;
@@ -165,7 +158,10 @@ export async function verifyArtifacts(distDirectory = "dist", packageFile = "pac
   }
 
   if (packageJson.type !== "module") errors.push('package.json must declare "type": "module"');
-  if (!sameJson(packageJson.exports, EXPECTED_EXPORTS)) {
+  // `./package.json` is exported for tooling only; every other entry must match the verified artifacts.
+  const { "./package.json": manifestExport, ...entryExports } = packageJson.exports ?? {};
+  if (manifestExport !== "./package.json") errors.push('Package exports must map "./package.json" to itself');
+  if (!sameJson(entryExports, EXPECTED_EXPORTS)) {
     errors.push(
       `Package exports must be exactly ${Object.keys(EXPECTED_EXPORTS).join(", ")} with verified artifact targets`,
     );
@@ -211,7 +207,7 @@ export async function verifyArtifacts(distDirectory = "dist", packageFile = "pac
     }
   }
 
-  if (missing.length === 0 && sameJson(packageJson.exports, EXPECTED_EXPORTS) && packageJson.name) {
+  if (missing.length === 0 && sameJson(entryExports, EXPECTED_EXPORTS) && packageJson.name) {
     errors.push(...(await compileStrictConsumer(packageRoot, packageJson.name)));
   }
 

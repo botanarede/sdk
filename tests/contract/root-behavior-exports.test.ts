@@ -5,9 +5,7 @@
  * are accessible through the root entry point (src/core/index.ts).
  */
 import { describe, it, expect } from "vitest";
-import {
-  dispatchBehavior,
-} from "../../src/core/index.js";
+import { dispatchBehavior } from "../../src/core/index.js";
 import type {
   RouteNavigatePayload,
   HashNavigatePayload,

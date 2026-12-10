@@ -44,12 +44,7 @@ export {
   BookingRuleSchema,
   type BookingRule,
 } from "./declarations.js";
-export {
-  CollectionSchema,
-  type Collection,
-  CollectionSetSchema,
-  type CollectionSet,
-} from "./collections.js";
+export { CollectionSchema, type Collection, CollectionSetSchema, type CollectionSet } from "./collections.js";
 export {
   ReportSectionSchema,
   type ReportSection,

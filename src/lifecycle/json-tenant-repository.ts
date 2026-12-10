@@ -20,10 +20,7 @@ import { TenantLifecycleError } from "./tenant-lifecycle-error.js";
  * - For arrays and primitives: source replaces target.
  * - Never mutates inputs; produces a new object.
  */
-function deepMerge<T extends Record<string, unknown>>(
-  target: T,
-  source: Partial<T>,
-): T {
+function deepMerge<T extends Record<string, unknown>>(target: T, source: Partial<T>): T {
   const result = structuredClone(target);
 
   for (const key of Object.keys(source) as Array<keyof T>) {

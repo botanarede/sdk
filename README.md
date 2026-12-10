@@ -1,0 +1,87 @@
+# @botanarede/sdk
+
+Tenant-agnostic site SDK: schemas and validation, the component registry and resolution, React components and hooks,
+design tokens, a pure render engine, API contracts, local build/preview tooling and the `botanarede` CLI.
+ESM only, TypeScript declarations included.
+
+## Install
+
+```bash
+pnpm add --save-exact @botanarede/sdk zod
+```
+
+Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versioning)).
+
+## Entry points
+
+| Import                                 | Contents                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| `@botanarede/sdk`                      | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO |
+| `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors   |
+| `@botanarede/sdk/react`                | Provider and hooks                                                           |
+| `@botanarede/sdk/components`           | Props-driven React presentation blocks                                       |
+| `@botanarede/sdk/theme`                | Design tokens and presets                                                    |
+| `@botanarede/sdk/operations`           | Local build/preview and Node adapters (no host deploy)                       |
+| `@botanarede/sdk/render`               | Render engine (`renderRelease`, `renderPage`)                                |
+| `@botanarede/sdk/render/engine`        | The same engine with its React pair inlined, for server-side rendering       |
+| `@botanarede/sdk/render/engine-assets` | The browser runtime bundle and icon shipped with the package                 |
+
+## Peer dependencies
+
+| Peer             | Version    | Required for                                         |
+| ---------------- | ---------- | ---------------------------------------------------- |
+| `zod`            | `^4.0.0`   | Every entry                                          |
+| `react`          | `>=19`     | `/react`, `/components`, `/render` (optional)        |
+| `react-dom`      | `>=19`     | `/react`, `/components`, `/render` (optional)        |
+| `react-markdown` | `>=10`     | Markdown blocks in `/components` (optional)          |
+| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional) |
+
+## CLI
+
+The package installs a `botanarede` bin:
+
+```bash
+botanarede init [dir] [--template <name>] [--name <name>]  # scaffold site.json, package.json and .gitignore
+botanarede build [--output <dir>]                         # render site.json into a static folder (default out/)
+botanarede dev [--port <number>]                          # build, serve out/ on 127.0.0.1 and rebuild on change
+botanarede stop                                           # stop the local server
+```
+
+The CLI does not deploy. Upload `out/` with your static host's own tool;
+[docs/deploy-static.md](https://github.com/botanarede/sdk/blob/main/docs/deploy-static.md) lists what the host must
+serve.
+
+## API rule
+
+For anything API-related this package holds contracts only: TypeScript types, Zod schemas, port and adapter
+interfaces, endpoint request/response shapes and error codes, under `/contracts`. API implementations (handlers, HTTP
+wiring, authentication, tenant resolution, rate limits, secrets, data, mail or host adapters) are never part of this
+package. Everything that is not API (components, render engine, theme, schemas, registry, resolution, behaviours,
+React bindings) is fully implemented here. `pnpm verify` enforces this on the packed tarball.
+
+## Security
+
+Security is enforced server-side; nothing in this package is a security control. Authentication, tenant isolation and
+authorization are the job of the server that implements the contracts. Values this package produces or reads in the
+browser (headers, tenant ids, configuration) are inputs that server verifies, never trust decisions. To report a
+vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Versioning
+
+While the package is `0.x`:
+
+- A breaking change bumps the minor version (`0.1.x` to `0.2.0`) and adds a "Breaking" line to `CHANGELOG.md`.
+- An additive change or a fix bumps the patch version.
+- `1.0.0` is released by owner decision.
+- Consumers pin exact versions (`--save-exact`).
+
+## Development
+
+```bash
+pnpm install
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm verify
+```
+
+## License
+
+[MIT](LICENSE)

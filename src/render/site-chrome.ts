@@ -51,7 +51,14 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel 
     ),
     createElement(
       "button",
-      { ref: buttonRef, type: "button", className: "site-menu-button", "aria-haspopup": "dialog", "aria-expanded": open, onClick: () => setOpen(true) },
+      {
+        ref: buttonRef,
+        type: "button",
+        className: "site-menu-button",
+        "aria-haspopup": "dialog",
+        "aria-expanded": open,
+        onClick: () => setOpen(true),
+      },
       menuLabel,
     ),
     open
@@ -72,12 +79,20 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel 
                 if (event.key === "Escape") close();
               },
             },
-            createElement("button", { type: "button", className: "site-sheet-close", "aria-label": closeLabel, onClick: close }, "×"),
+            createElement(
+              "button",
+              { type: "button", className: "site-sheet-close", "aria-label": closeLabel, onClick: close },
+              "×",
+            ),
             createElement(
               "nav",
               { "aria-label": menuLabel },
               [...nav, ...menuLinks].map((item) =>
-                createElement("a", { key: `${item.href}-${item.label}`, href: item.href, onClick: () => setOpen(false) }, item.label),
+                createElement(
+                  "a",
+                  { key: `${item.href}-${item.label}`, href: item.href, onClick: () => setOpen(false) },
+                  item.label,
+                ),
               ),
             ),
           ),

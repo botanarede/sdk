@@ -54,7 +54,11 @@ export async function buildSite(config: BuildConfig, deps: BuildDependencies): P
   if (!config.projectPath?.startsWith("/") || !config.outputPath?.startsWith("/")) {
     return {
       ok: false,
-      failure: { stage: "read", code: "INVALID_BUILD_CONFIGURATION", message: "projectPath and outputPath must be absolute paths" },
+      failure: {
+        stage: "read",
+        code: "INVALID_BUILD_CONFIGURATION",
+        message: "projectPath and outputPath must be absolute paths",
+      },
     };
   }
   const documentPath = config.documentPath ?? `${config.projectPath}/site.json`;
@@ -62,11 +66,21 @@ export async function buildSite(config: BuildConfig, deps: BuildDependencies): P
   let document: unknown;
   try {
     if (!(await deps.filesystem.exists(documentPath))) {
-      return { ok: false, failure: { stage: "read", code: "DOCUMENT_NOT_FOUND", message: `No site document at ${documentPath}` } };
+      return {
+        ok: false,
+        failure: { stage: "read", code: "DOCUMENT_NOT_FOUND", message: `No site document at ${documentPath}` },
+      };
     }
     document = JSON.parse(await deps.filesystem.readFile(documentPath));
   } catch {
-    return { ok: false, failure: { stage: "read", code: "INVALID_DOCUMENT", message: `The site document is not valid JSON: ${documentPath}` } };
+    return {
+      ok: false,
+      failure: {
+        stage: "read",
+        code: "INVALID_DOCUMENT",
+        message: `The site document is not valid JSON: ${documentPath}`,
+      },
+    };
   }
 
   const builtAt = config.builtAt ?? new Date().toISOString();
@@ -89,8 +103,18 @@ export async function buildSite(config: BuildConfig, deps: BuildDependencies): P
   } catch (error) {
     return {
       ok: false,
-      failure: { stage: "write", code: "WRITE_FAILED", message: `Failed to write the release: ${error instanceof Error ? error.message : String(error)}` },
+      failure: {
+        stage: "write",
+        code: "WRITE_FAILED",
+        message: `Failed to write the release: ${error instanceof Error ? error.message : String(error)}`,
+      },
     };
   }
-  return { ok: true, tenantId: input.identity.tenantId, outputPath: config.outputPath, files: result.files.length, releaseId: result.manifest.release.id };
+  return {
+    ok: true,
+    tenantId: input.identity.tenantId,
+    outputPath: config.outputPath,
+    files: result.files.length,
+    releaseId: result.manifest.release.id,
+  };
 }

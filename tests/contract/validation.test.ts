@@ -6,11 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  validate,
-  createRegistry,
-  type ComponentContract,
-} from "../../src/core/index.js";
+import { validate, createRegistry, type ComponentContract } from "../../src/core/index.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -26,14 +22,10 @@ function validConfig(overrides: Record<string, unknown> = {}): Record<string, un
         id: "home",
         title: "Home",
         route: "/",
-        sections: [
-          { id: "hero", type: "HeroCarousel", slot: "main", props: { autoplay: true } },
-        ],
+        sections: [{ id: "hero", type: "HeroCarousel", slot: "main", props: { autoplay: true } }],
       },
     ],
-    layouts: [
-      { id: "default-layout", slots: [{ id: "main" }] },
-    ],
+    layouts: [{ id: "default-layout", slots: [{ id: "main" }] }],
     metadata: {
       version: "1.0.0",
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -305,9 +297,7 @@ describe("validate — semantic validation (AC-2)", () => {
           id: "home",
           title: "Home",
           route: "/",
-          sections: [
-            { id: "hero", type: "HeroCarousel", slot: "main", feature: "unknownFeature" },
-          ],
+          sections: [{ id: "hero", type: "HeroCarousel", slot: "main", feature: "unknownFeature" }],
         },
       ],
     });
@@ -396,9 +386,7 @@ describe("validate — semantic validation (AC-2)", () => {
 
   it("detects duplicate layout IDs", () => {
     const config = validConfig({
-      pages: [
-        { id: "home", title: "Home", route: "/", layoutId: "main-layout", sections: [] },
-      ],
+      pages: [{ id: "home", title: "Home", route: "/", layoutId: "main-layout", sections: [] }],
       layouts: [
         { id: "main-layout", slots: [{ id: "main" }] },
         { id: "main-layout", slots: [{ id: "footer" }] },
@@ -526,9 +514,7 @@ describe("validate — semantic validation (AC-2)", () => {
           id: "home",
           title: "Home",
           route: "/",
-          sections: [
-            { id: "hero", type: "StrictComponent", slot: "main", props: { autoplay: "yes", speed: 0 } },
-          ],
+          sections: [{ id: "hero", type: "StrictComponent", slot: "main", props: { autoplay: "yes", speed: 0 } }],
         },
       ],
     });
@@ -552,9 +538,7 @@ describe("validate — semantic validation (AC-2)", () => {
           id: "home",
           title: "Home",
           route: "/",
-          sections: [
-            { id: "widget", type: "SidebarWidget", slot: "main" },
-          ],
+          sections: [{ id: "widget", type: "SidebarWidget", slot: "main" }],
         },
       ],
     });
@@ -574,9 +558,7 @@ describe("validate — semantic validation (AC-2)", () => {
       layouts: [
         {
           id: "main-layout",
-          slots: [
-            { id: "main", defaultComponent: "NonExistentComponent" },
-          ],
+          slots: [{ id: "main", defaultComponent: "NonExistentComponent" }],
         },
       ],
       pages: [

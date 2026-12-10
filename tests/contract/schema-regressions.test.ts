@@ -12,7 +12,6 @@ import {
   DataBindingSchema,
   LayoutSlotSchema,
   OperationalMetadataSchema,
-  TenantConfigurationSchema,
 } from "../../src/schema/tenant-config.js";
 
 // ---------------------------------------------------------------------------

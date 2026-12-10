@@ -62,10 +62,7 @@ export interface WorkflowDependencies {
  * @param deps - Injected dependencies.
  * @returns OnboardResult — success or failure with stage context.
  */
-export async function onboardTenant(
-  config: OnboardConfig,
-  deps: WorkflowDependencies,
-): Promise<OnboardResult> {
+export async function onboardTenant(config: OnboardConfig, deps: WorkflowDependencies): Promise<OnboardResult> {
   const tenantId = config.configuration.tenantId;
   const completedStages: string[] = [];
 
@@ -124,9 +121,7 @@ export async function onboardTenant(
     deps.tenantRepository.create(config.configuration);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Create operation failed";
-    const code: WorkflowFailureCode = isDuplicateError(error)
-      ? "DUPLICATE_TENANT"
-      : "CREATE_FAILED";
+    const code: WorkflowFailureCode = isDuplicateError(error) ? "DUPLICATE_TENANT" : "CREATE_FAILED";
     return {
       ok: false,
       failure: {
@@ -171,9 +166,7 @@ export async function onboardTenant(
       };
     }
 
-    previewStarted =
-      previewResult.action === "started" ||
-      previewResult.action === "already-running";
+    previewStarted = previewResult.action === "started" || previewResult.action === "already-running";
     completedStages.push("preview");
   }
 
@@ -200,10 +193,7 @@ export async function onboardTenant(
  * @param deps - Injected dependencies.
  * @returns UpdateResult — success or failure with stage context.
  */
-export async function updateTenant(
-  config: UpdateConfig,
-  deps: WorkflowDependencies,
-): Promise<UpdateResult> {
+export async function updateTenant(config: UpdateConfig, deps: WorkflowDependencies): Promise<UpdateResult> {
   const { tenantId } = config;
   const completedStages: string[] = [];
 
@@ -245,9 +235,7 @@ export async function updateTenant(
     const message = error instanceof Error ? error.message : "Read operation failed";
     // Distinguish TENANT_NOT_FOUND lifecycle errors from generic read failures
     const code: WorkflowFailureCode =
-      error instanceof TenantLifecycleError && error.code === "TENANT_NOT_FOUND"
-        ? "TENANT_NOT_FOUND"
-        : "READ_FAILED";
+      error instanceof TenantLifecycleError && error.code === "TENANT_NOT_FOUND" ? "TENANT_NOT_FOUND" : "READ_FAILED";
     return {
       ok: false,
       failure: {
@@ -344,9 +332,7 @@ export async function updateTenant(
       };
     }
 
-    previewStarted =
-      previewResult.action === "started" ||
-      previewResult.action === "already-running";
+    previewStarted = previewResult.action === "started" || previewResult.action === "already-running";
     completedStages.push("preview");
   }
 
@@ -367,20 +353,14 @@ export async function updateTenant(
  * Used to validate the merged result BEFORE persisting.
  * Does not mutate either input.
  */
-function simulateMerge(
-  existing: TenantConfiguration,
-  partial: Partial<TenantConfiguration>,
-): TenantConfiguration {
+function simulateMerge(existing: TenantConfiguration, partial: Partial<TenantConfiguration>): TenantConfiguration {
   return deepMerge(existing, partial);
 }
 
 /**
  * Deep-merge source into target (same algorithm as JsonTenantRepository).
  */
-function deepMerge<T extends Record<string, unknown>>(
-  target: T,
-  source: Partial<T>,
-): T {
+function deepMerge<T extends Record<string, unknown>>(target: T, source: Partial<T>): T {
   const result = structuredClone(target);
 
   for (const key of Object.keys(source) as Array<keyof T>) {

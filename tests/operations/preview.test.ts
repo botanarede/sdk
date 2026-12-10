@@ -24,18 +24,12 @@ class StubProcessExecutor implements ProcessExecutor {
   private runningPids: Set<number> = new Set();
   public shouldThrowOnSpawn: Error | null = null;
 
-  async exec(
-    command: string,
-    options: { cwd: string; env?: Record<string, string> },
-  ) {
+  async exec(command: string, options: { cwd: string; env?: Record<string, string> }) {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     return { exitCode: 0, stdout: "", stderr: "" };
   }
 
-  async spawn(
-    command: string,
-    options: { cwd: string; env?: Record<string, string> },
-  ): Promise<{ pid: number }> {
+  async spawn(command: string, options: { cwd: string; env?: Record<string, string> }): Promise<{ pid: number }> {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     if (this.shouldThrowOnSpawn) {
       throw this.shouldThrowOnSpawn;
@@ -199,7 +193,10 @@ describe("Preview Operations", () => {
 
     it("spawns the caller's command, never an external framework", async () => {
       const { deps, processExecutor } = createDeps();
-      const config = createPreviewConfig({ port: 4200, command: 'node "/sdk/cli/bin/botanarede.mjs" serve --port 4200' });
+      const config = createPreviewConfig({
+        port: 4200,
+        command: 'node "/sdk/cli/bin/botanarede.mjs" serve --port 4200',
+      });
 
       await startPreview(config, deps);
 
@@ -489,13 +486,19 @@ describe("Preview Operations", () => {
     it("startPreview returns state-unreadable when filesystem.exists throws", async () => {
       const processExecutor = new StubProcessExecutor();
       const filesystem: FilesystemPort = {
-        async exists() { throw new Error("Permission denied"); },
+        async exists() {
+          throw new Error("Permission denied");
+        },
         async copyFile() {},
         async ensureDir() {},
-        async readFile() { throw new Error("Permission denied"); },
+        async readFile() {
+          throw new Error("Permission denied");
+        },
         async writeFile() {},
         async deleteFile() {},
-        async readDir() { return []; },
+        async readDir() {
+          return [];
+        },
       };
       const config = createPreviewConfig();
 
@@ -510,13 +513,23 @@ describe("Preview Operations", () => {
     it("startPreview returns start-failed and kills process when state write fails after spawn", async () => {
       const processExecutor = new StubProcessExecutor();
       const filesystem: FilesystemPort = {
-        async exists() { return false; },
+        async exists() {
+          return false;
+        },
         async copyFile() {},
-        async ensureDir() { throw new Error("Cannot create dir"); },
-        async readFile() { throw new Error("Not found"); },
-        async writeFile() { throw new Error("Disk full"); },
+        async ensureDir() {
+          throw new Error("Cannot create dir");
+        },
+        async readFile() {
+          throw new Error("Not found");
+        },
+        async writeFile() {
+          throw new Error("Disk full");
+        },
         async deleteFile() {},
-        async readDir() { return []; },
+        async readDir() {
+          return [];
+        },
       };
       const config = createPreviewConfig();
 
@@ -531,13 +544,19 @@ describe("Preview Operations", () => {
     it("stopPreview returns stop-failed when filesystem.exists throws", async () => {
       const processExecutor = new StubProcessExecutor();
       const filesystem: FilesystemPort = {
-        async exists() { throw new Error("Permission denied"); },
+        async exists() {
+          throw new Error("Permission denied");
+        },
         async copyFile() {},
         async ensureDir() {},
-        async readFile() { throw new Error("Permission denied"); },
+        async readFile() {
+          throw new Error("Permission denied");
+        },
         async writeFile() {},
         async deleteFile() {},
-        async readDir() { return []; },
+        async readDir() {
+          return [];
+        },
       };
       const config = createPreviewConfig();
 
@@ -552,13 +571,23 @@ describe("Preview Operations", () => {
       const processExecutor = new StubProcessExecutor();
       const files = new Map<string, string>();
       const filesystem: FilesystemPort = {
-        async exists(path) { return files.has(path); },
+        async exists(path) {
+          return files.has(path);
+        },
         async copyFile() {},
         async ensureDir() {},
-        async readFile() { throw new Error("IO error"); },
-        async writeFile(path, content) { files.set(path, content); },
-        async deleteFile(path) { files.delete(path); },
-        async readDir() { return []; },
+        async readFile() {
+          throw new Error("IO error");
+        },
+        async writeFile(path, content) {
+          files.set(path, content);
+        },
+        async deleteFile(path) {
+          files.delete(path);
+        },
+        async readDir() {
+          return [];
+        },
       };
       // Simulate state file exists but can't be read
       files.set("/state/preview-test-tenant.json", "data");

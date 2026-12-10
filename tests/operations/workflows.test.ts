@@ -37,9 +37,7 @@ function createTestRegistry(): ComponentRegistry {
   return createRegistry({ HeroSection: HERO_SECTION_CONTRACT });
 }
 
-function createValidTenantConfig(
-  tenantId: string = "test-tenant",
-): TenantConfiguration {
+function createValidTenantConfig(tenantId: string = "test-tenant"): TenantConfiguration {
   return {
     tenantId,
     name: "Test Tenant",
@@ -118,10 +116,7 @@ class StubTenantRepository implements TenantRepository {
     }));
   }
 
-  update(
-    tenantId: string,
-    partial: Partial<TenantConfiguration>,
-  ): TenantConfiguration {
+  update(tenantId: string, partial: Partial<TenantConfiguration>): TenantConfiguration {
     if (this.shouldThrowOnUpdate) throw this.shouldThrowOnUpdate;
     const existing = this.store.get(tenantId);
     if (!existing) {
@@ -149,10 +144,7 @@ class StubTenantRepository implements TenantRepository {
 /**
  * Deep-merge helper for tests — mirrors the production algorithm.
  */
-function deepMergeStub<T extends Record<string, unknown>>(
-  target: T,
-  source: Partial<T>,
-): T {
+function deepMergeStub<T extends Record<string, unknown>>(target: T, source: Partial<T>): T {
   const result = structuredClone(target);
   for (const key of Object.keys(source) as Array<keyof T>) {
     const sourceVal = source[key];
@@ -184,18 +176,12 @@ class StubProcessExecutor implements ProcessExecutor {
   private runningPids: Set<number> = new Set();
   public shouldThrowOnSpawn: Error | null = null;
 
-  async exec(
-    command: string,
-    options: { cwd: string; env?: Record<string, string> },
-  ) {
+  async exec(command: string, options: { cwd: string; env?: Record<string, string> }) {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     return { exitCode: 0, stdout: "", stderr: "" };
   }
 
-  async spawn(
-    command: string,
-    options: { cwd: string; env?: Record<string, string> },
-  ): Promise<{ pid: number }> {
+  async spawn(command: string, options: { cwd: string; env?: Record<string, string> }): Promise<{ pid: number }> {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     if (this.shouldThrowOnSpawn) throw this.shouldThrowOnSpawn;
     const pid = this.nextPid++;
@@ -250,9 +236,7 @@ class StubFilesystem implements FilesystemPort {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function createWorkflowDeps(
-  configs: TenantConfiguration[] = [],
-): {
+function createWorkflowDeps(configs: TenantConfiguration[] = []): {
   deps: WorkflowDependencies;
   tenantRepository: StubTenantRepository;
   processExecutor: StubProcessExecutor;
@@ -286,11 +270,7 @@ describe("Onboarding Workflow", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.tenantId).toBe("new-tenant");
-      expect(result.completedStages).toEqual([
-        "validate-identifier",
-        "validate-configuration",
-        "create",
-      ]);
+      expect(result.completedStages).toEqual(["validate-identifier", "validate-configuration", "create"]);
       expect(result.previewStarted).toBe(false);
     }
 
@@ -380,10 +360,7 @@ describe("Onboarding Workflow", () => {
     if (!result.ok) {
       expect(result.failure.stage).toBe("create");
       expect(result.failure.code).toBe("DUPLICATE_TENANT");
-      expect(result.completedStages).toEqual([
-        "validate-identifier",
-        "validate-configuration",
-      ]);
+      expect(result.completedStages).toEqual(["validate-identifier", "validate-configuration"]);
     }
   });
 
@@ -481,11 +458,7 @@ describe("Onboarding Workflow", () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.completedStages).toEqual([
-          "validate-identifier",
-          "validate-configuration",
-          "create",
-        ]);
+        expect(result.completedStages).toEqual(["validate-identifier", "validate-configuration", "create"]);
       }
     });
   });
@@ -509,12 +482,7 @@ describe("Update Workflow", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.tenantId).toBe("existing-tenant");
-      expect(result.completedStages).toEqual([
-        "validate-identifier",
-        "read-existing",
-        "validate-merged",
-        "update",
-      ]);
+      expect(result.completedStages).toEqual(["validate-identifier", "read-existing", "validate-merged", "update"]);
       expect(result.previewStarted).toBe(false);
     }
   });
@@ -620,10 +588,7 @@ describe("Update Workflow", () => {
     if (!result.ok) {
       expect(result.failure.stage).toBe("validate-merged");
       expect(result.failure.code).toBe("INVALID_CONFIGURATION");
-      expect(result.completedStages).toEqual([
-        "validate-identifier",
-        "read-existing",
-      ]);
+      expect(result.completedStages).toEqual(["validate-identifier", "read-existing"]);
     }
   });
 
@@ -751,12 +716,7 @@ describe("Update Workflow", () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.completedStages).toEqual([
-          "validate-identifier",
-          "read-existing",
-          "validate-merged",
-          "update",
-        ]);
+        expect(result.completedStages).toEqual(["validate-identifier", "read-existing", "validate-merged", "update"]);
       }
     });
   });

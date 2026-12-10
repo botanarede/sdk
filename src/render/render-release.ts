@@ -22,7 +22,16 @@ import type { RenderProblem } from "../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "./binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "./export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "./hash.js";
-import { gtmBootstrap, jsonLdBlocks, notFoundHeadTags, originOf, pageHeadTags, robotsTxt, serializeJsonLd, sitemapXml } from "./seo.js";
+import {
+  gtmBootstrap,
+  jsonLdBlocks,
+  notFoundHeadTags,
+  originOf,
+  pageHeadTags,
+  robotsTxt,
+  serializeJsonLd,
+  sitemapXml,
+} from "./seo.js";
 import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
@@ -79,7 +88,8 @@ export type RenderReleaseResult =
   | { readonly ok: true; readonly files: readonly ReleaseFile[]; readonly manifest: ReleaseManifest }
   | { readonly ok: false; readonly problems: readonly RenderProblem[] };
 
-export type RenderPageResult = { readonly ok: true; readonly html: string } | { readonly ok: false; readonly problems: readonly RenderProblem[] };
+export type RenderPageResult =
+  { readonly ok: true; readonly html: string } | { readonly ok: false; readonly problems: readonly RenderProblem[] };
 
 export const RUNTIME_PATH_PATTERN = /^\/_cms\/static\/runtime\.([a-f0-9]{16})\.js$/;
 const ENGINE_FILE_PATH = /^\/(?:_cms\/static\/[A-Za-z0-9._-]+|icon\.svg)$/;
@@ -112,40 +122,61 @@ function problem(code: RenderProblem["code"], message: string, path?: string): R
 }
 
 function isRecordArray(value: unknown): value is Record<string, unknown>[] {
-  return Array.isArray(value) && value.every((item) => item !== null && typeof item === "object" && !Array.isArray(item));
+  return (
+    Array.isArray(value) && value.every((item) => item !== null && typeof item === "object" && !Array.isArray(item))
+  );
 }
 
 /** Every check of a release, before any byte is produced; an empty problem list means the release can be rendered. */
 function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: false; problems: RenderProblem[] } {
   const problems: RenderProblem[] = [];
   const { identity } = input;
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(identity.tenantId)) problems.push(problem("invalid_document", "identity.tenantId is not a tenant id"));
-  if (!Number.isInteger(identity.revision) || identity.revision < 0) problems.push(problem("invalid_document", "identity.revision must be a non-negative integer"));
-  if (!SHA256_HEX.test(identity.configRevision)) problems.push(problem("invalid_document", "identity.configRevision must be 64 hex"));
-  if (identity.kind !== "full" && identity.kind !== "logo-only") problems.push(problem("invalid_document", "identity.kind must be full or logo-only"));
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(input.builtAt) || Number.isNaN(Date.parse(input.builtAt))) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(identity.tenantId))
+    problems.push(problem("invalid_document", "identity.tenantId is not a tenant id"));
+  if (!Number.isInteger(identity.revision) || identity.revision < 0)
+    problems.push(problem("invalid_document", "identity.revision must be a non-negative integer"));
+  if (!SHA256_HEX.test(identity.configRevision))
+    problems.push(problem("invalid_document", "identity.configRevision must be 64 hex"));
+  if (identity.kind !== "full" && identity.kind !== "logo-only")
+    problems.push(problem("invalid_document", "identity.kind must be full or logo-only"));
+  if (
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(input.builtAt) ||
+    Number.isNaN(Date.parse(input.builtAt))
+  ) {
     problems.push(problem("invalid_document", "builtAt must be an ISO UTC time"));
   }
-  if (!Number.isInteger(input.data.dataRevision) || input.data.dataRevision < 0) problems.push(problem("invalid_binding_data", "dataRevision must be a non-negative integer"));
+  if (!Number.isInteger(input.data.dataRevision) || input.data.dataRevision < 0)
+    problems.push(problem("invalid_binding_data", "dataRevision must be a non-negative integer"));
 
-  for (const found of checkExportConfig(input.document, identity.tenantId)) problems.push(problem(found.kind, found.message));
-  if (identity.kind === "logo-only") for (const message of logoOnlyProblems(input.document)) problems.push(problem("logo_only_violation", message));
+  for (const found of checkExportConfig(input.document, identity.tenantId))
+    problems.push(problem(found.kind, found.message));
+  if (identity.kind === "logo-only")
+    for (const message of logoOnlyProblems(input.document)) problems.push(problem("logo_only_violation", message));
 
   const runtimes = input.engine.files.filter((file) => RUNTIME_PATH_PATTERN.test(file.path));
-  if (runtimes.length !== 1) problems.push(problem("missing_engine_asset", "The engine assets must hold exactly one runtime bundle"));
+  if (runtimes.length !== 1)
+    problems.push(problem("missing_engine_asset", "The engine assets must hold exactly one runtime bundle"));
   for (const file of input.engine.files) {
-    if (!ENGINE_FILE_PATH.test(file.path)) problems.push(problem("missing_engine_asset", `Engine file path is not allowed: ${file.path}`));
+    if (!ENGINE_FILE_PATH.test(file.path))
+      problems.push(problem("missing_engine_asset", `Engine file path is not allowed: ${file.path}`));
     const hashed = RUNTIME_PATH_PATTERN.exec(file.path);
-    if (hashed && sha256Hex(file.content).slice(0, 16) !== hashed[1]) problems.push(problem("missing_engine_asset", "The runtime bundle does not match its content hash"));
+    if (hashed && sha256Hex(file.content).slice(0, 16) !== hashed[1])
+      problems.push(problem("missing_engine_asset", "The runtime bundle does not match its content hash"));
   }
   if (!input.engine.version) problems.push(problem("missing_engine_asset", "engine.version is empty"));
   if (input.engine.react !== undefined && input.engine.react !== serverReactDomVersion) {
-    problems.push(problem("engine_react_mismatch", `The runtime bundle inlined React DOM ${input.engine.react}; the server renders with ${serverReactDomVersion}`));
+    problems.push(
+      problem(
+        "engine_react_mismatch",
+        `The runtime bundle inlined React DOM ${input.engine.react}; the server renders with ${serverReactDomVersion}`,
+      ),
+    );
   }
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
   if (!parsed.success) {
-    for (const issue of parsed.error.issues) problems.push(problem("invalid_document", issue.message, issue.path.join(".")));
+    for (const issue of parsed.error.issues)
+      problems.push(problem("invalid_document", issue.message, issue.path.join(".")));
     return { ok: false, problems };
   }
   const document = parsed.data;
@@ -170,9 +201,16 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
           continue;
         }
         const items = input.data.bindings[planned.plan.bindingKey];
-        if (items === undefined) problems.push(problem("binding_data_missing", "No data was given for the binding", path));
+        if (items === undefined)
+          problems.push(problem("binding_data_missing", "No data was given for the binding", path));
         else if (!isRecordArray(items) || (planned.plan.kind === "document" && items.length > 1)) {
-          problems.push(problem("invalid_binding_data", "The binding data must be a list of objects (at most one for a document)", path));
+          problems.push(
+            problem(
+              "invalid_binding_data",
+              "The binding data must be a list of objects (at most one for a document)",
+              path,
+            ),
+          );
         }
         bound.push({ sectionId: instance.sectionId, plan: planned.plan });
       }
@@ -180,7 +218,10 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
     bindingsByPage.set(page.route, bound);
   }
   if (problems.length > 0) return { ok: false, problems };
-  return { ok: true, prepared: { input, document, origin: originOf(document), runtimePath: runtimes[0]!.path, bindingsByPage } };
+  return {
+    ok: true,
+    prepared: { input, document, origin: originOf(document), runtimePath: runtimes[0]!.path, bindingsByPage },
+  };
 }
 
 function themeCss(overrides: Record<string, string>): string {
@@ -197,7 +238,10 @@ const escapeAttribute = (value: string): string =>
 
 /** JSON inside `<script type="application/json">`: nothing in the data can close the tag or break a line terminator. */
 function scriptJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 /** The configuration revision is part of the identity, so a configuration (or logo) change is a new release. */
@@ -224,13 +268,21 @@ function chromeOf(document: SiteDocument): SitePayload["chrome"] {
   };
 }
 
-const DEFAULT_NOT_FOUND = { title: "Page not found", message: "The page you are looking for does not exist.", homeLabel: "Back to the home page" };
+const DEFAULT_NOT_FOUND = {
+  title: "Page not found",
+  message: "The page you are looking for does not exist.",
+  homeLabel: "Back to the home page",
+};
 
 /** The data a section shows in the HTML snapshot: the deferred part applied at `builtAt` in the site's time zone. */
 function inlineData(prepared: Prepared, plan: BindingPlan): unknown {
   const items = prepared.input.data.bindings[plan.bindingKey] ?? [];
   if (plan.kind === "document") return items[0] ?? null;
-  return applyDeferred(items, plan.deferred, todayIn(new Date(prepared.input.builtAt), prepared.document.site.timeZone));
+  return applyDeferred(
+    items,
+    plan.deferred,
+    todayIn(new Date(prepared.input.builtAt), prepared.document.site.timeZone),
+  );
 }
 
 function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
@@ -259,7 +311,9 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
     `<style>${themeCss(document.site.colors)}</style>` +
     `<script${document.site.gtmId ? ` data-gtm-container="${escapeAttribute(document.site.gtmId)}"` : ""}>${gtm}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
-  const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: SERVER_API }));
+  const tree = renderToString(
+    createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: SERVER_API }),
+  );
   const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prepared.runtimePath}"></script>`;
   // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
   const headAt = tree.indexOf("<head>");
@@ -280,7 +334,9 @@ function pageHtml(prepared: Prepared, page: Page): string {
       ...slot,
       instances: slot.instances.map((instance) => {
         const bindingPlan = sectionPlans.get(instance.sectionId);
-        return bindingPlan ? { ...instance, props: { ...instance.props, __data: inlineData(prepared, bindingPlan) } } : instance;
+        return bindingPlan
+          ? { ...instance, props: { ...instance.props, __data: inlineData(prepared, bindingPlan) } }
+          : instance;
       }),
     })),
   };
@@ -357,7 +413,13 @@ function dataFiles(prepared: Prepared): { files: ReleaseFile[]; entries: Release
 
 /** Security headers of every file; the script policy lists the release's inline-script hashes instead of `'unsafe-inline'`. */
 function securityHeaders(hashes: readonly string[]): Record<string, string> {
-  const scripts = ["'self'", ...hashes.map((hash) => `'${hash}'`), "https://www.googletagmanager.com", "https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"];
+  const scripts = [
+    "'self'",
+    ...hashes.map((hash) => `'${hash}'`),
+    "https://www.googletagmanager.com",
+    "https://www.google.com/recaptcha/",
+    "https://www.gstatic.com/recaptcha/",
+  ];
   return {
     "Content-Security-Policy": [
       "default-src 'self'",
@@ -399,7 +461,14 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   files.push(file("/robots.txt", robotsTxt(document), "text/plain; charset=utf-8", "page"));
   files.push(file("/sitemap.xml", sitemapXml(document), "application/xml; charset=utf-8", "page"));
   for (const engineFile of input.engine.files) {
-    files.push(file(engineFile.path, engineFile.content, engineFile.type, RUNTIME_PATH_PATTERN.test(engineFile.path) ? "immutable" : "page"));
+    files.push(
+      file(
+        engineFile.path,
+        engineFile.content,
+        engineFile.type,
+        RUNTIME_PATH_PATTERN.test(engineFile.path) ? "immutable" : "page",
+      ),
+    );
   }
   const data = dataFiles(prepared);
   files.push(...data.files);
@@ -419,7 +488,9 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
       dataRevision: input.data.dataRevision,
     },
     site: { origin: prepared.origin },
-    files: Object.fromEntries(files.map((f) => [f.path, { sha256: f.sha256, bytes: f.content.length, type: f.type, cache: f.cache }])),
+    files: Object.fromEntries(
+      files.map((f) => [f.path, { sha256: f.sha256, bytes: f.content.length, type: f.type, cache: f.cache }]),
+    ),
     routes,
     notFound: "/404.html",
     urlStyle: { cleanUrls: true, trailingSlash: false },
@@ -431,8 +502,14 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
       { match: "/_cms/data/**", cache: "data", noindex: true },
       { match: RELEASE_MANIFEST_PATH, cache: "no-cache", noindex: true },
     ],
-    proxies: input.standalone === true ? [] : [{ pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true }],
-    requires: input.standalone === true ? ["headers", "redirects", "cleanUrls", "notFound"] : ["headers", "redirects", "proxy", "cleanUrls", "notFound"],
+    proxies:
+      input.standalone === true
+        ? []
+        : [{ pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true }],
+    requires:
+      input.standalone === true
+        ? ["headers", "redirects", "cleanUrls", "notFound"]
+        : ["headers", "redirects", "proxy", "cleanUrls", "notFound"],
     inlineScriptHashes,
     ...(data.entries.length > 0 ? { data: data.entries } : {}),
   };

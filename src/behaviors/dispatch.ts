@@ -186,10 +186,7 @@ export interface BehaviorDispatchErrorContext {
  * - ENVIRONMENT_FAILURE: Handler threw or environment access failed
  */
 export type BehaviorDispatchErrorCode =
-  | "INVALID_PAYLOAD"
-  | "UNSUPPORTED_KIND"
-  | "VALIDATION_FAILED"
-  | "ENVIRONMENT_FAILURE";
+  "INVALID_PAYLOAD" | "UNSUPPORTED_KIND" | "VALIDATION_FAILED" | "ENVIRONMENT_FAILURE";
 
 /** Successful dispatch result */
 export interface BehaviorDispatchSuccess {
@@ -207,9 +204,7 @@ export interface BehaviorDispatchFailure {
  * Discriminated result of a behavior dispatch operation.
  * Dispatch NEVER throws for behavior-level outcomes.
  */
-export type BehaviorDispatchResult =
-  | BehaviorDispatchSuccess
-  | BehaviorDispatchFailure;
+export type BehaviorDispatchResult = BehaviorDispatchSuccess | BehaviorDispatchFailure;
 
 // ---------------------------------------------------------------------------
 // Behavior Environment (Injected Capabilities)
@@ -223,26 +218,14 @@ export type BehaviorDispatchResult =
  * A missing handler for a valid kind results in an UNSUPPORTED_KIND failure.
  */
 export interface BehaviorEnvironment {
-  readonly "route-navigate"?: (
-    payload: RouteNavigatePayload,
-  ) => void | Promise<void>;
-  readonly "hash-navigate"?: (
-    payload: HashNavigatePayload,
-  ) => void | Promise<void>;
-  readonly "external-link"?: (
-    payload: ExternalLinkPayload,
-  ) => void | Promise<void>;
-  readonly "dialog-open"?: (
-    payload: DialogOpenPayload,
-  ) => void | Promise<void>;
-  readonly "dialog-close"?: (
-    payload: DialogClosePayload,
-  ) => void | Promise<void>;
+  readonly "route-navigate"?: (payload: RouteNavigatePayload) => void | Promise<void>;
+  readonly "hash-navigate"?: (payload: HashNavigatePayload) => void | Promise<void>;
+  readonly "external-link"?: (payload: ExternalLinkPayload) => void | Promise<void>;
+  readonly "dialog-open"?: (payload: DialogOpenPayload) => void | Promise<void>;
+  readonly "dialog-close"?: (payload: DialogClosePayload) => void | Promise<void>;
   readonly "tab-sync"?: (payload: TabSyncPayload) => void | Promise<void>;
   readonly toast?: (payload: ToastPayload) => void | Promise<void>;
-  readonly "fullscreen-media"?: (
-    payload: FullscreenMediaPayload,
-  ) => void | Promise<void>;
+  readonly "fullscreen-media"?: (payload: FullscreenMediaPayload) => void | Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -285,10 +268,7 @@ export async function dispatchBehavior(
 ): Promise<BehaviorDispatchResult> {
   try {
     // --- Step 1: Basic structural validation ---
-    if (
-      payload == null ||
-      typeof payload !== "object"
-    ) {
+    if (payload == null || typeof payload !== "object") {
       return {
         ok: false,
         error: {

@@ -14,9 +14,7 @@ import { CmsMarkdown } from "../../src/react/index.js";
 
 describe("CmsMarkdown", () => {
   it("renders markdown content using react-markdown", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "# Hello World" }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "# Hello World" }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -26,9 +24,7 @@ describe("CmsMarkdown", () => {
   });
 
   it("renders paragraphs and inline formatting", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "This is **bold** and *italic*." }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "This is **bold** and *italic*." }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -37,9 +33,7 @@ describe("CmsMarkdown", () => {
   });
 
   it("does not render raw HTML (no rehype-raw)", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: '<div class="injected">XSS</div>' }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: '<div class="injected">XSS</div>' }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -48,9 +42,7 @@ describe("CmsMarkdown", () => {
   });
 
   it("shows loading state when loading=true", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: null, loading: true }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: null, loading: true }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -75,25 +67,19 @@ describe("CmsMarkdown", () => {
   });
 
   it("renders null for null content (empty state)", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: null }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: null }));
 
     expect(container.innerHTML).toBe("");
   });
 
   it("renders null for empty string content", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "" }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "" }));
 
     expect(container.innerHTML).toBe("");
   });
 
   it("applies className to the container", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "# Test", className: "my-class" }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "# Test", className: "my-class" }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -101,9 +87,7 @@ describe("CmsMarkdown", () => {
   });
 
   it("renders lists properly", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "- Item 1\n- Item 2\n- Item 3" }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "- Item 1\n- Item 2\n- Item 3" }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     expect(wrapper).not.toBeNull();
@@ -111,9 +95,7 @@ describe("CmsMarkdown", () => {
   });
 
   it("renders links", () => {
-    const { container } = render(
-      createElement(CmsMarkdown, { content: "[Click me](https://example.com)" }),
-    );
+    const { container } = render(createElement(CmsMarkdown, { content: "[Click me](https://example.com)" }));
 
     const wrapper = container.querySelector("[data-cms-markdown]");
     const link = wrapper!.querySelector("a");

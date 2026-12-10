@@ -12,7 +12,15 @@
  */
 import { fromBase64, sha256Hex } from "./hash.js";
 
-const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&nbsp;": " " };
+const ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#x27;": "'",
+  "&#39;": "'",
+  "&nbsp;": " ",
+};
 
 /** Body markup with scripts, comments and the reference's hidden placeholder removed. */
 export function bodyMarkup(html: string): string {
@@ -43,18 +51,24 @@ export function linksOf(html: string): string[] {
 export function metadataOf(html: string): string[] {
   const head = /<head\b[\s\S]*?<\/head>/i.exec(html)?.[0] ?? "";
   const title = /<title>([\s\S]*?)<\/title>/i.exec(head)?.[1] ?? "";
-  const tags = [...head.matchAll(/<(?:meta|link\s+rel="canonical")\b[^>]*>/gi)].map((match) => match[0]).filter((tag) => !/name="cms-release"/i.test(tag));
+  const tags = [...head.matchAll(/<(?:meta|link\s+rel="canonical")\b[^>]*>/gi)]
+    .map((match) => match[0])
+    .filter((tag) => !/name="cms-release"/i.test(tag));
   return [`title:${title}`, ...tags].sort();
 }
 
 /** Parsed JSON-LD blocks, as canonical strings, sorted (their place in the document is not compared). */
 export function jsonLdOf(html: string): string[] {
-  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].map((match) => JSON.stringify(JSON.parse(match[1]!))).sort();
+  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)]
+    .map((match) => JSON.stringify(JSON.parse(match[1]!)))
+    .sort();
 }
 
 /** SHA-256 of the decoded bytes of every distinct inline `data:image/...;base64` image source. */
 export function logosOf(html: string): string[] {
-  const sources = new Set([...html.matchAll(/<img\b[^>]*?\ssrc="(data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+)"/gi)].map((match) => match[1]!));
+  const sources = new Set(
+    [...html.matchAll(/<img\b[^>]*?\ssrc="(data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+)"/gi)].map((match) => match[1]!),
+  );
   return [...sources].map((src) => sha256Hex(fromBase64(src.slice(src.indexOf(",") + 1)) ?? new Uint8Array())).sort();
 }
 
@@ -72,10 +86,19 @@ export type ParityKind = keyof ParityExtract;
 /** Everything the parity mode compares for one page. */
 export function parityExtract(html: string): ParityExtract {
   const body = bodyMarkup(html);
-  return { body, visibleText: visibleText(html), links: linksOf(body), metadata: metadataOf(html), jsonLd: jsonLdOf(html), logos: logosOf(body) };
+  return {
+    body,
+    visibleText: visibleText(html),
+    links: linksOf(body),
+    metadata: metadataOf(html),
+    jsonLd: jsonLdOf(html),
+    logos: logosOf(body),
+  };
 }
 
 /** Kinds of difference between two extracts; empty when they are equal. */
 export function parityDifferences(expected: ParityExtract, actual: ParityExtract): ParityKind[] {
-  return (Object.keys(expected) as ParityKind[]).filter((kind) => JSON.stringify(expected[kind]) !== JSON.stringify(actual[kind]));
+  return (Object.keys(expected) as ParityKind[]).filter(
+    (kind) => JSON.stringify(expected[kind]) !== JSON.stringify(actual[kind]),
+  );
 }

@@ -2,9 +2,34 @@
   "name": "@botanarede/sdk",
   "version": "0.1.0",
   "private": true,
+  "description": "Tenant-agnostic site SDK: schemas, registry, React components, theme, render engine, API contracts and the botanarede CLI.",
+  "keywords": [
+    "cms",
+    "sdk",
+    "react",
+    "static-site",
+    "render",
+    "zod",
+    "cli"
+  ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/botanarede/sdk.git"
+  },
+  "homepage": "https://github.com/botanarede/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/botanarede/sdk/issues"
+  },
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "packageManager": "pnpm@10.13.1",
   "bin": {
     "botanarede": "./dist/cli/bin/botanarede.mjs"
@@ -61,14 +86,16 @@
     "./render/engine-assets": {
       "types": "./dist/render/engine/assets.d.ts",
       "import": "./dist/render/engine/assets.mjs"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "echo 'lint: no linter configured yet'",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
     "build": "tsdown && node scripts/build-render-runtime.mjs && node scripts/normalize-declarations.mjs && node scripts/copy-templates.mjs && node scripts/copy-cli.mjs && node scripts/validate-templates.mjs",
-    "verify": "node scripts/verify-boundaries.mjs && node scripts/verify-artifacts.mjs && node scripts/verify-neutrality.mjs && node scripts/verify-package.mjs",
+    "verify": "node scripts/verify-boundaries.mjs && node scripts/verify-artifacts.mjs && node scripts/verify-neutrality.mjs && node scripts/verify-package.mjs && node scripts/verify-cli.mjs",
     "prepublishOnly": "pnpm verify && node scripts/verify-package.mjs --release"
   },
   "dependencies": {
@@ -96,16 +123,24 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eslint/js": "10.0.1",
     "@testing-library/react": "16.3.2",
     "@types/node": "22.12.0",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
     "jsdom": "29.1.1",
+    "prettier": "3.10.2",
+    "publint": "0.3.25",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-markdown": "10.1.0",
     "tsdown": "0.22.9",
     "typescript": "5.8.3",
+    "typescript-eslint": "8.75.0",
     "vitest": "4.1.3"
   }
 }

@@ -40,7 +40,9 @@ export function formatEventDate(value: string, locale?: string, timeZone?: strin
   if (!locale) return value;
   const parsed = Date.parse(value);
   if (Number.isNaN(parsed)) return value;
-  return new Intl.DateTimeFormat(locale, { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(parsed));
+  return new Intl.DateTimeFormat(locale, { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(
+    new Date(parsed),
+  );
 }
 
 /** Analytics hook for a ticket click: one `dataLayer` entry (GTM convention). */
@@ -68,18 +70,30 @@ export interface EventStructuredData {
 
 /** `-03:00`-style offset of `timeZone` at `date` (`Z` for UTC). */
 function zoneOffset(date: Date, timeZone: string): string {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(date).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const name =
+    new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(date)
+      .find((p) => p.type === "timeZoneName")?.value ?? "";
   const match = /GMT([+-]\d{2}):?(\d{2})?/.exec(name);
   return match ? `${match[1]}:${match[2] ?? "00"}` : "Z";
 }
 
 /** One schema.org event per item, starting at the item's day and time in `timeZone`. */
-export function eventJsonLd(items: readonly EventItem[], options: EventStructuredData, timeZone = "UTC"): Record<string, unknown>[] {
+export function eventJsonLd(
+  items: readonly EventItem[],
+  options: EventStructuredData,
+  timeZone = "UTC",
+): Record<string, unknown>[] {
   return items.map((item) => {
     const parsed = Date.parse(item.date);
     let startDate = item.date;
     if (!Number.isNaN(parsed)) {
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(parsed));
+      const day = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(parsed));
       const time = item.time && /^\d{2}:\d{2}$/.test(item.time) ? item.time : "00:00";
       startDate = `${day}T${time}:00${zoneOffset(new Date(parsed), timeZone)}`;
     }
@@ -98,7 +112,14 @@ export function eventJsonLd(items: readonly EventItem[], options: EventStructure
       ...(options.organizer ? { organizer: options.organizer } : {}),
       ...(options.performerType ? { performer: { "@type": options.performerType, name: item.title } } : {}),
       ...(item.link
-        ? { offers: { "@type": "Offer", url: item.link, availability: "https://schema.org/InStock", ...(options.currency ? { priceCurrency: options.currency } : {}) } }
+        ? {
+            offers: {
+              "@type": "Offer",
+              url: item.link,
+              availability: "https://schema.org/InStock",
+              ...(options.currency ? { priceCurrency: options.currency } : {}),
+            },
+          }
         : {}),
     };
   });
@@ -134,14 +155,25 @@ export function EventGrid(props: CmsComponentProps) {
   const timeZone = props.timeZone as string | undefined;
   const structuredData = props.structuredData as EventStructuredData | undefined;
   const moreLink = props.moreLink as { label: string; href: string } | undefined;
-  const headingRow = heading || moreLink
-    ? createElement(
-        "div",
-        { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "1rem", flexWrap: "wrap" as const } },
-        heading ? createElement("h2", { style: headingStyle }, heading) : null,
-        moreLink ? createElement("a", { href: moreLink.href, style: { color: css.accent, fontWeight: 600 } }, moreLink.label) : null,
-      )
-    : null;
+  const headingRow =
+    heading || moreLink
+      ? createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              gap: "1rem",
+              flexWrap: "wrap" as const,
+            },
+          },
+          heading ? createElement("h2", { style: headingStyle }, heading) : null,
+          moreLink
+            ? createElement("a", { href: moreLink.href, style: { color: css.accent, fontWeight: 600 } }, moreLink.label)
+            : null,
+        )
+      : null;
 
   if (items.length === 0) {
     return createElement(
@@ -160,7 +192,9 @@ export function EventGrid(props: CmsComponentProps) {
       ? createElement("script", {
           type: "application/ld+json",
           "data-event-structured-data": sectionId,
-          dangerouslySetInnerHTML: { __html: JSON.stringify(eventJsonLd(items, structuredData, timeZone)).replace(/</g, "\\u003c") },
+          dangerouslySetInnerHTML: {
+            __html: JSON.stringify(eventJsonLd(items, structuredData, timeZone)).replace(/</g, "\\u003c"),
+          },
         })
       : null,
     createElement(
@@ -172,7 +206,12 @@ export function EventGrid(props: CmsComponentProps) {
           { key: item.id, style: cardStyle },
           item.image
             ? createElement("img", {
-                ...imageAttributes(item.image, { width: 640, height: 384, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+                ...imageAttributes(item.image, {
+                  width: 640,
+                  height: 384,
+                  sizes: "(max-width: 768px) 100vw, 33vw",
+                  loader: props.imageLoader,
+                }),
                 alt: item.title,
                 style: { width: "100%", height: "12rem", objectFit: "cover" as const },
               })
@@ -184,7 +223,11 @@ export function EventGrid(props: CmsComponentProps) {
               "h3",
               { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.5rem" } },
               item.link
-                ? createElement("a", { href: item.link, style: { color: css.text, textDecoration: "none" } }, item.title)
+                ? createElement(
+                    "a",
+                    { href: item.link, style: { color: css.text, textDecoration: "none" } },
+                    item.title,
+                  )
                 : item.title,
             ),
             createElement(
@@ -201,11 +244,7 @@ export function EventGrid(props: CmsComponentProps) {
                 )
               : null,
             item.description
-              ? createElement(
-                  "p",
-                  { style: { fontSize: "0.875rem", color: css.text } },
-                  item.description,
-                )
+              ? createElement("p", { style: { fontSize: "0.875rem", color: css.text } }, item.description)
               : null,
             item.link && ticketLabel
               ? createElement(
@@ -216,7 +255,16 @@ export function EventGrid(props: CmsComponentProps) {
                     rel: "noopener noreferrer",
                     "data-ticket-link": item.id,
                     onClick: () => pushTicketEvent(ticketEvent, item),
-                    style: { display: "inline-block", marginTop: "0.75rem", padding: "0.5rem 1rem", background: css.accent, color: css.accentContrast, borderRadius: "4px", textDecoration: "none", fontSize: "0.875rem" },
+                    style: {
+                      display: "inline-block",
+                      marginTop: "0.75rem",
+                      padding: "0.5rem 1rem",
+                      background: css.accent,
+                      color: css.accentContrast,
+                      borderRadius: "4px",
+                      textDecoration: "none",
+                      fontSize: "0.875rem",
+                    },
                   },
                   ticketLabel,
                 )

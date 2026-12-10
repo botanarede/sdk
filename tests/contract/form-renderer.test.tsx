@@ -71,7 +71,13 @@ describe("FormRenderer", () => {
   });
 
   it("shows a field-level error message from fieldErrors", () => {
-    render(<FormRenderer declaration={DECLARATION} onSubmit={vi.fn()} fieldErrors={{ guestName: "Guest name is required" }} />);
+    render(
+      <FormRenderer
+        declaration={DECLARATION}
+        onSubmit={vi.fn()}
+        fieldErrors={{ guestName: "Guest name is required" }}
+      />,
+    );
     expect(screen.getByText("Guest name is required")).toBeTruthy();
   });
 
@@ -83,7 +89,9 @@ describe("FormRenderer", () => {
   it("select field renders exactly the declared options", () => {
     render(<FormRenderer declaration={DECLARATION} onSubmit={vi.fn()} />);
     const select = screen.getByLabelText(/Table/) as HTMLSelectElement;
-    const optionValues = Array.from(select.options).map((o) => o.value).filter((v) => v !== "");
+    const optionValues = Array.from(select.options)
+      .map((o) => o.value)
+      .filter((v) => v !== "");
     expect(optionValues).toEqual(["window", "patio"]);
   });
 });
@@ -98,7 +106,14 @@ describe("FormRenderer image preview", () => {
     requiresConfirmation: false,
   };
   const renderWith = (value: string | undefined, extras: Record<string, unknown> = {}) =>
-    render(<FormRenderer declaration={IMAGE_FORM} onSubmit={vi.fn()} initialValues={value === undefined ? {} : { cover: value }} fieldExtras={{ cover: extras }} />);
+    render(
+      <FormRenderer
+        declaration={IMAGE_FORM}
+        onSubmit={vi.fn()}
+        initialValues={value === undefined ? {} : { cover: value }}
+        fieldExtras={{ cover: extras }}
+      />,
+    );
 
   it("shows a private reference through previewSrc and revokes the object URL on unmount", async () => {
     const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
@@ -124,25 +139,33 @@ describe("FormRenderer image preview", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it.each([["https://cdn.example.test/a.png"], ["data:image/png;base64,AAAA"], ["blob:http://localhost/abc"]])("renders %s directly, as before", (value) => {
-    const previewSrc = vi.fn();
-    const { container } = renderWith(value, { previewSrc });
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(value);
-    expect(previewSrc).not.toHaveBeenCalled();
-  });
+  it.each([["https://cdn.example.test/a.png"], ["data:image/png;base64,AAAA"], ["blob:http://localhost/abc"]])(
+    "renders %s directly, as before",
+    (value) => {
+      const previewSrc = vi.fn();
+      const { container } = renderWith(value, { previewSrc });
+      expect(container.querySelector("img")?.getAttribute("src")).toBe(value);
+      expect(previewSrc).not.toHaveBeenCalled();
+    },
+  );
 
-  it.each([["http://cdn.example.test/a.png"], ["javascript:alert(1)"], ["/other/path.png"], ["gs://bucket/a.png"]])("renders no <img> for %s", (value) => {
-    const previewSrc = vi.fn();
-    const { container } = renderWith(value, { previewSrc });
-    expect(container.querySelector("img")).toBeNull();
-    expect(previewSrc).not.toHaveBeenCalled();
-  });
+  it.each([["http://cdn.example.test/a.png"], ["javascript:alert(1)"], ["/other/path.png"], ["gs://bucket/a.png"]])(
+    "renders no <img> for %s",
+    (value) => {
+      const previewSrc = vi.fn();
+      const { container } = renderWith(value, { previewSrc });
+      expect(container.querySelector("img")).toBeNull();
+      expect(previewSrc).not.toHaveBeenCalled();
+    },
+  );
 
   it("fills the field with the returned url after an upload and previews it", async () => {
     const onFile = vi.fn(async () => REF);
     const previewSrc = vi.fn(async () => "blob:preview-2");
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(<FormRenderer declaration={IMAGE_FORM} onSubmit={onSubmit} fieldExtras={{ cover: { onFile, previewSrc } }} />);
+    const { container } = render(
+      <FormRenderer declaration={IMAGE_FORM} onSubmit={onSubmit} fieldExtras={{ cover: { onFile, previewSrc } }} />,
+    );
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], "x.png", { type: "image/png" })] } });
     await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:preview-2"));
@@ -151,10 +174,21 @@ describe("FormRenderer image preview", () => {
   });
 
   it("handles a rejected upload without replacing the existing field value", async () => {
-    const onFile = vi.fn(async () => { throw new Error("upload failed"); });
+    const onFile = vi.fn(async () => {
+      throw new Error("upload failed");
+    });
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(<FormRenderer declaration={IMAGE_FORM} onSubmit={onSubmit} initialValues={{ cover: REF }} fieldExtras={{ cover: { onFile } }} />);
-    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(["x"], "x.png")] } });
+    const { container } = render(
+      <FormRenderer
+        declaration={IMAGE_FORM}
+        onSubmit={onSubmit}
+        initialValues={{ cover: REF }}
+        fieldExtras={{ cover: { onFile } }}
+      />,
+    );
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [new File(["x"], "x.png")] },
+    });
     await waitFor(() => expect(onFile).toHaveBeenCalledOnce());
     await Promise.resolve();
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
@@ -164,29 +198,65 @@ describe("FormRenderer image preview", () => {
   it("applies only the latest upload and preserves edits made while it was pending", async () => {
     let finishFirst!: (value: string) => void;
     let finishSecond!: (value: string) => void;
-    const first = new Promise<string>((resolve) => { finishFirst = resolve; });
-    const second = new Promise<string>((resolve) => { finishSecond = resolve; });
+    const first = new Promise<string>((resolve) => {
+      finishFirst = resolve;
+    });
+    const second = new Promise<string>((resolve) => {
+      finishSecond = resolve;
+    });
     const onFile = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const onValuesChange = vi.fn();
-    const declaration: Declaration = { ...IMAGE_FORM, input: { ...IMAGE_FORM.input, properties: { ...IMAGE_FORM.input.properties, title: { fieldType: "text", label: "Title" } } } };
-    render(<FormRenderer declaration={declaration} onSubmit={onSubmit} onValuesChange={onValuesChange} fieldExtras={{ cover: { onFile } }} />);
+    const declaration: Declaration = {
+      ...IMAGE_FORM,
+      input: {
+        ...IMAGE_FORM.input,
+        properties: { ...IMAGE_FORM.input.properties, title: { fieldType: "text", label: "Title" } },
+      },
+    };
+    render(
+      <FormRenderer
+        declaration={declaration}
+        onSubmit={onSubmit}
+        onValuesChange={onValuesChange}
+        fieldExtras={{ cover: { onFile } }}
+      />,
+    );
     const input = screen.getByLabelText("Cover") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["a"], "a.png")] } });
     fireEvent.change(input, { target: { files: [new File(["b"], "b.png")] } });
     expect(onFile).toHaveBeenCalledTimes(2);
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Edited while uploading" } });
-    await act(async () => { finishSecond("https://example.test/new.png"); await second; });
-    await act(async () => { finishFirst("https://example.test/old.png"); await first; });
+    await act(async () => {
+      finishSecond("https://example.test/new.png");
+      await second;
+    });
+    await act(async () => {
+      finishFirst("https://example.test/old.png");
+      await first;
+    });
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cover: "https://example.test/new.png", title: "Edited while uploading" }));
-    expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ cover: "https://example.test/new.png", title: "Edited while uploading" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ cover: "https://example.test/new.png", title: "Edited while uploading" }),
+    );
+    expect(onValuesChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cover: "https://example.test/new.png", title: "Edited while uploading" }),
+    );
   });
 
   it("ignores a synchronous upload throw and retains the existing value", () => {
-    const onFile = vi.fn(() => { throw new Error("upload failed"); });
+    const onFile = vi.fn(() => {
+      throw new Error("upload failed");
+    });
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(<FormRenderer declaration={IMAGE_FORM} onSubmit={onSubmit} initialValues={{ cover: REF }} fieldExtras={{ cover: { onFile } }} />);
+    render(
+      <FormRenderer
+        declaration={IMAGE_FORM}
+        onSubmit={onSubmit}
+        initialValues={{ cover: REF }}
+        fieldExtras={{ cover: { onFile } }}
+      />,
+    );
     fireEvent.change(screen.getByLabelText("Cover"), { target: { files: [new File(["x"], "x.png")] } });
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cover: REF }));

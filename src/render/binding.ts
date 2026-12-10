@@ -30,7 +30,8 @@ export interface BindingPlan {
   readonly deferred?: PublishedDataDeferred;
 }
 
-export type BindingPlanResult = { readonly ok: true; readonly plan: BindingPlan } | { readonly ok: false; readonly message: string };
+export type BindingPlanResult =
+  { readonly ok: true; readonly plan: BindingPlan } | { readonly ok: false; readonly message: string };
 
 const TODAY = "@today";
 
@@ -41,10 +42,14 @@ const TODAY = "@today";
 export function planBinding(binding: DataBinding): BindingPlanResult {
   if (binding.type === "document") {
     const parts = binding.path.split("/");
-    if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, message: "A document binding path must be <table>/<id>" };
+    if (parts.length !== 2 || !parts[0] || !parts[1])
+      return { ok: false, message: "A document binding path must be <table>/<id>" };
     const [table, itemId] = parts as [string, string];
     const query: SupersetQuery = {};
-    return { ok: true, plan: { bindingKey: keyOf("document", table, { id: itemId }), kind: "document", table, itemId, query } };
+    return {
+      ok: true,
+      plan: { bindingKey: keyOf("document", table, { id: itemId }), kind: "document", table, itemId, query },
+    };
   }
   const filters = binding.query?.where ?? [];
   if (filters.length > 1) return { ok: false, message: "A site binding supports one filter" };
@@ -55,20 +60,33 @@ export function planBinding(binding: DataBinding): BindingPlanResult {
   };
   const limit = binding.query?.limit;
   if (filter && filter.value === TODAY) {
-    if (!(DEFERRED_OPS as readonly string[]).includes(filter.op)) return { ok: false, message: `"@today" supports ${DEFERRED_OPS.join(" ")}` };
+    if (!(DEFERRED_OPS as readonly string[]).includes(filter.op))
+      return { ok: false, message: `"@today" supports ${DEFERRED_OPS.join(" ")}` };
     const deferred: PublishedDataDeferred = {
       where: { field: filter.field, op: filter.op as (typeof DEFERRED_OPS)[number], value: TODAY },
       ...(limit !== undefined ? { limit } : {}),
     };
     const query: SupersetQuery = order;
-    return { ok: true, plan: { bindingKey: keyOf("collection", binding.path, query), kind: "collection", table: binding.path, query, deferred } };
+    return {
+      ok: true,
+      plan: {
+        bindingKey: keyOf("collection", binding.path, query),
+        kind: "collection",
+        table: binding.path,
+        query,
+        deferred,
+      },
+    };
   }
   const query: SupersetQuery = {
     ...(filter ? { where: { field: filter.field, op: filter.op, value: filter.value } } : {}),
     ...order,
     ...(limit !== undefined ? { limit } : {}),
   };
-  return { ok: true, plan: { bindingKey: keyOf("collection", binding.path, query), kind: "collection", table: binding.path, query } };
+  return {
+    ok: true,
+    plan: { bindingKey: keyOf("collection", binding.path, query), kind: "collection", table: binding.path, query },
+  };
 }
 
 /**
@@ -94,7 +112,11 @@ function compare(left: unknown, right: string): number | null {
  * then `limit`. Pure; row order is kept. A row whose field is not a string never matches an ordering operator and
  * matches only `!=`.
  */
-export function applyDeferred<T extends Record<string, unknown>>(items: readonly T[], deferred: PublishedDataDeferred | undefined, today: string): T[] {
+export function applyDeferred<T extends Record<string, unknown>>(
+  items: readonly T[],
+  deferred: PublishedDataDeferred | undefined,
+  today: string,
+): T[] {
   let rows = [...items];
   const where = deferred?.where;
   if (where) {

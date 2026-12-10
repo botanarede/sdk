@@ -17,11 +17,7 @@
 import { TenantConfigurationSchema } from "../schema/index.js";
 import type { TenantConfiguration } from "../schema/index.js";
 import type { ComponentRegistry } from "../registry/index.js";
-import type {
-  ValidationResult,
-  ValidationError,
-  ValidationWarning,
-} from "./validation-result.js";
+import type { ValidationResult, ValidationError, ValidationWarning } from "./validation-result.js";
 
 // ---------------------------------------------------------------------------
 // Structural Validation (Stage 1)
@@ -240,9 +236,7 @@ function validateSemantic(
               if (!propsResult.success) {
                 for (const issue of propsResult.error.issues) {
                   const propsPath = formatPath(issue.path as (string | number)[]);
-                  const fullPath = propsPath
-                    ? `${sectionPath}.props.${propsPath}`
-                    : `${sectionPath}.props`;
+                  const fullPath = propsPath ? `${sectionPath}.props.${propsPath}` : `${sectionPath}.props`;
                   errors.push({
                     path: fullPath,
                     code: "INVALID_PROPS",
@@ -353,10 +347,7 @@ function validateSemantic(
  * @param registry - Optional Component Registry for semantic compatibility checks
  * @returns A ValidationResult with valid, errors, and warnings
  */
-export function validateTenantConfig(
-  input: unknown,
-  registry?: ComponentRegistry,
-): ValidationResult {
+export function validateTenantConfig(input: unknown, registry?: ComponentRegistry): ValidationResult {
   // Stage 1: Structural
   const { parsed, errors: structuralErrors } = validateStructural(input);
 
@@ -370,10 +361,7 @@ export function validateTenantConfig(
   }
 
   // Stage 2: Semantic (only when structural passes)
-  const { errors: semanticErrors, warnings } = validateSemantic(
-    parsed,
-    registry,
-  );
+  const { errors: semanticErrors, warnings } = validateSemantic(parsed, registry);
 
   const allErrors = [...structuralErrors, ...semanticErrors];
   return Object.freeze({
@@ -405,9 +393,6 @@ export interface ValidateOptions {
  * @param options - Optional validation options (registry for semantic checks)
  * @returns A ValidationResult with valid, errors, and warnings
  */
-export function validate(
-  input: unknown,
-  options: ValidateOptions = {},
-): ValidationResult {
+export function validate(input: unknown, options: ValidateOptions = {}): ValidationResult {
   return validateTenantConfig(input, options.registry);
 }

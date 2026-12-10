@@ -11,20 +11,38 @@ import { buildSite } from "../../src/operations/build-site.js";
 import type { SiteEngine } from "../../src/operations/build-types.js";
 import { NodeFilesystem } from "../../src/operations/adapters/node-filesystem.js";
 import { NodeReleaseOutput } from "../../src/operations/adapters/node-release-output.js";
-import { DEV_HOST, runDevServer, startStaticServer, type StaticServer } from "../../src/operations/adapters/node-static-server.js";
+import {
+  DEV_HOST,
+  runDevServer,
+  startStaticServer,
+  type StaticServer,
+} from "../../src/operations/adapters/node-static-server.js";
 import { routeRequest } from "../../src/operations/static-routing.js";
 import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/render/index.js";
 import { ENGINE } from "../render/render-helpers.js";
 
 const HELLO_WORLD = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
-const engine: SiteEngine = { render: renderRelease as SiteEngine["render"], assets: ENGINE, canonicalJson, sha256Hex, logoOnlyProblems };
+const engine: SiteEngine = {
+  render: renderRelease as SiteEngine["render"],
+  assets: ENGINE,
+  canonicalJson,
+  sha256Hex,
+  logoOnlyProblems,
+};
 
 function withRedirect(document: Record<string, any>) {
   return { ...document, site: { ...document.site, redirects: [{ from: "/old-home", to: "/" }] } };
 }
 
 describe("routeRequest", () => {
-  const result = renderRelease({ document: withRedirect(HELLO_WORLD), identity: { tenantId: "hello-world", revision: 1, configRevision: "a".repeat(64), kind: "full" }, builtAt: "2026-12-09T12:00:00.000Z", data: { dataRevision: 0, publicTables: [], bindings: {} }, engine: ENGINE, standalone: true });
+  const result = renderRelease({
+    document: withRedirect(HELLO_WORLD),
+    identity: { tenantId: "hello-world", revision: 1, configRevision: "a".repeat(64), kind: "full" },
+    builtAt: "2026-12-09T12:00:00.000Z",
+    data: { dataRevision: 0, publicTables: [], bindings: {} },
+    engine: ENGINE,
+    standalone: true,
+  });
   if (!result.ok) throw new Error(JSON.stringify(result.problems));
   const { manifest } = result;
 
@@ -34,8 +52,13 @@ describe("routeRequest", () => {
     expect(root.headers["Content-Security-Policy"]).toContain("default-src 'self'");
     expect(root.headers["Content-Type"]).toBe("text/html; charset=utf-8");
     expect(routeRequest(manifest, "/robots.txt")).toMatchObject({ status: 200, file: "/robots.txt" });
-    expect(routeRequest(manifest, ENGINE.files[0]!.path).headers["Cache-Control"]).toBe("public, max-age=31536000, immutable");
-    expect(routeRequest(manifest, "/cms-release.json").headers).toMatchObject({ "Cache-Control": "no-cache", "X-Robots-Tag": "noindex" });
+    expect(routeRequest(manifest, ENGINE.files[0]!.path).headers["Cache-Control"]).toBe(
+      "public, max-age=31536000, immutable",
+    );
+    expect(routeRequest(manifest, "/cms-release.json").headers).toMatchObject({
+      "Cache-Control": "no-cache",
+      "X-Robots-Tag": "noindex",
+    });
   });
 
   it("answers unknown paths and route files with 404.html, redirects with 301", () => {
@@ -51,7 +74,11 @@ describe("dev server", () => {
   let server: StaticServer | undefined;
   const sitePath = () => join(project, "site.json");
   const out = () => join(project, "out");
-  const build = () => buildSite({ projectPath: project, outputPath: out(), builtAt: "2026-12-09T12:00:00.000Z" }, { filesystem: new NodeFilesystem(), output: new NodeReleaseOutput(), engine });
+  const build = () =>
+    buildSite(
+      { projectPath: project, outputPath: out(), builtAt: "2026-12-09T12:00:00.000Z" },
+      { filesystem: new NodeFilesystem(), output: new NodeReleaseOutput(), engine },
+    );
 
   beforeEach(() => {
     project = mkdtempSync(join(tmpdir(), "cms-dev-"));
@@ -87,7 +114,14 @@ describe("dev server", () => {
 
   it("rebuilds after site.json changes and keeps the last good build when a rebuild fails", async () => {
     const lines: string[] = [];
-    server = await runDevServer({ outputPath: out(), documentPath: sitePath(), port: 0, build, log: (m) => lines.push(m), interval: 50 });
+    server = await runDevServer({
+      outputPath: out(),
+      documentPath: sitePath(),
+      port: 0,
+      build,
+      log: (m) => lines.push(m),
+      interval: 50,
+    });
     const base = `http://${DEV_HOST}:${server.port}`;
     expect(await (await fetch(`${base}/`)).text()).toContain("<title>Hello, world");
 
@@ -99,7 +133,14 @@ describe("dev server", () => {
       throw new Error(`timed out; log: ${lines.join(" | ")}`);
     };
 
-    writeFileSync(sitePath(), JSON.stringify({ ...HELLO_WORLD, site: { ...HELLO_WORLD.site, title: "Changed title" }, tenant: { ...HELLO_WORLD.tenant, pages: [{ ...HELLO_WORLD.tenant.pages[0], title: "Changed title" }] } }));
+    writeFileSync(
+      sitePath(),
+      JSON.stringify({
+        ...HELLO_WORLD,
+        site: { ...HELLO_WORLD.site, title: "Changed title" },
+        tenant: { ...HELLO_WORLD.tenant, pages: [{ ...HELLO_WORLD.tenant.pages[0], title: "Changed title" }] },
+      }),
+    );
     await until(async () => (await (await fetch(`${base}/`)).text()).includes("Changed title"));
 
     writeFileSync(sitePath(), JSON.stringify({ ...HELLO_WORLD, site: { ...HELLO_WORLD.site, baseUrl: undefined } }));

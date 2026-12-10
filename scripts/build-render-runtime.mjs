@@ -62,7 +62,12 @@ const assets = {
   // The release id depends on it, so a new bundle gives a new release.
   version: `${pkg.version}+${hash}`,
   files: [
-    { path: `/_cms/static/runtime.${hash}.js`, file: `runtime.${hash}.js`, type: "text/javascript; charset=utf-8", sha256: sha256(bundle) },
+    {
+      path: `/_cms/static/runtime.${hash}.js`,
+      file: `runtime.${hash}.js`,
+      type: "text/javascript; charset=utf-8",
+      sha256: sha256(bundle),
+    },
     { path: "/icon.svg", file: "icon.svg", type: "image/svg+xml", sha256: sha256(icon) },
   ],
 };
@@ -92,12 +97,17 @@ await build({
   outExtensions: () => ({ js: ".mjs" }),
 });
 const engineFiles = (await readdir(engineOut)).sort();
-if (engineFiles.join(",") !== "index.mjs") throw new Error(`Expected one engine module, found: ${engineFiles.join(", ")}`);
+if (engineFiles.join(",") !== "index.mjs")
+  throw new Error(`Expected one engine module, found: ${engineFiles.join(", ")}`);
 const engineCode = await readFile(join(engineOut, "index.mjs"), "utf8");
 // Only vfile's Node path helpers may stay external; any other import, an environment read or a spawn fails the build.
 const externals = [...engineCode.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)].map((m) => m[1]);
 const allowedExternals = new Set(["node:path", "node:process", "node:url"]);
-if (/\bprocess\.env\b/.test(engineCode) || /\brequire\(/.test(engineCode) || externals.some((name) => !allowedExternals.has(name))) {
+if (
+  /\bprocess\.env\b/.test(engineCode) ||
+  /\brequire\(/.test(engineCode) ||
+  externals.some((name) => !allowedExternals.has(name))
+) {
   throw new Error(`The server engine reads process.env or keeps an external import: ${externals.join(", ")}`);
 }
 const base64 = (bytes) => Buffer.from(bytes).toString("base64");

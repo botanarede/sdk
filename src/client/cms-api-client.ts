@@ -70,7 +70,10 @@ export function createCmsApiClient(config: CmsApiClientConfig): CmsApiClient {
   const fetchFn = config.fetchFn ?? fetch;
   const base = config.baseUrl.replace(/\/$/, "");
 
-  async function call(path: string, init: { method: "GET" | "POST"; body?: unknown; kind: "read" | "write" }): Promise<Response> {
+  async function call(
+    path: string,
+    init: { method: "GET" | "POST"; body?: unknown; kind: "read" | "write" },
+  ): Promise<Response> {
     const headers: Record<string, string> = { "x-client-attestation": await config.attestation({ kind: init.kind }) };
     if (config.tenantHost) headers["x-api-tenant-host"] = config.tenantHost;
     if (init.body !== undefined) headers["Content-Type"] = "application/json";
@@ -88,19 +91,37 @@ export function createCmsApiClient(config: CmsApiClientConfig): CmsApiClient {
 
   return {
     async getItems(table, query) {
-      const response = await call("/api/tables/get-items", { method: "POST", body: { table, queryOptions: query }, kind: "read" });
+      const response = await call("/api/tables/get-items", {
+        method: "POST",
+        body: { table, queryOptions: query },
+        kind: "read",
+      });
       return (await json<{ content: Record<string, unknown>[] }>(response, `Reading '${table}'`)).content;
     },
     async formDefinition(name) {
-      return json<FormDefinition>(await call(`/api/forms/${encodeURIComponent(name)}`, { method: "GET", kind: "read" }), `Loading form '${name}'`);
+      return json<FormDefinition>(
+        await call(`/api/forms/${encodeURIComponent(name)}`, { method: "GET", kind: "read" }),
+        `Loading form '${name}'`,
+      );
     },
     async availability(name, date) {
       const path = `/api/forms/${encodeURIComponent(name)}/availability?date=${encodeURIComponent(date)}`;
-      return json<SlotAvailabilityResponse>(await call(path, { method: "GET", kind: "read" }), `Availability for '${name}'`);
+      return json<SlotAvailabilityResponse>(
+        await call(path, { method: "GET", kind: "read" }),
+        `Availability for '${name}'`,
+      );
     },
     async submitForm(name, input) {
-      const response = await call(`/api/forms/${encodeURIComponent(name)}/submit`, { method: "POST", body: { input }, kind: "write" });
-      const body = (await response.json().catch(() => ({}))) as { id?: string; errors?: { field: string; message: string }[]; message?: string };
+      const response = await call(`/api/forms/${encodeURIComponent(name)}/submit`, {
+        method: "POST",
+        body: { input },
+        kind: "write",
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        id?: string;
+        errors?: { field: string; message: string }[];
+        message?: string;
+      };
       if (response.status === 201 && typeof body.id === "string") return { kind: "submitted", id: body.id };
       if (response.status === 400 && Array.isArray(body.errors)) return { kind: "invalid", errors: body.errors };
       return { kind: "failed", status: response.status, message: body.message ?? "The form could not be sent" };

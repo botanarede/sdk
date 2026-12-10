@@ -207,9 +207,7 @@ describe("validate-templates.mjs process-level tests", () => {
         const execError = error as { status: number; stderr: string };
         expect(execError.status).toBe(1);
         // Should show the nested relative path
-        expect(execError.stderr).toContain(
-          "__test_nested__/deeply/nested/broken.json",
-        );
+        expect(execError.stderr).toContain("__test_nested__/deeply/nested/broken.json");
       } finally {
         rmSync(deepDir, { recursive: true, force: true });
       }

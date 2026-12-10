@@ -46,14 +46,20 @@ export interface DeclaredFormProps {
 function dayLabel(day: string, locale?: string): string {
   if (!locale) return day;
   const [y, m, d] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(
+    new Date(y, m - 1, d),
+  );
 }
 
 export function DeclaredForm(props: DeclaredFormProps): ReactNode {
   const { name, api } = props;
   const [definition, setDefinition] = useState<FormDefinition | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [slotState, setSlotState] = useState<{ day: string; options: { value: string; label: string }[]; disabled: string[] } | null>(null);
+  const [slotState, setSlotState] = useState<{
+    day: string;
+    options: { value: string; label: string }[];
+    disabled: string[];
+  } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ kind: "sent" | "failed"; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -64,7 +70,8 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
     let active = true;
     api.formDefinition(name).then(
       (loaded) => active && setDefinition(loaded),
-      (error: unknown) => active && setLoadError(error instanceof Error ? error.message : "The form could not be loaded"),
+      (error: unknown) =>
+        active && setLoadError(error instanceof Error ? error.message : "The form could not be loaded"),
     );
     return () => {
       active = false;
@@ -85,18 +92,24 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
 
   const sectionAttrs = { "data-section-id": props.sectionId, "data-form": name };
   if (loadError) return createElement("section", { ...sectionAttrs, role: "alert" }, loadError);
-  if (!definition) return createElement("section", { ...sectionAttrs, "aria-busy": true }, props.loadingMessage ?? "Loading form…");
+  if (!definition)
+    return createElement("section", { ...sectionAttrs, "aria-busy": true }, props.loadingMessage ?? "Loading form…");
 
   const booking = definition.booking;
   const extras: Record<string, FieldExtras> = {};
   if (props.selectPlaceholder) {
-    for (const field of Object.keys(definition.input.properties)) extras[field] = { placeholder: props.selectPlaceholder };
+    for (const field of Object.keys(definition.input.properties))
+      extras[field] = { placeholder: props.selectPlaceholder };
   }
   for (const [field, options] of Object.entries(definition.options)) extras[field] = { ...extras[field], options };
-  for (const [field, tags] of Object.entries(props.suggestions ?? {})) extras[field] = { ...extras[field], suggestions: tags };
+  for (const [field, tags] of Object.entries(props.suggestions ?? {}))
+    extras[field] = { ...extras[field], suggestions: tags };
   if (booking) {
     const days = bookableDays(booking, props.today ?? new Date(), props.bookingWindowDays);
-    extras[booking.dateField] = { ...extras[booking.dateField], options: days.map((day) => ({ value: day, label: dayLabel(day, props.locale) })) };
+    extras[booking.dateField] = {
+      ...extras[booking.dateField],
+      options: days.map((day) => ({ value: day, label: dayLabel(day, props.locale) })),
+    };
     extras[booking.slotField] = {
       ...extras[booking.slotField],
       options: slotState?.options ?? booking.slots.map((slot) => ({ value: slot, label: slot })),
@@ -113,7 +126,10 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
         const full = props.fullLabel ?? "full";
         setSlotState({
           day,
-          options: availability.slots.map((s) => ({ value: s.slot, label: s.remaining > 0 ? s.slot : `${s.slot} (${full})` })),
+          options: availability.slots.map((s) => ({
+            value: s.slot,
+            label: s.remaining > 0 ? s.slot : `${s.slot} (${full})`,
+          })),
           disabled: availability.slots.filter((s) => s.remaining <= 0).map((s) => s.slot),
         });
       },
@@ -159,6 +175,12 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
       submitLabel: props.submitLabel,
       resetKey,
     }),
-    status ? createElement("p", { role: status.kind === "sent" ? "status" : "alert", "data-form-status": status.kind }, status.message) : null,
+    status
+      ? createElement(
+          "p",
+          { role: status.kind === "sent" ? "status" : "alert", "data-form-status": status.kind },
+          status.message,
+        )
+      : null,
   );
 }

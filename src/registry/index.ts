@@ -1,17 +1,8 @@
 /**
  * Registry module barrel — component registry types and operations.
  */
-export type {
-  ComponentContract,
-  DataBindingSupport,
-  BehaviorType,
-  ComponentCategory,
-} from "./component-contract.js";
-export {
-  DataBindingSupportSchema,
-  BehaviorTypeSchema,
-  ComponentCategorySchema,
-} from "./component-contract.js";
+export type { ComponentContract, DataBindingSupport, BehaviorType, ComponentCategory } from "./component-contract.js";
+export { DataBindingSupportSchema, BehaviorTypeSchema, ComponentCategorySchema } from "./component-contract.js";
 export type { ContractMap, ComponentRegistry } from "./component-registry.js";
 export { createRegistry, extendRegistry } from "./component-registry.js";
 export { RegistryCollisionError } from "./registry-collision-error.js";

@@ -16,7 +16,11 @@ import { refreshBindings } from "./data-refresh.js";
 const node = document.getElementById("__cms_data");
 if (node?.textContent) {
   const payload = JSON.parse(node.textContent) as SitePayload;
-  const api = createCmsApiClient({ baseUrl: location.origin, tenantHost: location.hostname, attestation: async () => "local-browser" });
+  const api = createCmsApiClient({
+    baseUrl: location.origin,
+    tenantHost: location.hostname,
+    attestation: async () => "local-browser",
+  });
   const onReady = (update: (data: SectionData) => void) => {
     void refreshBindings(payload, update, { read: readDataFile, now: () => new Date() });
   };

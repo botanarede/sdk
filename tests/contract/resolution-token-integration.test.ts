@@ -41,10 +41,14 @@ const registry = createRegistry({
 describe("resolve with tokenContext", () => {
   it("resolves $-prefixed prop values from tokenContext", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { title: "$site.name", count: 42 } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { title: "$site.name", count: 42 } }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {
@@ -58,10 +62,14 @@ describe("resolve with tokenContext", () => {
 
   it("emits TOKEN_NOT_FOUND diagnostic for unresolvable token", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { title: "$missing.key" } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { title: "$missing.key" } }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {
@@ -77,10 +85,14 @@ describe("resolve with tokenContext", () => {
 
   it("does not resolve tokens when tokenContext is not provided", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { title: "$site.name" } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { title: "$site.name" } }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry);
@@ -92,13 +104,20 @@ describe("resolve with tokenContext", () => {
 
   it("resolves multiple token props in the same section", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{
-          id: "s1", type: "Hero",
-          props: { title: "$meta.title", subtitle: "$meta.subtitle", static: "plain" },
-        }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [
+            {
+              id: "s1",
+              type: "Hero",
+              props: { title: "$meta.title", subtitle: "$meta.subtitle", static: "plain" },
+            },
+          ],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {
@@ -112,10 +131,14 @@ describe("resolve with tokenContext", () => {
 
   it("resolves nested token paths", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{ id: "s1", type: "Hero", props: { ver: "$config.metadata.version" } }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [{ id: "s1", type: "Hero", props: { ver: "$config.metadata.version" } }],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {
@@ -127,13 +150,20 @@ describe("resolve with tokenContext", () => {
 
   it("handles mix of found and not-found tokens", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{
-          id: "s1", type: "Hero",
-          props: { good: "$site.name", bad: "$site.missing" },
-        }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [
+            {
+              id: "s1",
+              type: "Hero",
+              props: { good: "$site.name", bad: "$site.missing" },
+            },
+          ],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {
@@ -148,13 +178,20 @@ describe("resolve with tokenContext", () => {
 
   it("only resolves top-level string props (not nested)", () => {
     const config = makeConfig({
-      pages: [{
-        id: "p1", title: "P1", route: "/p1",
-        sections: [{
-          id: "s1", type: "Hero",
-          props: { nested: { inner: "$site.name" }, top: "$site.name" },
-        }],
-      }],
+      pages: [
+        {
+          id: "p1",
+          title: "P1",
+          route: "/p1",
+          sections: [
+            {
+              id: "s1",
+              type: "Hero",
+              props: { nested: { inner: "$site.name" }, top: "$site.name" },
+            },
+          ],
+        },
+      ],
     });
 
     const plan = resolve(config, "/p1", registry, {

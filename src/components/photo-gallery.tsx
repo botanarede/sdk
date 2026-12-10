@@ -54,14 +54,11 @@ export function PhotoGallery(props: CmsComponentProps) {
   }
 
   // Collection binding: sections from __data or direct prop
-  const sections = (props.sections as GallerySection[] | undefined) ?? (props.__data as GallerySection[] | undefined) ?? [];
+  const sections =
+    (props.sections as GallerySection[] | undefined) ?? (props.__data as GallerySection[] | undefined) ?? [];
 
   if (sections.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No photos available.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No photos available.");
   }
 
   return createElement(
@@ -81,7 +78,12 @@ export function PhotoGallery(props: CmsComponentProps) {
           ...visibleImages.map((image, iIndex) =>
             createElement("img", {
               key: iIndex,
-              ...imageAttributes(image.thumb ?? image.src, { width: 384, height: 256, sizes: "(max-width: 768px) 50vw, 200px", loader: props.imageLoader }),
+              ...imageAttributes(image.thumb ?? image.src, {
+                width: 384,
+                height: 256,
+                sizes: "(max-width: 768px) 50vw, 200px",
+                loader: props.imageLoader,
+              }),
               alt: image.alt,
               style: {
                 width: "100%",

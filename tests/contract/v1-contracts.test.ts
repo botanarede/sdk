@@ -76,11 +76,7 @@ describe("V1 Component Contracts", () => {
   });
 
   it("contains the 3 promoted app-local names", () => {
-    const expectedPromoted = [
-      "ContactSectionConnected",
-      "ContactTabsAdvanced",
-      "RadarSection",
-    ];
+    const expectedPromoted = ["ContactSectionConnected", "ContactTabsAdvanced", "RadarSection"];
     for (const name of expectedPromoted) {
       expect(V1_COMPONENT_CONTRACTS).toHaveProperty(name);
     }
@@ -272,7 +268,7 @@ describe("V1 Contract slots", () => {
 
 describe("V1 Contract config schemas are functional Zod schemas", () => {
   it("all 15 contracts have a configSchema with safeParse", () => {
-    for (const [key, contract] of Object.entries(V1_COMPONENT_CONTRACTS)) {
+    for (const contract of Object.values(V1_COMPONENT_CONTRACTS)) {
       expect(typeof contract.configSchema.safeParse).toBe("function");
     }
   });

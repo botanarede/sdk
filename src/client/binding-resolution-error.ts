@@ -16,11 +16,7 @@
  * Stable error codes for binding resolution failures.
  */
 export type BindingErrorCode =
-  | "DOCUMENT_LOAD_FAILED"
-  | "COLLECTION_QUERY_FAILED"
-  | "CONTENT_LOAD_FAILED"
-  | "WRITE_FAILED"
-  | "INVALID_BINDING_TYPE";
+  "DOCUMENT_LOAD_FAILED" | "COLLECTION_QUERY_FAILED" | "CONTENT_LOAD_FAILED" | "WRITE_FAILED" | "INVALID_BINDING_TYPE";
 
 // ---------------------------------------------------------------------------
 // Binding Context
@@ -56,11 +52,7 @@ export class BindingResolutionError extends Error {
   public readonly code: BindingErrorCode;
   public readonly bindingContext: BindingContext;
 
-  constructor(
-    code: BindingErrorCode,
-    bindingContext: BindingContext,
-    cause: unknown,
-  ) {
+  constructor(code: BindingErrorCode, bindingContext: BindingContext, cause: unknown) {
     const message = `Binding resolution failed [${code}]: ${bindingContext.type} at "${bindingContext.path}"`;
     super(message, { cause });
     this.name = "BindingResolutionError";

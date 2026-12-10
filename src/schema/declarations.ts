@@ -26,16 +26,7 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 
 /** Field rendering types the React form renderer and executor both understand. */
-export const FIELD_TYPES = [
-  "text",
-  "textarea",
-  "number",
-  "date",
-  "time",
-  "select",
-  "switch",
-  "image",
-] as const;
+export const FIELD_TYPES = ["text", "textarea", "number", "date", "time", "select", "switch", "image"] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
 
@@ -152,9 +143,7 @@ export const BookingRuleSchema = z.object({
   /** Maximum stored submissions per date + slot. */
   capacity: z.number().int().positive(),
   /** Optional tenant data item overriding `capacity` (a positive number in `field`). */
-  capacityFrom: z
-    .object({ table: z.string().min(1), id: z.string().min(1), field: z.string().min(1) })
-    .optional(),
+  capacityFrom: z.object({ table: z.string().min(1), id: z.string().min(1), field: z.string().min(1) }).optional(),
 });
 export type BookingRule = z.infer<typeof BookingRuleSchema>;
 
@@ -169,10 +158,7 @@ export const SubmitFormOperationSchema = z.object({
   booking: BookingRuleSchema.optional(),
 });
 
-export const OperationSchema = z.discriminatedUnion("kind", [
-  SubmitFormOperationSchema,
-  EndpointOperationSchema,
-]);
+export const OperationSchema = z.discriminatedUnion("kind", [SubmitFormOperationSchema, EndpointOperationSchema]);
 export type Operation = z.infer<typeof OperationSchema>;
 
 /**

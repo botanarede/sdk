@@ -5,7 +5,17 @@
  */
 import { createElement, useId, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { isLoading, isError, getErrorMessage, css, sectionStyle, headingStyle, loadingStyle, errorStyle, emptyStyle } from "./helpers.js";
+import {
+  isLoading,
+  isError,
+  getErrorMessage,
+  css,
+  sectionStyle,
+  headingStyle,
+  loadingStyle,
+  errorStyle,
+  emptyStyle,
+} from "./helpers.js";
 
 interface FaqItem {
   question: string;
@@ -31,16 +41,28 @@ export function FaqAccordion(props: CmsComponentProps) {
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
 
   if (isLoading(props)) {
-    return createElement("section", { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true }, "Loading questions…");
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
+      "Loading questions…",
+    );
   }
   if (isError(props)) {
-    return createElement("section", { "data-section-id": sectionId, style: errorStyle, role: "alert" }, getErrorMessage(props));
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: errorStyle, role: "alert" },
+      getErrorMessage(props),
+    );
   }
 
   const heading = props.heading as string | undefined;
   const items = (props.items as FaqItem[] | undefined) ?? (props.__data as FaqItem[] | undefined) ?? [];
   if (items.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, (props.emptyMessage as string) ?? "No questions yet.");
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: emptyStyle },
+      (props.emptyMessage as string) ?? "No questions yet.",
+    );
   }
 
   const toggle = (index: number) =>
@@ -73,14 +95,29 @@ export function FaqAccordion(props: CmsComponentProps) {
               "aria-expanded": expanded,
               "aria-controls": panelId,
               onClick: () => toggle(index),
-              style: { width: "100%", textAlign: "left" as const, padding: "0.75rem 0", background: "none", border: "none", color: css.text, fontWeight: 600, cursor: "pointer" },
+              style: {
+                width: "100%",
+                textAlign: "left" as const,
+                padding: "0.75rem 0",
+                background: "none",
+                border: "none",
+                color: css.text,
+                fontWeight: 600,
+                cursor: "pointer",
+              },
             },
             item.question,
           ),
         ),
         createElement(
           "div",
-          { id: panelId, role: "region", "aria-labelledby": buttonId, hidden: !expanded, style: { paddingBottom: "0.75rem", color: css.textMuted } },
+          {
+            id: panelId,
+            role: "region",
+            "aria-labelledby": buttonId,
+            hidden: !expanded,
+            style: { paddingBottom: "0.75rem", color: css.textMuted },
+          },
           item.answer,
         ),
       );

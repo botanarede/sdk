@@ -91,11 +91,7 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
   }
 
   if (tabs.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No tabs configured.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No tabs configured.");
   }
 
   const tabListStyle = {
@@ -134,17 +130,21 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
       "div",
       { role: "tablist", "aria-label": "Contact tabs", style: tabListStyle },
       ...tabs.map((tab) =>
-        createElement("button", {
-          key: tab.id,
-          id: `${sectionId}-tab-${tab.id}`,
-          role: "tab",
-          "aria-selected": tab.id === activeTab,
-          "aria-controls": `${sectionId}-panel-${tab.id}`,
-          tabIndex: tab.id === activeTab ? 0 : -1,
-          onClick: () => selectTab(tab.id),
-          onKeyDown: handleKeyDown,
-          style: tab.id === activeTab ? activeTabButton : tabButtonBase,
-        }, tab.label),
+        createElement(
+          "button",
+          {
+            key: tab.id,
+            id: `${sectionId}-tab-${tab.id}`,
+            role: "tab",
+            "aria-selected": tab.id === activeTab,
+            "aria-controls": `${sectionId}-panel-${tab.id}`,
+            tabIndex: tab.id === activeTab ? 0 : -1,
+            onClick: () => selectTab(tab.id),
+            onKeyDown: handleKeyDown,
+            style: tab.id === activeTab ? activeTabButton : tabButtonBase,
+          },
+          tab.label,
+        ),
       ),
     ),
     // Tab panel

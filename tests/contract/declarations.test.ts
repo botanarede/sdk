@@ -89,7 +89,11 @@ describe("DeclarationSchema", () => {
     const input = {
       name: "sync-ticketing",
       description: "Sync a ticketing event",
-      input: { type: "object", properties: { eventId: { fieldType: "text", label: "Event id" } }, required: ["eventId"] },
+      input: {
+        type: "object",
+        properties: { eventId: { fieldType: "text", label: "Event id" } },
+        required: ["eventId"],
+      },
       operation: { kind: "endpoint", allowedHosts: ["ticketing-provider.localhost"] },
       requiresConfirmation: true,
     };

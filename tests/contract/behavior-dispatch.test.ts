@@ -168,10 +168,7 @@ describe("dispatchBehavior — success paths", () => {
 describe("dispatchBehavior — failure paths", () => {
   it("returns INVALID_PAYLOAD for null payload", async () => {
     const env: BehaviorEnvironment = {};
-    const result = await dispatchBehavior(
-      null as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior(null as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -183,10 +180,7 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("returns INVALID_PAYLOAD for undefined payload", async () => {
     const env: BehaviorEnvironment = {};
-    const result = await dispatchBehavior(
-      undefined as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior(undefined as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -196,10 +190,7 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("returns INVALID_PAYLOAD for non-object payload", async () => {
     const env: BehaviorEnvironment = {};
-    const result = await dispatchBehavior(
-      "not-an-object" as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior("not-an-object" as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -209,10 +200,7 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("returns INVALID_PAYLOAD for payload without kind field", async () => {
     const env: BehaviorEnvironment = {};
-    const result = await dispatchBehavior(
-      { path: "/test" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ path: "/test" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -223,10 +211,7 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("returns UNSUPPORTED_KIND for unrecognized kind", async () => {
     const env: BehaviorEnvironment = {};
-    const result = await dispatchBehavior(
-      { kind: "teleport" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "teleport" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -267,14 +252,30 @@ describe("dispatchBehavior — failure paths", () => {
       // Use minimal valid payloads for validation to pass
       let payload: unknown;
       switch (kind) {
-        case "route-navigate": payload = { kind, path: "/x" }; break;
-        case "hash-navigate": payload = { kind, hash: "#x" }; break;
-        case "external-link": payload = { kind, url: "http://x" }; break;
-        case "dialog-open": payload = { kind, dialogId: "x" }; break;
-        case "dialog-close": payload = { kind }; break;
-        case "tab-sync": payload = { kind, tabGroupId: "g", tabId: "t" }; break;
-        case "toast": payload = { kind, message: "m" }; break;
-        case "fullscreen-media": payload = { kind, mediaUrl: "/m.jpg" }; break;
+        case "route-navigate":
+          payload = { kind, path: "/x" };
+          break;
+        case "hash-navigate":
+          payload = { kind, hash: "#x" };
+          break;
+        case "external-link":
+          payload = { kind, url: "http://x" };
+          break;
+        case "dialog-open":
+          payload = { kind, dialogId: "x" };
+          break;
+        case "dialog-close":
+          payload = { kind };
+          break;
+        case "tab-sync":
+          payload = { kind, tabGroupId: "g", tabId: "t" };
+          break;
+        case "toast":
+          payload = { kind, message: "m" };
+          break;
+        case "fullscreen-media":
+          payload = { kind, mediaUrl: "/m.jpg" };
+          break;
       }
       const result = await dispatchBehavior(payload as BehaviorPayload, env);
       expect(result.ok).toBe(false);
@@ -288,7 +289,9 @@ describe("dispatchBehavior — failure paths", () => {
   it("returns ENVIRONMENT_FAILURE when handler throws an Error", async () => {
     const thrownError = new Error("Network failure");
     const env: BehaviorEnvironment = {
-      toast: () => { throw thrownError; },
+      toast: () => {
+        throw thrownError;
+      },
     };
     const payload: ToastPayload = { kind: "toast", message: "test" };
 
@@ -306,7 +309,9 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("returns ENVIRONMENT_FAILURE when handler throws non-Error value", async () => {
     const env: BehaviorEnvironment = {
-      "dialog-open": () => { throw "string-error"; },
+      "dialog-open": () => {
+        throw "string-error";
+      },
     };
     const payload: DialogOpenPayload = { kind: "dialog-open", dialogId: "x" };
 
@@ -324,7 +329,9 @@ describe("dispatchBehavior — failure paths", () => {
   it("returns ENVIRONMENT_FAILURE when async handler rejects", async () => {
     const rejectionError = new Error("Async rejection");
     const env: BehaviorEnvironment = {
-      "external-link": async () => { throw rejectionError; },
+      "external-link": async () => {
+        throw rejectionError;
+      },
     };
     const payload: ExternalLinkPayload = { kind: "external-link", url: "http://x.com" };
 
@@ -339,7 +346,9 @@ describe("dispatchBehavior — failure paths", () => {
 
   it("never throws — always returns a result", async () => {
     const env: BehaviorEnvironment = {
-      toast: () => { throw new TypeError("kaboom"); },
+      toast: () => {
+        throw new TypeError("kaboom");
+      },
     };
     const payload: ToastPayload = { kind: "toast", message: "x" };
 
@@ -357,10 +366,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for route-navigate missing path", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { "route-navigate": handler };
-    const result = await dispatchBehavior(
-      { kind: "route-navigate" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "route-navigate" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -373,10 +379,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for toast missing message", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { toast: handler };
-    const result = await dispatchBehavior(
-      { kind: "toast" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "toast" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -389,10 +392,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for tab-sync missing tabGroupId", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { "tab-sync": handler };
-    const result = await dispatchBehavior(
-      { kind: "tab-sync", tabId: "t1" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "tab-sync", tabId: "t1" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -405,10 +405,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for dialog-open missing dialogId", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { "dialog-open": handler };
-    const result = await dispatchBehavior(
-      { kind: "dialog-open" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "dialog-open" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -421,10 +418,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for fullscreen-media missing mediaUrl", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { "fullscreen-media": handler };
-    const result = await dispatchBehavior(
-      { kind: "fullscreen-media" } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "fullscreen-media" } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -437,10 +431,7 @@ describe("dispatchBehavior — strict payload validation", () => {
   it("returns VALIDATION_FAILED for external-link with non-string url", async () => {
     const handler = vi.fn();
     const env: BehaviorEnvironment = { "external-link": handler };
-    const result = await dispatchBehavior(
-      { kind: "external-link", url: 123 } as unknown as BehaviorPayload,
-      env,
-    );
+    const result = await dispatchBehavior({ kind: "external-link", url: 123 } as unknown as BehaviorPayload, env);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -474,10 +465,7 @@ describe("dispatchBehavior — strict payload validation", () => {
 describe("dispatchBehavior — exception safety", () => {
   it("returns failure for null environment", async () => {
     const payload: ToastPayload = { kind: "toast", message: "m" };
-    const result = await dispatchBehavior(
-      payload,
-      null as unknown as BehaviorEnvironment,
-    );
+    const result = await dispatchBehavior(payload, null as unknown as BehaviorEnvironment);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -489,7 +477,9 @@ describe("dispatchBehavior — exception safety", () => {
     const payload: ToastPayload = { kind: "toast", message: "test" };
     const env = Object.create(null);
     Object.defineProperty(env, "toast", {
-      get() { throw new Error("getter trap"); },
+      get() {
+        throw new Error("getter trap");
+      },
       enumerable: true,
       configurable: true,
     });
@@ -506,11 +496,17 @@ describe("dispatchBehavior — exception safety", () => {
 
   it("returns failure when cause.toString() is hostile", async () => {
     const hostileCause = {
-      get message(): string { throw new Error("hostile message"); },
-      toString() { throw new Error("hostile toString"); },
+      get message(): string {
+        throw new Error("hostile message");
+      },
+      toString() {
+        throw new Error("hostile toString");
+      },
     };
     const env: BehaviorEnvironment = {
-      toast: () => { throw hostileCause; },
+      toast: () => {
+        throw hostileCause;
+      },
     };
     const payload: ToastPayload = { kind: "toast", message: "x" };
 
@@ -599,7 +595,9 @@ describe("dispatchBehavior — payload isolation", () => {
 describe("dispatchBehavior — deterministic error context", () => {
   it("repeated calls with different Error instances produce identical stable context", async () => {
     const env: BehaviorEnvironment = {
-      toast: () => { throw new Error("random-" + Math.random()); },
+      toast: () => {
+        throw new Error("random-" + Math.random());
+      },
     };
     const payload: ToastPayload = { kind: "toast", message: "m" };
 
@@ -621,7 +619,9 @@ describe("dispatchBehavior — deterministic error context", () => {
   it("error context message does not contain cause.message text", async () => {
     const specificMessage = "VERY_SPECIFIC_ERROR_TEXT_12345";
     const env: BehaviorEnvironment = {
-      "external-link": () => { throw new Error(specificMessage); },
+      "external-link": () => {
+        throw new Error(specificMessage);
+      },
     };
     const payload: ExternalLinkPayload = { kind: "external-link", url: "http://x" };
 
@@ -670,7 +670,9 @@ describe("dispatchBehavior — determinism and stability", () => {
   it("error context structure is stable across calls", async () => {
     const error = new Error("stable");
     const env: BehaviorEnvironment = {
-      toast: () => { throw error; },
+      toast: () => {
+        throw error;
+      },
     };
     const payload: ToastPayload = { kind: "toast", message: "m" };
 

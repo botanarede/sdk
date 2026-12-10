@@ -85,11 +85,7 @@ export function MenuDisplay(props: CmsComponentProps) {
   }
 
   if (pages.length === 0) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No menu pages available.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No menu pages available.");
   }
 
   const page = pages[currentPage];
@@ -118,7 +114,13 @@ export function MenuDisplay(props: CmsComponentProps) {
     },
     // Page image
     createElement("img", {
-      ...imageAttributes(imageSrc, { width: 1080, height: 1528, sizes: "(max-width: 768px) 100vw, 50vw", priority: true, loader: props.imageLoader }),
+      ...imageAttributes(imageSrc, {
+        width: 1080,
+        height: 1528,
+        sizes: "(max-width: 768px) 100vw, 50vw",
+        priority: true,
+        loader: props.imageLoader,
+      }),
       alt: page.label ?? `Menu page ${currentPage + 1}${showBack ? " (back)" : ""}`,
       style: {
         width: "auto",
@@ -135,12 +137,22 @@ export function MenuDisplay(props: CmsComponentProps) {
       "nav",
       {
         "aria-label": "Menu page navigation",
-        style: { marginTop: "1rem", display: "flex", justifyContent: "center", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" as const },
+        style: {
+          marginTop: "1rem",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "0.5rem",
+          flexWrap: "wrap" as const,
+        },
       },
       createElement(
         "button",
         {
-          onClick: () => { setCurrentPage((p) => Math.max(0, p - 1)); setShowBack(false); },
+          onClick: () => {
+            setCurrentPage((p) => Math.max(0, p - 1));
+            setShowBack(false);
+          },
           disabled: currentPage === 0,
           style: currentPage === 0 ? disabledNavStyle : navButtonStyle,
           "aria-label": "Previous page",
@@ -155,7 +167,10 @@ export function MenuDisplay(props: CmsComponentProps) {
       createElement(
         "button",
         {
-          onClick: () => { setCurrentPage((p) => Math.min(pages.length - 1, p + 1)); setShowBack(false); },
+          onClick: () => {
+            setCurrentPage((p) => Math.min(pages.length - 1, p + 1));
+            setShowBack(false);
+          },
           disabled: currentPage === pages.length - 1,
           style: currentPage === pages.length - 1 ? disabledNavStyle : navButtonStyle,
           "aria-label": "Next page",
@@ -167,9 +182,16 @@ export function MenuDisplay(props: CmsComponentProps) {
             "button",
             {
               onClick: () => setShowBack((prev) => !prev),
-              style: { ...navButtonStyle, backgroundColor: css.surface, color: css.text, border: `1px solid ${css.border}` },
+              style: {
+                ...navButtonStyle,
+                backgroundColor: css.surface,
+                color: css.text,
+                border: `1px solid ${css.border}`,
+              },
             },
-            showBack ? ((props.frontLabel as string | undefined) ?? "Show Front") : ((props.backLabel as string | undefined) ?? "Show Back"),
+            showBack
+              ? ((props.frontLabel as string | undefined) ?? "Show Front")
+              : ((props.backLabel as string | undefined) ?? "Show Back"),
           )
         : null,
       createElement(
@@ -185,16 +207,36 @@ export function MenuDisplay(props: CmsComponentProps) {
             role: "dialog",
             "aria-modal": true,
             "aria-label": "Menu fullscreen",
-            style: { position: "fixed" as const, inset: 0, zIndex: 50, background: "rgba(0,0,0,0.9)", display: "grid", placeItems: "center" },
+            style: {
+              position: "fixed" as const,
+              inset: 0,
+              zIndex: 50,
+              background: "rgba(0,0,0,0.9)",
+              display: "grid",
+              placeItems: "center",
+            },
           },
-          createElement("img", { src: imageSrc, alt: page.label ?? `Menu page ${currentPage + 1}`, style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const } }),
+          createElement("img", {
+            src: imageSrc,
+            alt: page.label ?? `Menu page ${currentPage + 1}`,
+            style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const },
+          }),
           createElement(
             "button",
             {
               type: "button",
               "aria-label": "Close",
               onClick: () => setFullscreen(false),
-              style: { position: "absolute" as const, top: "1rem", right: "1rem", background: "none", border: "none", color: "#fff", fontSize: "2rem", cursor: "pointer" },
+              style: {
+                position: "absolute" as const,
+                top: "1rem",
+                right: "1rem",
+                background: "none",
+                border: "none",
+                color: "#fff",
+                fontSize: "2rem",
+                cursor: "pointer",
+              },
             },
             "×",
           ),

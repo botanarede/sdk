@@ -25,9 +25,7 @@ const projectRoot = resolve(__dirname, "../..");
 const cliSource = resolve(projectRoot, "src/cli/bin/botanarede.mjs");
 
 /** Run the CLI with given args and return stdout, stderr, and exit code. */
-async function runCli(
-  args: string[],
-): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+async function runCli(args: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> {
   try {
     const { stdout, stderr } = await execFileAsync("node", [cliSource, ...args], {
       cwd: projectRoot,
@@ -104,12 +102,12 @@ describe("CLI structure (thin coordinator)", () => {
   });
 
   it("implements all required commands", () => {
-    expect(source).toContain("case \"init\":");
-    expect(source).toContain("case \"dev\":");
-    expect(source).toContain("case \"stop\":");
-    expect(source).toContain("case \"build\":");
+    expect(source).toContain('case "init":');
+    expect(source).toContain('case "dev":');
+    expect(source).toContain('case "stop":');
+    expect(source).toContain('case "build":');
     // Host deploy is not part of the public CLI; a host adapter outside the SDK owns it.
-    expect(source).not.toContain("case \"deploy\":");
+    expect(source).not.toContain('case "deploy":');
     expect(source).not.toContain("deploySite");
   });
 

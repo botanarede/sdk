@@ -15,12 +15,7 @@ import type { TenantConfiguration } from "../../src/schema/index.js";
 import type { ClientServices } from "../../src/client/client-services.js";
 import type { BehaviorEnvironment } from "../../src/behaviors/index.js";
 import type { ResolutionPlan } from "../../src/resolution/index.js";
-import {
-  CmsProvider,
-  PlanRenderer,
-  type CmsComponentProps,
-  type ComponentMap,
-} from "../../src/react/index.js";
+import { CmsProvider, PlanRenderer, type CmsComponentProps, type ComponentMap } from "../../src/react/index.js";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -72,9 +67,7 @@ describe("PlanRenderer", () => {
     };
 
     const { container } = render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components: {} }),
-      ) as React.ReactElement,
+      withProvider(createElement(PlanRenderer, { plan, components: {} })) as React.ReactElement,
     );
 
     expect(container.innerHTML).toBe("");
@@ -119,11 +112,7 @@ describe("PlanRenderer", () => {
       empty: false,
     };
 
-    render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components }),
-      ) as React.ReactElement,
-    );
+    render(withProvider(createElement(PlanRenderer, { plan, components })) as React.ReactElement);
 
     expect(receivedProps).toHaveLength(2);
     expect(receivedProps[0]).toMatchObject({ sectionId: "section-1", title: "First Section" });
@@ -162,11 +151,7 @@ describe("PlanRenderer", () => {
       empty: false,
     };
 
-    render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components }),
-      ) as React.ReactElement,
-    );
+    render(withProvider(createElement(PlanRenderer, { plan, components })) as React.ReactElement);
 
     expect(receivedDispatch).toBeDefined();
     expect(typeof receivedDispatch).toBe("function");
@@ -196,9 +181,7 @@ describe("PlanRenderer", () => {
     };
 
     const { container } = render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components: {} }),
-      ) as React.ReactElement,
+      withProvider(createElement(PlanRenderer, { plan, components: {} })) as React.ReactElement,
     );
 
     // Check for the predictable error element
@@ -238,9 +221,7 @@ describe("PlanRenderer", () => {
     );
 
     const { container } = render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components: {}, renderError }),
-      ) as React.ReactElement,
+      withProvider(createElement(PlanRenderer, { plan, components: {}, renderError })) as React.ReactElement,
     );
 
     expect(renderError).toHaveBeenCalledWith(
@@ -283,18 +264,13 @@ describe("PlanRenderer", () => {
       empty: false,
     };
 
-    render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components }),
-      ) as React.ReactElement,
-    );
+    render(withProvider(createElement(PlanRenderer, { plan, components })) as React.ReactElement);
 
     expect(renderOrder).toEqual(["sidebar-1", "main-1", "main-2"]);
   });
 
   it("handles mixed registered and unregistered components", () => {
-    const RegisteredComponent = (props: CmsComponentProps) =>
-      createElement("div", { "data-registered": true });
+    const RegisteredComponent = (_props: CmsComponentProps) => createElement("div", { "data-registered": true });
 
     const components: ComponentMap = { RegisteredComponent };
 
@@ -316,11 +292,7 @@ describe("PlanRenderer", () => {
       empty: false,
     };
 
-    const { container } = render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components }),
-      ) as React.ReactElement,
-    );
+    const { container } = render(withProvider(createElement(PlanRenderer, { plan, components })) as React.ReactElement);
 
     expect(container.querySelectorAll("[data-registered]")).toHaveLength(2);
     expect(container.querySelectorAll("[data-cms-error]")).toHaveLength(1);
@@ -366,11 +338,7 @@ describe("PlanRenderer props spread order (regression)", () => {
       empty: false,
     };
 
-    render(
-      withProvider(
-        createElement(PlanRenderer, { plan, components }),
-      ) as React.ReactElement,
-    );
+    render(withProvider(createElement(PlanRenderer, { plan, components })) as React.ReactElement);
 
     expect(receivedProps).toHaveLength(1);
     // Runtime sectionId takes precedence over configured props

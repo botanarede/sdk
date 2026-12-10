@@ -65,10 +65,7 @@ export interface ScaffoldFailure {
  * Machine-readable failure codes for scaffold operations.
  */
 export type ScaffoldFailureCode =
-  | "DIRECTORY_NOT_EMPTY"
-  | "TEMPLATE_NOT_FOUND"
-  | "TEMPLATE_VALIDATION_FAILED"
-  | "WRITE_FAILED";
+  "DIRECTORY_NOT_EMPTY" | "TEMPLATE_NOT_FOUND" | "TEMPLATE_VALIDATION_FAILED" | "WRITE_FAILED";
 
 /**
  * Discriminated union for scaffold operation results.

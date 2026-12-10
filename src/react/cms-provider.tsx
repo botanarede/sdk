@@ -11,11 +11,7 @@ import { createElement, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { TenantConfiguration } from "../schema/index.js";
 import type { ClientServices } from "../client/client-services.js";
-import type {
-  BehaviorPayload,
-  BehaviorDispatchResult,
-  BehaviorEnvironment,
-} from "../behaviors/index.js";
+import type { BehaviorPayload, BehaviorDispatchResult, BehaviorEnvironment } from "../behaviors/index.js";
 import { dispatchBehavior } from "../behaviors/index.js";
 import { CmsContext, type CmsContextValue } from "./cms-context.js";
 
@@ -49,12 +45,7 @@ export interface CmsProviderProps {
  *
  * The context value is memoized by reference identity of its inputs.
  */
-export function CmsProvider({
-  tenant,
-  services,
-  environment,
-  children,
-}: CmsProviderProps): ReactNode {
+export function CmsProvider({ tenant, services, environment, children }: CmsProviderProps): ReactNode {
   const dispatch = useMemo(
     () =>
       (payload: BehaviorPayload): Promise<BehaviorDispatchResult> =>

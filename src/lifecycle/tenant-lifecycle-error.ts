@@ -15,11 +15,7 @@ export type LifecycleOperation = "create" | "read" | "update" | "delete" | "list
 /**
  * Lifecycle error codes for machine-readable triage.
  */
-export type LifecycleErrorCode =
-  | "INVALID_IDENTIFIER"
-  | "DUPLICATE_TENANT"
-  | "TENANT_NOT_FOUND"
-  | "VALIDATION_FAILED";
+export type LifecycleErrorCode = "INVALID_IDENTIFIER" | "DUPLICATE_TENANT" | "TENANT_NOT_FOUND" | "VALIDATION_FAILED";
 
 /**
  * Typed error for tenant lifecycle operation failures.

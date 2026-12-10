@@ -55,10 +55,7 @@ describe("Port and Client module boundary checks", () => {
       const content = readFileSync(file, "utf8");
       for (const pattern of FORBIDDEN_IMPORTS) {
         const match = content.match(pattern);
-        expect(
-          match,
-          `Found forbidden import in ${relativePath}: ${match?.[0]}`,
-        ).toBeNull();
+        expect(match, `Found forbidden import in ${relativePath}: ${match?.[0]}`).toBeNull();
       }
     });
   }

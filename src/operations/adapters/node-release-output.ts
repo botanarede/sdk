@@ -9,7 +9,10 @@ import { dirname, resolve, sep } from "node:path";
 import type { ReleaseOutput } from "../build-types.js";
 
 export class NodeReleaseOutput implements ReleaseOutput {
-  async replace(outputPath: string, files: readonly { readonly path: string; readonly content: Uint8Array }[]): Promise<void> {
+  async replace(
+    outputPath: string,
+    files: readonly { readonly path: string; readonly content: Uint8Array }[],
+  ): Promise<void> {
     const target = resolve(outputPath);
     const temp = `${target}.tmp-${process.pid}`;
     const old = `${target}.old-${process.pid}`;
@@ -18,7 +21,8 @@ export class NodeReleaseOutput implements ReleaseOutput {
       for (const file of files) {
         const path = resolve(temp, `.${file.path}`);
         // Release paths come from the engine; refuse anything that would land outside the folder.
-        if (!file.path.startsWith("/") || !path.startsWith(temp + sep)) throw new Error(`Release path is not allowed: ${file.path}`);
+        if (!file.path.startsWith("/") || !path.startsWith(temp + sep))
+          throw new Error(`Release path is not allowed: ${file.path}`);
         await mkdir(dirname(path), { recursive: true });
         await writeFile(path, file.content);
       }

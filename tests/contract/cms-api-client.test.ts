@@ -24,7 +24,8 @@ function recordingClient(extra: Partial<CmsApiClientConfig> = {}) {
       body: init?.body as string | undefined,
     });
     if (url.includes("/submit")) return new Response(JSON.stringify({ id: "s1" }), { status: 201 });
-    if (url.includes("/availability")) return new Response(JSON.stringify({ date: "2026-01-01", slots: [] }), { status: 200 });
+    if (url.includes("/availability"))
+      return new Response(JSON.stringify({ date: "2026-01-01", slots: [] }), { status: 200 });
     if (url.includes("/get-items")) return new Response(JSON.stringify({ content: [] }), { status: 200 });
     return new Response(JSON.stringify({ name: "visit", options: {} }), { status: 200 });
   }) as typeof fetch;
@@ -65,7 +66,10 @@ describe("CmsApiClient tenantHost", () => {
       expect(Object.keys(r.headers)).not.toContain("x-api-tenant-host");
     }
     expect(empty.requests).toEqual(baseline.requests);
-    expect(baseline.requests[0]?.headers).toEqual({ "x-client-attestation": "token-read", "Content-Type": "application/json" });
+    expect(baseline.requests[0]?.headers).toEqual({
+      "x-client-attestation": "token-read",
+      "Content-Type": "application/json",
+    });
     expect(baseline.requests[1]?.headers).toEqual({ "x-client-attestation": "token-read" });
   });
 

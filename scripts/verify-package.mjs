@@ -18,18 +18,32 @@ let stage = "initialization";
  * Never widen these to make the check pass.
  */
 export const PACKAGE_FILES = [
-  "dist/index.mjs", "dist/index.d.ts", "dist/*-*.mjs", "dist/*-*.d.ts",
-  "dist/contracts", "dist/react", "dist/components", "dist/theme",
-  "dist/operations", "dist/render", "dist/cli", "dist/templates", "README.md", "LICENSE",
+  "dist/index.mjs",
+  "dist/index.d.ts",
+  "dist/*-*.mjs",
+  "dist/*-*.d.ts",
+  "dist/contracts",
+  "dist/react",
+  "dist/components",
+  "dist/theme",
+  "dist/operations",
+  "dist/render",
+  "dist/cli",
+  "dist/templates",
+  "README.md",
+  "LICENSE",
 ];
 export const PACK_ALLOW_LIST = [
-  /^package\.json$/, /^README\.md$/, /^LICENSE$/,
+  /^package\.json$/,
+  /^README\.md$/,
+  /^LICENSE$/,
   /^dist\/index\.(?:mjs|d\.ts)$/,
   /^dist\/[a-zA-Z0-9_]+-[a-zA-Z0-9_-]+\.(?:mjs|d\.ts)$/,
   /^dist\/(?:contracts|react|components|theme|render)\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/adapters\/node-(?:filesystem|process-executor)\.(?:mjs|d\.ts)$/,
-  /^dist\/cli\/scaffold\.(?:mjs|d\.ts)$/, /^dist\/cli\/bin\/botanarede\.mjs$/,
+  /^dist\/cli\/scaffold\.(?:mjs|d\.ts)$/,
+  /^dist\/cli\/bin\/botanarede\.mjs$/,
   /^dist\/templates\/[a-z0-9-]+\.json$/,
   // The render engine's browser runtime (content-hashed), its asset list and the site icon.
   /^dist\/render\/runtime\/(?:runtime\.[a-f0-9]{16}\.js|engine-assets\.json|icon\.svg)$/,
@@ -41,7 +55,8 @@ export const PACK_ALLOW_LIST = [
 export function checkPackedPaths(paths) {
   const errors = [];
   for (const path of [...paths].sort()) {
-    if (/^dist\/(?:server|firebase)(?:\/|$)/.test(path)) errors.push(`${path}: API implementation entry in the tarball`);
+    if (/^dist\/(?:server|firebase)(?:\/|$)/.test(path))
+      errors.push(`${path}: API implementation entry in the tarball`);
     else if (!PACK_ALLOW_LIST.some((pattern) => pattern.test(path))) errors.push(`${path}: not in the pack allow-list`);
   }
   return errors;
@@ -55,7 +70,10 @@ export function checkPackedPaths(paths) {
  */
 export const IMPLEMENTATION_SIGNATURES = [
   { name: "host deploy command", pattern: /firebase\s+deploy|["']deploy["']\s*,\s*["']--only["']/ },
-  { name: "provider SDK import", pattern: /["'](?:firebase-admin|firebase\/(?:firestore|storage|auth|app)|@google-cloud\/storage)(?:\/[^"']*)?["']/ },
+  {
+    name: "provider SDK import",
+    pattern: /["'](?:firebase-admin|firebase\/(?:firestore|storage|auth|app)|@google-cloud\/storage)(?:\/[^"']*)?["']/,
+  },
   // Any scoped package of this organization other than the SDK itself.
   { name: "private package import", pattern: /["']@botanarede\/(?!sdk(?:["'/]))[^"'/]+(?:\/[^"']*)?["']/ },
 ];
@@ -67,7 +85,14 @@ export const IMPLEMENTATION_SIGNATURES = [
  */
 export function parsePackageDenylist(value) {
   if (!value) return [];
-  return [...new Set(value.split(",").map((entry) => entry.trim()).filter((entry) => entry.length > 0))];
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0),
+    ),
+  ];
 }
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -89,7 +114,12 @@ export function scanImplementationSignatures(path, text, packageDenylist = []) {
   }
   // The local process adapter passes the parent environment through to the spawned
   // build (`{ ...process.env, ...options.env }`); nothing else may touch the environment.
-  if (/\bprocess\.env\b/.test(text) && !/^dist\/(?:operations\/(?:index|adapters\/node-process-executor)|node-process-executor-[a-zA-Z0-9_-]+)\.(?:mjs|d\.ts)$/.test(path)) {
+  if (
+    /\bprocess\.env\b/.test(text) &&
+    !/^dist\/(?:operations\/(?:index|adapters\/node-process-executor)|node-process-executor-[a-zA-Z0-9_-]+)\.(?:mjs|d\.ts)$/.test(
+      path,
+    )
+  ) {
     errors.push(`${label}: implementation signature (environment read)`);
   }
   return errors;
@@ -113,21 +143,25 @@ export function inspectPackedFile(path, text, manifest, paths, denylist = []) {
   if (path !== "dist/render/engine/index.mjs" && /^\s*\/\/\s*#region .*node_modules\//m.test(text)) {
     errors.push(`${label}: bundled third-party dependency region`);
   }
-  const declared = new Set(Object.keys({
-    ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies,
-  }));
+  const declared = new Set(
+    Object.keys({
+      ...manifest.dependencies,
+      ...manifest.optionalDependencies,
+      ...manifest.peerDependencies,
+    }),
+  );
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const check = (specifier) => {
     if (specifier.startsWith(".")) {
       const target = resolve("/", dirname(path), specifier).slice(1);
-      if (!paths.has(target) && !(
-        path.endsWith(".d.ts") && paths.has(target.replace(/\.[m]?js$/, ".d.ts"))
-      )) errors.push(`${label}: unresolved internal artifact import`);
+      if (!paths.has(target) && !(path.endsWith(".d.ts") && paths.has(target.replace(/\.[m]?js$/, ".d.ts"))))
+        errors.push(`${label}: unresolved internal artifact import`);
     } else if (
       provider.test(specifier) ||
       (specifier !== manifest.name &&
         !specifier.startsWith(`${manifest.name}/`) &&
-        !isBuiltin(specifier) && !declared.has(packageName.exec(specifier)?.[0]))
+        !isBuiltin(specifier) &&
+        !declared.has(packageName.exec(specifier)?.[0]))
     ) {
       errors.push(`${label}: undeclared or forbidden external import`);
     }
@@ -151,15 +185,20 @@ export function inspectPackedFile(path, text, manifest, paths, denylist = []) {
     ts.forEachChild(node, visit);
   }
   visit(source);
-  for (const reference of source.referencedFiles) check(reference.fileName.startsWith(".") ? reference.fileName : "./" + reference.fileName);
+  for (const reference of source.referencedFiles)
+    check(reference.fileName.startsWith(".") ? reference.fileName : "./" + reference.fileName);
   for (const reference of source.typeReferenceDirectives) check(reference.fileName);
   return [...new Set(errors)];
 }
 
-const exec = (command, args, cwd) => execFileSync(command, args, {
-  cwd, encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"],
-  env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" },
-});
+const exec = (command, args, cwd) =>
+  execFileSync(command, args, {
+    cwd,
+    encoding: "utf8",
+    timeout: 30_000,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" },
+  });
 
 async function main() {
   const denylist = parseDenylist(process.env.TENANT_DENYLIST);
@@ -178,19 +217,31 @@ async function main() {
     const entries = exec("tar", ["-tzf", archive], fixture).trim().split("\n");
     const paths = new Set(entries.map((entry) => entry.slice(8)));
     const details = exec("tar", ["-tvzf", archive], fixture).trim().split("\n");
-    if (entries.length !== paths.size || !paths.has("package.json") ||
-      details.length !== entries.length || details.some((entry) => !entry.startsWith("-")) ||
-      entries.some((entry) => !entry.startsWith("package/"))) {
+    if (
+      entries.length !== paths.size ||
+      !paths.has("package.json") ||
+      details.length !== entries.length ||
+      details.some((entry) => !entry.startsWith("-")) ||
+      entries.some((entry) => !entry.startsWith("package/"))
+    ) {
       throw new Error("Archive contains undeclared, unexpected or non-regular entries.");
     }
-    console.log(`Packed files (${paths.size}):\n${[...paths].sort().map((path) => `  ${path}`).join("\n")}`);
+    console.log(
+      `Packed files (${paths.size}):\n${[...paths]
+        .sort()
+        .map((path) => `  ${path}`)
+        .join("\n")}`,
+    );
     const pathErrors = checkPackedPaths(paths);
     if (pathErrors.length) throw new Error(`Pack allow-list failed:\n${pathErrors.join("\n")}`);
     exec("tar", ["-xzf", archive, "-C", fixture], fixture);
     const extracted = resolve(fixture, "package");
     const manifest = JSON.parse(await readFile(resolve(extracted, "package.json"), "utf8"));
-    if (manifest.name !== "@botanarede/sdk" || JSON.stringify(manifest.files) !== JSON.stringify(PACKAGE_FILES) ||
-        manifest.bin?.botanarede !== "./dist/cli/bin/botanarede.mjs") {
+    if (
+      manifest.name !== "@botanarede/sdk" ||
+      JSON.stringify(manifest.files) !== JSON.stringify(PACKAGE_FILES) ||
+      manifest.bin?.botanarede !== "./dist/cli/bin/botanarede.mjs"
+    ) {
       throw new Error("Unexpected packed package identity, files allowlist or CLI entry.");
     }
     const errors = [];
@@ -205,15 +256,42 @@ async function main() {
 
     const npm = process.argv.includes("--npm");
     const offline = process.argv.includes("--offline");
-    const install = (packages) => exec(npm ? "npm" : "pnpm", [
-      ...(npm
-        ? ["install", "--strict-peer-deps", "--no-legacy-peer-deps", "--no-audit", "--no-fund", "--fetch-retries=0", "--fetch-timeout=10000"]
-        : ["add", "--strict-peer-dependencies", "--config.auto-install-peers=false",
-            "--config.node-linker=isolated", "--config.package-import-method=copy",
-            "--config.fetch-retries=0", "--config.fetch-timeout=10000"]),
-      "--ignore-scripts", offline ? "--offline" : "--prefer-offline", ...packages,
-    ], fixture);
-    const importEntries = (entries) => exec(process.execPath, ["--input-type=module", "-e", `
+    const install = (packages) =>
+      exec(
+        npm ? "npm" : "pnpm",
+        [
+          ...(npm
+            ? [
+                "install",
+                "--strict-peer-deps",
+                "--no-legacy-peer-deps",
+                "--no-audit",
+                "--no-fund",
+                "--fetch-retries=0",
+                "--fetch-timeout=10000",
+              ]
+            : [
+                "add",
+                "--strict-peer-dependencies",
+                "--config.auto-install-peers=false",
+                "--config.node-linker=isolated",
+                "--config.package-import-method=copy",
+                "--config.fetch-retries=0",
+                "--config.fetch-timeout=10000",
+              ]),
+          "--ignore-scripts",
+          offline ? "--offline" : "--prefer-offline",
+          ...packages,
+        ],
+        fixture,
+      );
+    const importEntries = (entries) =>
+      exec(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
       for (const name of ${JSON.stringify(entries)}) {
         const url = import.meta.resolve(name);
         if (!url.startsWith(new URL("./node_modules/", import.meta.url).href)) {
@@ -221,19 +299,33 @@ async function main() {
         }
         await import(url);
       }
-    `], fixture);
+    `,
+        ],
+        fixture,
+      );
     // Install the tarball and mandatory peer only. Optional peers cannot leak from the checkout.
     const sourceManifest = JSON.parse(await readFile(resolve(project, "package.json"), "utf8"));
-    await writeFile(resolve(fixture, "package.json"), JSON.stringify({
-      private: true, type: "module", packageManager: sourceManifest.packageManager,
-    }) + "\n");
+    await writeFile(
+      resolve(fixture, "package.json"),
+      JSON.stringify({
+        private: true,
+        type: "module",
+        packageManager: sourceManifest.packageManager,
+      }) + "\n",
+    );
     stage = "install mandatory dependencies";
     // Match the SDK's exercised versions, not whichever optional peers are latest.
     install([archive, "zod@4.4.3"]);
     const root = await installedPackageRoot(fixture);
-    for (const name of Object.keys(manifest.peerDependenciesMeta).filter((name) => manifest.peerDependenciesMeta[name].optional)) {
-      try { await lstat(resolve(fixture, "node_modules", name)); throw new Error(`Unexpected optional peer: ${name}`); }
-      catch (error) { if (error.code !== "ENOENT") throw error; }
+    for (const name of Object.keys(manifest.peerDependenciesMeta).filter(
+      (name) => manifest.peerDependenciesMeta[name].optional,
+    )) {
+      try {
+        await lstat(resolve(fixture, "node_modules", name));
+        throw new Error(`Unexpected optional peer: ${name}`);
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
     }
     const core = [manifest.name, manifest.name + "/theme", manifest.name + "/contracts", manifest.name + "/operations"];
     stage = "import core entries";
@@ -243,8 +335,10 @@ async function main() {
     stage = "install optional dependencies";
     install(["react@19.2.7", "react-dom@19.2.7", "react-markdown@10.1.0", "@types/react@19.2.17"]);
     stage = "import optional entries";
-    const publicEntries = Object.keys(manifest.exports).map((key) =>
-      key === "." ? manifest.name : manifest.name + key.slice(1));
+    // `./package.json` is metadata, not a code entry; it is not imported or compiled.
+    const publicEntries = Object.keys(manifest.exports)
+      .filter((key) => key !== "./package.json")
+      .map((key) => (key === "." ? manifest.name : manifest.name + key.slice(1)));
     importEntries(publicEntries);
     stage = "consumer typecheck";
     await compileConsumer(fixture, publicEntries);
@@ -253,7 +347,9 @@ async function main() {
     if (artifactErrors.length) {
       throw new Error(`${artifactErrors.length} artifact check(s) failed:\n${artifactErrors.join("\n")}`);
     }
-    console.log(`Verified ${paths.size} packed files in a clean ${npm ? "npm" : "pnpm"} consumer, with and without optional peers (${denylist.length} denylist entries, ${packageDenylist.length} package denylist entries).`);
+    console.log(
+      `Verified ${paths.size} packed files in a clean ${npm ? "npm" : "pnpm"} consumer, with and without optional peers (${denylist.length} denylist entries, ${packageDenylist.length} package denylist entries).`,
+    );
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
@@ -269,12 +365,20 @@ async function compileConsumer(fixture, entries) {
   const source = resolve(fixture, "consumer.mts");
   await writeFile(source, entries.map((name) => `import ${JSON.stringify(name)};`).join("\n"));
   const program = ts.createProgram([source], {
-    module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    target: ts.ScriptTarget.ES2022, strict: true, noEmit: true, skipLibCheck: false,
-    noUncheckedSideEffectImports: true, types: [],
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    target: ts.ScriptTarget.ES2022,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: false,
+    noUncheckedSideEffectImports: true,
+    types: [],
   });
-  if (program.getSourceFiles().some((file) =>
-    !program.isSourceFileDefaultLibrary(file) && !file.fileName.startsWith(fixture + sep))) {
+  if (
+    program
+      .getSourceFiles()
+      .some((file) => !program.isSourceFileDefaultLibrary(file) && !file.fileName.startsWith(fixture + sep))
+  ) {
     throw new Error("Declaration resolved outside the clean consumer.");
   }
   const diagnostics = ts.getPreEmitDiagnostics(program);
@@ -288,8 +392,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   await main().catch((error) => {
     // Do not print subprocess stdout/stderr, which may contain artifact data.
     const output = `${error.stderr ?? ""}\n${error.stdout ?? ""}`;
-    const code = output.match(/\b(?:ERR_PNPM_[A-Z_]+|ERESOLVE|ENOTCACHED|EAI_AGAIN|ENOTFOUND|ETIMEDOUT|ECONNREFUSED)\b/)?.[0];
-    console.error(`Package verification failed at ${stage}:`, error.status === undefined ? error.message : `subprocess failed (exit ${error.status}${code ? `; ${code}` : ""}${error.code ? `; ${error.code}` : ""})`);
+    const code = output.match(
+      /\b(?:ERR_PNPM_[A-Z_]+|ERESOLVE|ENOTCACHED|EAI_AGAIN|ENOTFOUND|ETIMEDOUT|ECONNREFUSED)\b/,
+    )?.[0];
+    console.error(
+      `Package verification failed at ${stage}:`,
+      error.status === undefined
+        ? error.message
+        : `subprocess failed (exit ${error.status}${code ? `; ${code}` : ""}${error.code ? `; ${error.code}` : ""})`,
+    );
     process.exitCode = 1;
   });
 }

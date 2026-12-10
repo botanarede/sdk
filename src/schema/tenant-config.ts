@@ -21,21 +21,18 @@ import { TenantIdSchema } from "./tenant-id.js";
  * Used wherever opaque configuration values pass through the schema boundary.
  */
 const JsonPrimitive = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-export const JsonSafeValueSchema = z
-  .union([JsonPrimitive, z.array(z.any()), z.record(z.string(), z.any())])
-  .refine(
-    (val) => {
-      try {
-        return JSON.stringify(val) !== undefined;
-      } catch {
-        return false;
-      }
-    },
-    {
-      message:
-        "Value must be JSON-serializable (no bigint, undefined, functions, symbols, or cycles)",
-    },
-  );
+export const JsonSafeValueSchema = z.union([JsonPrimitive, z.array(z.any()), z.record(z.string(), z.any())]).refine(
+  (val) => {
+    try {
+      return JSON.stringify(val) !== undefined;
+    } catch {
+      return false;
+    }
+  },
+  {
+    message: "Value must be JSON-serializable (no bigint, undefined, functions, symbols, or cycles)",
+  },
+);
 
 export type JsonSafeValue = z.infer<typeof JsonSafeValueSchema>;
 

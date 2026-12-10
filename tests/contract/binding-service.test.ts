@@ -81,21 +81,13 @@ describe("BindingResolutionError", () => {
   });
 
   it("freezes the binding context", () => {
-    const error = new BindingResolutionError(
-      "CONTENT_LOAD_FAILED",
-      { type: "content", path: "pages/about" },
-      null,
-    );
+    const error = new BindingResolutionError("CONTENT_LOAD_FAILED", { type: "content", path: "pages/about" }, null);
 
     expect(Object.isFrozen(error.bindingContext)).toBe(true);
   });
 
   it("accepts non-Error cause values", () => {
-    const error = new BindingResolutionError(
-      "WRITE_FAILED",
-      { type: "document", path: "x" },
-      "string error",
-    );
+    const error = new BindingResolutionError("WRITE_FAILED", { type: "document", path: "x" }, "string error");
 
     expect(error.cause).toBe("string error");
   });
@@ -152,9 +144,7 @@ describe("resolveBinding — document", () => {
       getDocument: vi.fn().mockRejectedValue(providerError),
     });
 
-    await expect(
-      resolveBinding(docBinding, { database: mockDb }),
-    ).rejects.toMatchObject({
+    await expect(resolveBinding(docBinding, { database: mockDb })).rejects.toMatchObject({
       code: "DOCUMENT_LOAD_FAILED",
       bindingContext: { type: "document", path: "tenants/abc/menus/lunch" },
       cause: providerError,
@@ -173,11 +163,11 @@ describe("resolveBinding — document", () => {
       getDocument: vi.fn().mockRejectedValue(providerError),
     });
 
-    await expect(
-      resolveBinding(docBinding, { database: mockDb }, { sectionId: "menu-section" }),
-    ).rejects.toMatchObject({
-      bindingContext: { sectionId: "menu-section" },
-    });
+    await expect(resolveBinding(docBinding, { database: mockDb }, { sectionId: "menu-section" })).rejects.toMatchObject(
+      {
+        bindingContext: { sectionId: "menu-section" },
+      },
+    );
   });
 });
 
@@ -199,22 +189,22 @@ describe("resolveBinding — collection", () => {
   };
 
   it("returns collection data on success", async () => {
-    const data = [{ id: "1", title: "Event A" }, { id: "2", title: "Event B" }];
+    const data = [
+      { id: "1", title: "Event A" },
+      { id: "2", title: "Event B" },
+    ];
     const mockDb = createMockDatabasePort({
       queryCollection: vi.fn().mockResolvedValue(data),
     });
 
     const result = await resolveBinding(collBinding, { database: mockDb });
     expect(result).toEqual(data);
-    expect(mockDb.queryCollection).toHaveBeenCalledWith(
-      "tenants/abc/events",
-      {
-        limit: 5,
-        orderBy: "date",
-        orderDirection: "desc",
-        where: [{ field: "active", op: "==", value: true }],
-      },
-    );
+    expect(mockDb.queryCollection).toHaveBeenCalledWith("tenants/abc/events", {
+      limit: 5,
+      orderBy: "date",
+      orderDirection: "desc",
+      where: [{ field: "active", op: "==", value: true }],
+    });
   });
 
   it("returns empty array for empty collection", async () => {
@@ -232,9 +222,7 @@ describe("resolveBinding — collection", () => {
       queryCollection: vi.fn().mockRejectedValue(providerError),
     });
 
-    await expect(
-      resolveBinding(collBinding, { database: mockDb }),
-    ).rejects.toMatchObject({
+    await expect(resolveBinding(collBinding, { database: mockDb })).rejects.toMatchObject({
       code: "COLLECTION_QUERY_FAILED",
       bindingContext: { type: "collection", path: "tenants/abc/events" },
       cause: providerError,
@@ -259,10 +247,7 @@ describe("resolveBinding — collection", () => {
 
     const result = await resolveBinding(simpleBinding, { database: mockDb });
     expect(result).toEqual([{ id: "x" }]);
-    expect(mockDb.queryCollection).toHaveBeenCalledWith(
-      "tenants/abc/items",
-      undefined,
-    );
+    expect(mockDb.queryCollection).toHaveBeenCalledWith("tenants/abc/items", undefined);
   });
 
   it("deep-copies query where values before passing to adapter", async () => {
@@ -331,9 +316,7 @@ describe("resolveContent", () => {
       loadContent: vi.fn().mockRejectedValue(providerError),
     });
 
-    await expect(
-      resolveContent("pages/about", mockContent, { sectionId: "intro" }),
-    ).rejects.toMatchObject({
+    await expect(resolveContent("pages/about", mockContent, { sectionId: "intro" })).rejects.toMatchObject({
       code: "CONTENT_LOAD_FAILED",
       bindingContext: { type: "content", path: "pages/about", sectionId: "intro" },
       cause: providerError,
@@ -353,15 +336,11 @@ describe("requireContentPort", () => {
   });
 
   it("throws BindingResolutionError when port is undefined", () => {
-    expect(() => requireContentPort(undefined, "some/path")).toThrow(
-      BindingResolutionError,
-    );
+    expect(() => requireContentPort(undefined, "some/path")).toThrow(BindingResolutionError);
   });
 
   it("includes path and sectionId in error context", () => {
-    expect(() =>
-      requireContentPort(undefined, "pages/about", { sectionId: "hero" }),
-    ).toThrow(
+    expect(() => requireContentPort(undefined, "pages/about", { sectionId: "hero" })).toThrow(
       expect.objectContaining({
         code: "CONTENT_LOAD_FAILED",
         bindingContext: { type: "content", path: "pages/about", sectionId: "hero" },
@@ -387,9 +366,7 @@ describe("resolveWriteDocument", () => {
   });
 
   it("throws BindingResolutionError when no DatabasePort provided", async () => {
-    await expect(
-      resolveWriteDocument("path", { x: 1 }, undefined),
-    ).rejects.toMatchObject({
+    await expect(resolveWriteDocument("path", { x: 1 }, undefined)).rejects.toMatchObject({
       code: "WRITE_FAILED",
       bindingContext: { type: "document", path: "path" },
     });
@@ -401,9 +378,7 @@ describe("resolveWriteDocument", () => {
       writeDocument: vi.fn().mockRejectedValue(providerError),
     });
 
-    await expect(
-      resolveWriteDocument("tenants/abc/blocked", { x: 1 }, mockDb),
-    ).rejects.toMatchObject({
+    await expect(resolveWriteDocument("tenants/abc/blocked", { x: 1 }, mockDb)).rejects.toMatchObject({
       code: "WRITE_FAILED",
       bindingContext: { path: "tenants/abc/blocked" },
       cause: providerError,
@@ -411,9 +386,7 @@ describe("resolveWriteDocument", () => {
   });
 
   it("passes sectionId in error context", async () => {
-    await expect(
-      resolveWriteDocument("path", {}, undefined, { sectionId: "contact" }),
-    ).rejects.toMatchObject({
+    await expect(resolveWriteDocument("path", {}, undefined, { sectionId: "contact" })).rejects.toMatchObject({
       bindingContext: { sectionId: "contact" },
     });
   });

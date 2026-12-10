@@ -79,7 +79,8 @@ async function main() {
     const errors = [];
     const parsed = SiteDocumentSchema.safeParse(template);
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) errors.push({ code: "schema", path: issue.path.join("."), message: issue.message });
+      for (const issue of parsed.error.issues)
+        errors.push({ code: "schema", path: issue.path.join("."), message: issue.message });
     } else {
       const checked = validateTenantConfig(parsed.data.tenant, registry);
       if (!checked.valid) errors.push(...checked.errors);
@@ -96,7 +97,8 @@ async function main() {
         engine: ENGINE_ASSETS,
         standalone: true,
       });
-      if (!rendered.ok) for (const p of rendered.problems) errors.push({ code: p.code, path: p.path ?? "", message: p.message });
+      if (!rendered.ok)
+        for (const p of rendered.problems) errors.push({ code: p.code, path: p.path ?? "", message: p.message });
     }
     const result = { valid: errors.length === 0, errors };
 

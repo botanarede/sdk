@@ -5,12 +5,7 @@
  * Provides the real implementation of ProcessExecutor for production use.
  */
 import { execFile, spawn } from "node:child_process";
-import type {
-  ProcessExecutor,
-  ProcessResult,
-  ProcessOptions,
-  SpawnedProcess,
-} from "../process-executor.js";
+import type { ProcessExecutor, ProcessResult, ProcessOptions, SpawnedProcess } from "../process-executor.js";
 
 /** Timeout for spawn event (ms) */
 const SPAWN_TIMEOUT_MS = 10_000;

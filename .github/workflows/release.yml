@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tag matches the package version
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"; exit 1
+          fi
+
+      - name: Planning ids stay out of the code
+        run: |
+          if grep -rnE 'Story [0-9]|\b(AD|FR|NFR)-|_bmad' src tests scripts; then
+            echo "Planning identifiers found in src/, tests/ or scripts/"; exit 1
+          fi
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+      # The denylist is supplied only as an Actions secret; verify-package --release fails without it.
+      - name: Verify (release)
+        env:
+          TENANT_DENYLIST: ${{ secrets.TENANT_DENYLIST }}
+        run: |
+          pnpm verify
+          node scripts/verify-package.mjs --release
+
+      - run: pnpm exec publint --strict
+      - run: pnpm exec attw --pack . --profile esm-only
+
+      - name: Pack once
+        id: pack
+        run: |
+          mkdir -p release
+          npm pack --pack-destination release
+          tarball="$(ls release/*.tgz)"
+          (cd release && sha256sum "$(basename "$tarball")" > "$(basename "$tarball").sha256")
+          echo "tarball=${tarball}" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release with tarball and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.pack.outputs.tarball }}" \
+            "${{ steps.pack.outputs.tarball }}.sha256" --title "${GITHUB_REF_NAME}" --verify-tag
+
+      # The same tarball is published; npm only once the repository is public, a dry run before that.
+      - name: npm publish
+        # npm trusted publishing (OIDC through id-token: write); no npm token is stored.
+        if: ${{ github.event.repository.private == false }}
+        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --provenance --ignore-scripts
+
+      - name: npm publish (dry run, repository is private)
+        if: ${{ github.event.repository.private != false }}
+        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --dry-run --ignore-scripts

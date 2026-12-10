@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version comes from package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Planning ids stay out of the code
+        run: |
+          if grep -rnE 'Story [0-9]|\b(AD|FR|NFR)-|_bmad' src tests scripts; then
+            echo "Planning identifiers found in src/, tests/ or scripts/"; exit 1
+          fi
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm verify
+
+      - name: Pack listing
+        run: npm pack --dry-run 2>&1 | sed -n '/Tarball Contents/,/Tarball Details/p'
+
+      # An API implementation file placed in an allowed folder of the build must make the pack verification fail.
+      - name: Pack verification rejects an implementation file (negative)
+        run: |
+          printf 'import { initializeApp } from "firebase-admin/app";\nexport const app = initializeApp();\n' \
+            > dist/operations/server-implementation.mjs
+          if node scripts/verify-package.mjs; then
+            echo "verify-package accepted an implementation file"; exit 1
+          fi
+          rm dist/operations/server-implementation.mjs
+
+      - run: pnpm exec publint --strict
+      - run: pnpm exec attw --pack . --profile esm-only

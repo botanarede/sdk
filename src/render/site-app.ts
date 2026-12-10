@@ -1,0 +1,165 @@
+/**
+ * The React tree of a rendered page, shared by the server render and the browser runtime so hydration
+ * matches: `<html lang><head/><body>…</body></html>`. The engine writes the `<head>` tags itself; React 19 skips the
+ * extra head tags and the trailing body scripts when it hydrates `document`.
+ *
+ * The body is the reference site's layout markup (its layout, not-found page and site renderer): the full kind has the chrome styles, the header, `<main>` and the footer; the logo-only
+ * kind centres the logo inside `<main>`.
+ */
+import { createElement, Fragment, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import * as Components from "../components/index.js";
+import type { CmsComponentProps } from "../core/component-props.js";
+import type { CmsApiClient } from "../client/cms-api-client.js";
+import type { ResolutionPlan } from "../resolution/index.js";
+import type { TenantConfiguration } from "../schema/tenant-config.js";
+import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
+import { CmsProvider } from "../react/cms-provider.js";
+import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
+import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
+import Markdown from "react-markdown";
+import { SITE_CHROME_CSS, SiteFooterBlock, SiteHeader, type NavLink } from "./site-chrome.js";
+
+/** One bound data file of a page and the sections it feeds. */
+export interface PayloadBinding {
+  readonly bindingKey: string;
+  readonly path: string;
+  readonly kind: "collection" | "document";
+  readonly sections: readonly string[];
+  readonly deferred?: PublishedDataDeferred;
+}
+
+/** What the browser runtime needs to hydrate the page; serialized into `<script type="application/json" id="__cms_data">`. */
+export interface SitePayload {
+  readonly v: 1;
+  readonly kind: "full" | "logo-only";
+  readonly locale: string;
+  readonly timeZone: string;
+  readonly chrome: {
+    readonly title: string;
+    readonly logo?: { readonly url: string; readonly alt: string };
+    readonly nav: readonly NavLink[];
+    readonly menuLinks: readonly NavLink[];
+    readonly menuLabel: string;
+    readonly closeLabel: string;
+    readonly footer?: Record<string, unknown>;
+  };
+  /** Set on the not-found page only. */
+  readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };
+  /** Set on a route page: the plan with bound data inlined as `__data`, and the tenant with only that page. */
+  readonly plan?: ResolutionPlan;
+  readonly tenant?: TenantConfiguration;
+  readonly dataRevision: number;
+  /** `YYYY-MM-DD` in the site's time zone at `builtAt`: the day the inlined `"@today"` snapshot was taken. */
+  readonly snapshotDay: string;
+  readonly bindings: readonly PayloadBinding[];
+}
+
+/** Bound data a refresh replaces, by section id. */
+export type SectionData = Readonly<Record<string, unknown>>;
+
+export interface SiteDocumentProps {
+  readonly payload: SitePayload;
+  /** Browser: the SDK API client for forms. Server: a client that is never called (effects do not run in SSR). */
+  readonly api: CmsApiClient;
+  /** Browser: called once after mount with a setter that replaces the bound data of sections. */
+  readonly onReady?: (update: (data: SectionData) => void) => void;
+}
+
+const EMPTY_SERVICES = Object.freeze({}) as never;
+const ENVIRONMENT = Object.freeze({});
+
+const renderMarkdown = (markdown: string): ReactNode => createElement(Markdown, { children: markdown });
+
+function componentMap(locale: string, api: CmsApiClient): ComponentMap {
+  const map: Record<string, ComponentType<CmsComponentProps>> = {};
+  for (const [name, value] of Object.entries(Components)) {
+    if (typeof value === "function" && /^[A-Z]/.test(name)) map[name] = value as ComponentType<CmsComponentProps>;
+  }
+  // The SDK markdown renderer (react-markdown defaults, no raw HTML), as `CmsMarkdown`.
+  const MarkdownPage = map.MarkdownPage!;
+  map.MarkdownPage = (props: CmsComponentProps) => createElement(MarkdownPage, { ...props, renderMarkdown: renderMarkdown } as CmsComponentProps);
+  map.DeclaredForm = (props: CmsComponentProps) =>
+    createElement(DeclaredForm, { locale, ...(props as unknown as Omit<DeclaredFormProps, "api">), api });
+  return map;
+}
+
+function withData(plan: ResolutionPlan, data: SectionData): ResolutionPlan {
+  if (Object.keys(data).length === 0) return plan;
+  return {
+    ...plan,
+    slots: plan.slots.map((slot) => ({
+      ...slot,
+      instances: slot.instances.map((instance) =>
+        Object.hasOwn(data, instance.sectionId) ? { ...instance, props: { ...instance.props, __data: data[instance.sectionId] } } : instance,
+      ),
+    })),
+  };
+}
+
+function NotFoundSection({ texts }: { readonly texts: NonNullable<SitePayload["notFound"]> }) {
+  return createElement(
+    "section",
+    { style: { padding: "4rem 1.5rem", textAlign: "center" } },
+    createElement("p", { style: { fontSize: "3rem", fontWeight: 700, margin: 0 } }, "404"),
+    createElement("h1", { style: { fontSize: "1.5rem" } }, texts.title),
+    createElement("p", null, texts.message),
+    createElement("a", { href: "/", style: { color: "var(--cms-color-accent)", fontWeight: 600 } }, texts.homeLabel),
+  );
+}
+
+function PageContent({ payload, api, data }: { readonly payload: SitePayload; readonly api: CmsApiClient; readonly data: SectionData }) {
+  const components = useMemo(() => componentMap(payload.locale, api), [payload.locale, api]);
+  if (payload.notFound) return createElement(NotFoundSection, { texts: payload.notFound });
+  if (!payload.plan || !payload.tenant) return null;
+  const children = createElement(PlanRenderer, { plan: withData(payload.plan, data), components });
+  return createElement(CmsProvider, { tenant: payload.tenant, services: EMPTY_SERVICES, environment: ENVIRONMENT, children });
+}
+
+/** The body children of a page, as the reference site's layout renders them. */
+export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNode {
+  const [data, setData] = useState<SectionData>({});
+  useEffect(() => {
+    onReady?.((next) => setData((current) => ({ ...current, ...next })));
+  }, [onReady]);
+  const content = createElement(PageContent, { payload, api, data });
+  const { chrome } = payload;
+  if (payload.kind === "logo-only") {
+    return createElement(
+      "main",
+      null,
+      createElement(
+        "div",
+        { style: { minHeight: "100svh", display: "grid", placeItems: "center", padding: "1rem", boxSizing: "border-box" } },
+        chrome.logo
+          ? createElement("img", { src: chrome.logo.url, alt: chrome.logo.alt, style: { maxWidth: "min(60vw, 480px)", maxHeight: "80svh", width: "auto", height: "auto" } })
+          : null,
+      ),
+      content,
+    );
+  }
+  return createElement(
+    Fragment,
+    null,
+    createElement("style", { dangerouslySetInnerHTML: { __html: SITE_CHROME_CSS } }),
+    createElement(SiteHeader, {
+      title: chrome.title,
+      logo: chrome.logo,
+      nav: chrome.nav,
+      menuLinks: chrome.menuLinks,
+      menuLabel: chrome.menuLabel,
+      closeLabel: chrome.closeLabel,
+    }),
+    createElement("main", null, content),
+    chrome.footer ? createElement(SiteFooterBlock, { settings: chrome.footer }) : null,
+  );
+}
+
+/** The whole document tree. The server renders it with an empty head that the engine fills; the browser hydrates it. */
+export function SiteDocument(props: SiteDocumentProps & { readonly lang: string }): ReactNode {
+  return createElement(
+    "html",
+    { lang: props.lang },
+    createElement("head", null),
+    createElement("body", null, createElement(SiteBody, { payload: props.payload, api: props.api, onReady: props.onReady })),
+  );
+}

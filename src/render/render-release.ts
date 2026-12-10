@@ -1,0 +1,466 @@
+/**
+ * The SDK render engine: a validated published revision plus the binding
+ * data the API read becomes a complete static release. Pure and deterministic: no port, no `fetch`, no `node:`
+ * module, no environment, no clock (the caller passes `builtAt`). The same input gives the same bytes for every file.
+ */
+import { createElement } from "react";
+import { renderToString, version as serverReactDomVersion } from "react-dom/server";
+import { resolve } from "../resolution/index.js";
+import { SiteDocumentSchema, type SiteDocument } from "../schema/site-document.js";
+import type { DataBinding, Page } from "../schema/tenant-config.js";
+import { colorTokens, lightColors } from "../theme/tokens.js";
+import type { CmsApiClient } from "../client/cms-api-client.js";
+import {
+  RELEASE_MANIFEST_PATH,
+  type ReleaseCacheClass,
+  type ReleaseDataEntry,
+  type ReleaseFile,
+  type ReleaseManifest,
+} from "../contracts/render/release-manifest.js";
+import { publishedDataPath, type PublishedData } from "../contracts/render/published-data.js";
+import type { RenderProblem } from "../contracts/render/render-problem.js";
+import { applyDeferred, planBinding, todayIn, type BindingPlan } from "./binding.js";
+import { checkExportConfig, logoOnlyProblems, redirectsOf } from "./export-checks.js";
+import { cspHash, sha256Hex, utf8 } from "./hash.js";
+import { gtmBootstrap, jsonLdBlocks, notFoundHeadTags, originOf, pageHeadTags, robotsTxt, serializeJsonLd, sitemapXml } from "./seo.js";
+import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
+
+/** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
+export interface EngineFile {
+  readonly path: string;
+  readonly content: Uint8Array;
+  readonly type: string;
+}
+
+export interface EngineAssets {
+  /** SDK version (and build) that produced the runtime bundle; part of the release id. */
+  readonly version: string;
+  readonly files: readonly EngineFile[];
+  /**
+   * The React DOM version the runtime bundle inlined (`engine-assets.json`). When
+   * set, a server render on another React DOM version is refused (`engine_react_mismatch`), because hydration needs
+   * the same pair on both sides. The package's `./render/engine` build inlines that same pair.
+   */
+  readonly react?: string;
+}
+
+export interface RenderData {
+  /** Monotonic per tenant, stamped by the API. */
+  readonly dataRevision: number;
+  /** Tables the API's `tableAccess` found public for this tenant. The engine cannot read that policy itself. */
+  readonly publicTables: readonly string[];
+  /** Public DTOs of each binding's superset query, by `bindingKey` (see `planBinding`). */
+  readonly bindings: Readonly<Record<string, readonly Record<string, unknown>[]>>;
+}
+
+export interface RenderInput {
+  /** The raw site document (`{ site, tenant }`) of the published revision; validated here. */
+  readonly document: unknown;
+  readonly identity: {
+    readonly tenantId: string;
+    readonly revision: number;
+    readonly configRevision: string;
+    readonly kind: "full" | "logo-only";
+  };
+  /** ISO time of the release: the only clock the engine sees (`"@today"` of the inlined snapshot, `generatedAt`). */
+  readonly builtAt: string;
+  readonly data: RenderData;
+  readonly engine: EngineAssets;
+  /** Load the tag manager container script (default off: previews and tests send no tracking traffic). */
+  readonly tracking?: boolean;
+  /**
+   * A local site with no platform behind it (the CLI's `build`): the manifest gets no `/api/` proxy and
+   * no `proxy` requirement. Default off, so the platform render keeps its exact bytes.
+   */
+  readonly standalone?: boolean;
+}
+
+export type RenderReleaseResult =
+  | { readonly ok: true; readonly files: readonly ReleaseFile[]; readonly manifest: ReleaseManifest }
+  | { readonly ok: false; readonly problems: readonly RenderProblem[] };
+
+export type RenderPageResult = { readonly ok: true; readonly html: string } | { readonly ok: false; readonly problems: readonly RenderProblem[] };
+
+export const RUNTIME_PATH_PATTERN = /^\/_cms\/static\/runtime\.([a-f0-9]{16})\.js$/;
+const ENGINE_FILE_PATH = /^\/(?:_cms\/static\/[A-Za-z0-9._-]+|icon\.svg)$/;
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+const HTML = "text/html; charset=utf-8";
+
+interface BoundSection {
+  readonly sectionId: string;
+  readonly plan: BindingPlan;
+}
+
+interface Prepared {
+  readonly input: RenderInput;
+  readonly document: SiteDocument;
+  readonly origin: string;
+  readonly runtimePath: string;
+  readonly bindingsByPage: ReadonlyMap<string, readonly BoundSection[]>;
+}
+
+/** The API client of the server render: forms call it only from effects, which never run during SSR. */
+const SERVER_API: CmsApiClient = Object.freeze({
+  getItems: () => Promise.reject(new Error("No API during render")),
+  formDefinition: () => Promise.reject(new Error("No API during render")),
+  availability: () => Promise.reject(new Error("No API during render")),
+  submitForm: () => Promise.reject(new Error("No API during render")),
+});
+
+function problem(code: RenderProblem["code"], message: string, path?: string): RenderProblem {
+  return path === undefined ? { code, message } : { code, message, path };
+}
+
+function isRecordArray(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every((item) => item !== null && typeof item === "object" && !Array.isArray(item));
+}
+
+/** Every check of a release, before any byte is produced; an empty problem list means the release can be rendered. */
+function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: false; problems: RenderProblem[] } {
+  const problems: RenderProblem[] = [];
+  const { identity } = input;
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(identity.tenantId)) problems.push(problem("invalid_document", "identity.tenantId is not a tenant id"));
+  if (!Number.isInteger(identity.revision) || identity.revision < 0) problems.push(problem("invalid_document", "identity.revision must be a non-negative integer"));
+  if (!SHA256_HEX.test(identity.configRevision)) problems.push(problem("invalid_document", "identity.configRevision must be 64 hex"));
+  if (identity.kind !== "full" && identity.kind !== "logo-only") problems.push(problem("invalid_document", "identity.kind must be full or logo-only"));
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(input.builtAt) || Number.isNaN(Date.parse(input.builtAt))) {
+    problems.push(problem("invalid_document", "builtAt must be an ISO UTC time"));
+  }
+  if (!Number.isInteger(input.data.dataRevision) || input.data.dataRevision < 0) problems.push(problem("invalid_binding_data", "dataRevision must be a non-negative integer"));
+
+  for (const found of checkExportConfig(input.document, identity.tenantId)) problems.push(problem(found.kind, found.message));
+  if (identity.kind === "logo-only") for (const message of logoOnlyProblems(input.document)) problems.push(problem("logo_only_violation", message));
+
+  const runtimes = input.engine.files.filter((file) => RUNTIME_PATH_PATTERN.test(file.path));
+  if (runtimes.length !== 1) problems.push(problem("missing_engine_asset", "The engine assets must hold exactly one runtime bundle"));
+  for (const file of input.engine.files) {
+    if (!ENGINE_FILE_PATH.test(file.path)) problems.push(problem("missing_engine_asset", `Engine file path is not allowed: ${file.path}`));
+    const hashed = RUNTIME_PATH_PATTERN.exec(file.path);
+    if (hashed && sha256Hex(file.content).slice(0, 16) !== hashed[1]) problems.push(problem("missing_engine_asset", "The runtime bundle does not match its content hash"));
+  }
+  if (!input.engine.version) problems.push(problem("missing_engine_asset", "engine.version is empty"));
+  if (input.engine.react !== undefined && input.engine.react !== serverReactDomVersion) {
+    problems.push(problem("engine_react_mismatch", `The runtime bundle inlined React DOM ${input.engine.react}; the server renders with ${serverReactDomVersion}`));
+  }
+
+  const parsed = SiteDocumentSchema.safeParse(input.document);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) problems.push(problem("invalid_document", issue.message, issue.path.join(".")));
+    return { ok: false, problems };
+  }
+  const document = parsed.data;
+
+  const publicTables = new Set(input.data.publicTables);
+  const bindingsByPage = new Map<string, BoundSection[]>();
+  for (const page of document.tenant.pages) {
+    const bound: BoundSection[] = [];
+    for (const slot of resolve(document.tenant, page.route).slots) {
+      for (const instance of slot.instances) {
+        if (!instance.binding) continue;
+        const path = `${page.route} ${instance.sectionId}`;
+        const binding = instance.binding as DataBinding;
+        const planned = planBinding(binding);
+        if (!planned.ok) {
+          problems.push(problem("binding_unsupported", planned.message, path));
+          continue;
+        }
+        // Only public bindings are written: `publicRead` on a table the API's policy says is public.
+        if (binding.publicRead === false || !publicTables.has(planned.plan.table)) {
+          problems.push(problem("binding_not_public", "The binding is not a public read of a public table", path));
+          continue;
+        }
+        const items = input.data.bindings[planned.plan.bindingKey];
+        if (items === undefined) problems.push(problem("binding_data_missing", "No data was given for the binding", path));
+        else if (!isRecordArray(items) || (planned.plan.kind === "document" && items.length > 1)) {
+          problems.push(problem("invalid_binding_data", "The binding data must be a list of objects (at most one for a document)", path));
+        }
+        bound.push({ sectionId: instance.sectionId, plan: planned.plan });
+      }
+    }
+    bindingsByPage.set(page.route, bound);
+  }
+  if (problems.length > 0) return { ok: false, problems };
+  return { ok: true, prepared: { input, document, origin: originOf(document), runtimePath: runtimes[0]!.path, bindingsByPage } };
+}
+
+function themeCss(overrides: Record<string, string>): string {
+  const declarations = Object.entries(colorTokens).map(([key, token]) => {
+    const name = token.replace(/^var\((.*)\)$/, "$1");
+    const value = overrides[key] ?? (lightColors as unknown as Record<string, string>)[key]!;
+    return `${name}:${value.replace(/[;{}<>]/g, "")}`;
+  });
+  return `:root{${declarations.join(";")}}body{margin:0;font-family:system-ui,sans-serif;background:var(--cms-color-bg);color:var(--cms-color-text)}`;
+}
+
+const escapeAttribute = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** JSON inside `<script type="application/json">`: nothing in the data can close the tag or break a line terminator. */
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+/** The configuration revision is part of the identity, so a configuration (or logo) change is a new release. */
+function releaseIdOf(input: RenderInput): string {
+  const { tenantId, revision, kind, configRevision } = input.identity;
+  return sha256Hex(`${tenantId}|${revision}|${input.engine.version}|${kind}|${configRevision}`);
+}
+
+/** Inline executable scripts of a page (their CSP hashes go into the manifest). */
+function gtmScript(prepared: Prepared): string {
+  return gtmBootstrap(prepared.document.site.gtmId, prepared.input.tracking === true);
+}
+
+function chromeOf(document: SiteDocument): SitePayload["chrome"] {
+  const { site } = document;
+  return {
+    title: site.title,
+    ...(site.logo ? { logo: { url: site.logo.url, alt: site.logo.alt } } : {}),
+    nav: site.nav,
+    menuLinks: site.menuLinks,
+    menuLabel: site.menuLabel,
+    closeLabel: site.closeLabel,
+    ...(site.footer ? { footer: site.footer } : {}),
+  };
+}
+
+const DEFAULT_NOT_FOUND = { title: "Page not found", message: "The page you are looking for does not exist.", homeLabel: "Back to the home page" };
+
+/** The data a section shows in the HTML snapshot: the deferred part applied at `builtAt` in the site's time zone. */
+function inlineData(prepared: Prepared, plan: BindingPlan): unknown {
+  const items = prepared.input.data.bindings[plan.bindingKey] ?? [];
+  if (plan.kind === "document") return items[0] ?? null;
+  return applyDeferred(items, plan.deferred, todayIn(new Date(prepared.input.builtAt), prepared.document.site.timeZone));
+}
+
+function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
+  const byKey = new Map<string, { plan: BindingPlan; sections: string[] }>();
+  for (const { sectionId, plan } of bound) {
+    const entry = byKey.get(plan.bindingKey) ?? { plan, sections: [] };
+    entry.sections.push(sectionId);
+    byKey.set(plan.bindingKey, entry);
+  }
+  return [...byKey.values()].map(({ plan, sections }) => ({
+    bindingKey: plan.bindingKey,
+    path: publishedDataPath(plan.bindingKey),
+    kind: plan.kind,
+    sections,
+    ...(plan.deferred ? { deferred: plan.deferred } : {}),
+  }));
+}
+
+function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string, jsonLd: readonly unknown[]): string {
+  const { document, input } = prepared;
+  const releaseMeta = `${input.identity.tenantId} ${releaseIdOf(input)} ${input.identity.kind} ${input.identity.revision} ${input.identity.configRevision}`;
+  const gtm = gtmScript(prepared);
+  const head =
+    headTags +
+    `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
+    `<style>${themeCss(document.site.colors)}</style>` +
+    `<script${document.site.gtmId ? ` data-gtm-container="${escapeAttribute(document.site.gtmId)}"` : ""}>${gtm}</script>` +
+    jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
+  const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: SERVER_API }));
+  const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prepared.runtimePath}"></script>`;
+  // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
+  const headAt = tree.indexOf("<head>");
+  const bodyAt = tree.lastIndexOf("</body>");
+  if (headAt < 0 || bodyAt < 0) throw new Error("The document tree did not render a head and a body");
+  const afterHead = headAt + "<head>".length;
+  return `<!DOCTYPE html>${tree.slice(0, afterHead)}${head}${tree.slice(afterHead, bodyAt)}${tail}${tree.slice(bodyAt)}`;
+}
+
+function pageHtml(prepared: Prepared, page: Page): string {
+  const { document, input } = prepared;
+  const bound = prepared.bindingsByPage.get(page.route) ?? [];
+  const sectionPlans = new Map(bound.map((entry) => [entry.sectionId, entry.plan]));
+  const plan = resolve(document.tenant, page.route);
+  const withData = {
+    ...plan,
+    slots: plan.slots.map((slot) => ({
+      ...slot,
+      instances: slot.instances.map((instance) => {
+        const bindingPlan = sectionPlans.get(instance.sectionId);
+        return bindingPlan ? { ...instance, props: { ...instance.props, __data: inlineData(prepared, bindingPlan) } } : instance;
+      }),
+    })),
+  };
+  const payload: SitePayload = {
+    v: 1,
+    kind: input.identity.kind,
+    locale: document.site.locale,
+    timeZone: document.site.timeZone,
+    chrome: chromeOf(document),
+    plan: withData,
+    // The browser only needs the current page, not the whole site configuration.
+    tenant: { ...document.tenant, pages: [page] },
+    dataRevision: input.data.dataRevision,
+    snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
+    bindings: payloadBindings(bound),
+  };
+  return documentHtml(prepared, payload, pageHeadTags(document, page), jsonLdBlocks(document, page));
+}
+
+function notFoundHtml(prepared: Prepared): string {
+  const { document, input } = prepared;
+  const payload: SitePayload = {
+    v: 1,
+    kind: input.identity.kind,
+    locale: document.site.locale,
+    timeZone: document.site.timeZone,
+    chrome: chromeOf(document),
+    notFound: document.site.notFound ?? DEFAULT_NOT_FOUND,
+    dataRevision: input.data.dataRevision,
+    snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
+    bindings: [],
+  };
+  return documentHtml(prepared, payload, notFoundHeadTags(), []);
+}
+
+/** Release path of a route: `/` → `/index.html`, `/a/b` → `/a/b.html`. */
+export function routeFile(route: string): string {
+  return route === "/" ? "/index.html" : `${route}.html`;
+}
+
+function file(path: string, content: Uint8Array | string, type: string, cache: ReleaseCacheClass): ReleaseFile {
+  const bytes = typeof content === "string" ? utf8(content) : content;
+  return { path, content: bytes, sha256: sha256Hex(bytes), type, cache };
+}
+
+function dataFiles(prepared: Prepared): { files: ReleaseFile[]; entries: ReleaseDataEntry[] } {
+  const byKey = new Map<string, { plan: BindingPlan; sections: string[] }>();
+  for (const page of prepared.document.tenant.pages) {
+    for (const { sectionId, plan } of prepared.bindingsByPage.get(page.route) ?? []) {
+      const entry = byKey.get(plan.bindingKey) ?? { plan, sections: [] };
+      if (!entry.sections.includes(sectionId)) entry.sections.push(sectionId);
+      byKey.set(plan.bindingKey, entry);
+    }
+  }
+  const files: ReleaseFile[] = [];
+  const entries: ReleaseDataEntry[] = [];
+  for (const key of [...byKey.keys()].sort()) {
+    const { plan, sections } = byKey.get(key)!;
+    const body: PublishedData = {
+      schema: 1,
+      bindingKey: key,
+      dataRevision: prepared.input.data.dataRevision,
+      configRevision: prepared.input.identity.configRevision,
+      generatedAt: prepared.input.builtAt,
+      kind: plan.kind,
+      items: [...(prepared.input.data.bindings[key] ?? [])],
+      ...(plan.deferred ? { deferred: plan.deferred } : {}),
+    };
+    files.push(file(publishedDataPath(key), `${JSON.stringify(body)}\n`, "application/json", "data"));
+    entries.push({ bindingKey: key, path: publishedDataPath(key), sections });
+  }
+  return { files, entries };
+}
+
+/** Security headers of every file; the script policy lists the release's inline-script hashes instead of `'unsafe-inline'`. */
+function securityHeaders(hashes: readonly string[]): Record<string, string> {
+  const scripts = ["'self'", ...hashes.map((hash) => `'${hash}'`), "https://www.googletagmanager.com", "https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"];
+  return {
+    "Content-Security-Policy": [
+      "default-src 'self'",
+      `script-src ${scripts.join(" ")}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: https:",
+      "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/",
+      "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; "),
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  };
+}
+
+/**
+ * Renders a whole release: HTML per route, `404.html`, `robots.txt`, `sitemap.xml`, the engine files, one data file
+ * per public binding and the schema-4 manifest `/cms-release.json`. On any problem: `ok: false` and no file at all.
+ */
+export function renderRelease(input: RenderInput): RenderReleaseResult {
+  const checked = prepare(input);
+  if (!checked.ok) return { ok: false, problems: checked.problems };
+  const { prepared } = checked;
+  const { document } = prepared;
+
+  const files: ReleaseFile[] = [];
+  const routes: Record<string, string> = {};
+  for (const page of document.tenant.pages) {
+    routes[page.route] = routeFile(page.route);
+    files.push(file(routeFile(page.route), pageHtml(prepared, page), HTML, "page"));
+  }
+  files.push(file("/404.html", notFoundHtml(prepared), HTML, "page"));
+  files.push(file("/robots.txt", robotsTxt(document), "text/plain; charset=utf-8", "page"));
+  files.push(file("/sitemap.xml", sitemapXml(document), "application/xml; charset=utf-8", "page"));
+  for (const engineFile of input.engine.files) {
+    files.push(file(engineFile.path, engineFile.content, engineFile.type, RUNTIME_PATH_PATTERN.test(engineFile.path) ? "immutable" : "page"));
+  }
+  const data = dataFiles(prepared);
+  files.push(...data.files);
+  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  const inlineScriptHashes = [cspHash(gtmScript(prepared))];
+  const manifest: ReleaseManifest = {
+    schema: 4,
+    release: {
+      id: releaseIdOf(input),
+      tenantId: input.identity.tenantId,
+      revision: input.identity.revision,
+      configRevision: input.identity.configRevision,
+      engineVersion: input.engine.version,
+      kind: input.identity.kind,
+      builtAt: input.builtAt,
+      dataRevision: input.data.dataRevision,
+    },
+    site: { origin: prepared.origin },
+    files: Object.fromEntries(files.map((f) => [f.path, { sha256: f.sha256, bytes: f.content.length, type: f.type, cache: f.cache }])),
+    routes,
+    notFound: "/404.html",
+    urlStyle: { cleanUrls: true, trailingSlash: false },
+    redirects: redirectsOf(input.document).map(({ from, to }) => ({ from, to, status: 301 as const })),
+    headerSets: { security: securityHeaders(inlineScriptHashes) },
+    headerRules: [
+      { match: "/**", set: "security" },
+      { match: "/_cms/static/**", cache: "immutable" },
+      { match: "/_cms/data/**", cache: "data", noindex: true },
+      { match: RELEASE_MANIFEST_PATH, cache: "no-cache", noindex: true },
+    ],
+    proxies: input.standalone === true ? [] : [{ pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true }],
+    requires: input.standalone === true ? ["headers", "redirects", "cleanUrls", "notFound"] : ["headers", "redirects", "proxy", "cleanUrls", "notFound"],
+    inlineScriptHashes,
+    ...(data.entries.length > 0 ? { data: data.entries } : {}),
+  };
+  files.push(file(RELEASE_MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "application/json", "no-cache"));
+  return { ok: true, files, manifest };
+}
+
+/** Renders one route with the same checks and code as {@link renderRelease} (previews). `"/404"` renders the not-found page. */
+export function renderPage(input: RenderInput, route: string): RenderPageResult {
+  const checked = prepare(input);
+  if (!checked.ok) return { ok: false, problems: checked.problems };
+  if (route === "/404") return { ok: true, html: notFoundHtml(checked.prepared) };
+  const page = checked.prepared.document.tenant.pages.find((p) => p.route === route);
+  if (!page) return { ok: false, problems: [problem("unknown_route", "The document has no page with this route")] };
+  return { ok: true, html: pageHtml(checked.prepared, page) };
+}
+
+/** The binding plans of a document by `bindingKey`, for the API to read exactly the superset each key names. */
+export function bindingPlansOf(document: SiteDocument): BindingPlan[] {
+  const plans = new Map<string, BindingPlan>();
+  for (const page of document.tenant.pages) {
+    for (const slot of resolve(document.tenant, page.route).slots) {
+      for (const instance of slot.instances) {
+        if (!instance.binding) continue;
+        const planned = planBinding(instance.binding as DataBinding);
+        if (planned.ok) plans.set(planned.plan.bindingKey, planned.plan);
+      }
+    }
+  }
+  return [...plans.values()].sort((a, b) => (a.bindingKey < b.bindingKey ? -1 : 1));
+}

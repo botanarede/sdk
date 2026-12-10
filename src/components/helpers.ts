@@ -1,0 +1,139 @@
+/**
+ * Shared types and helpers for default CMS components.
+ *
+ * Architecture: components are props-driven.
+ * These helpers detect component states (loading, empty, error, populated)
+ * and provide CSS variable references for theme token styling.
+ */
+import type { CSSProperties } from "react";
+import type { CmsComponentProps } from "../core/component-props.js";
+
+// Re-export CmsComponentProps for component files
+export type { CmsComponentProps } from "../core/component-props.js";
+
+// ---------------------------------------------------------------------------
+// Component State Detection
+// ---------------------------------------------------------------------------
+
+/**
+ * Detect if the component is in a loading state.
+ * Convention: props.__loading === true
+ */
+export function isLoading(props: CmsComponentProps): boolean {
+  return props.__loading === true;
+}
+
+/**
+ * Detect if the component is in an error state.
+ * Convention: props.__error is a truthy string.
+ */
+export function isError(props: CmsComponentProps): boolean {
+  return typeof props.__error === "string" && (props.__error as string).length > 0;
+}
+
+/**
+ * Get the error message from an error state.
+ */
+export function getErrorMessage(props: CmsComponentProps): string {
+  if (typeof props.__error === "string") return props.__error as string;
+  return "An unexpected error occurred";
+}
+
+// ---------------------------------------------------------------------------
+// CSS Variable Helpers (theme token references)
+// ---------------------------------------------------------------------------
+
+/**
+ * CSS custom property references for theme colors.
+ * Components use these directly in inline styles.
+ */
+export const css = {
+  bg: "var(--cms-color-bg)",
+  surface: "var(--cms-color-surface)",
+  border: "var(--cms-color-border)",
+  text: "var(--cms-color-text)",
+  textMuted: "var(--cms-color-text-muted)",
+  accent: "var(--cms-color-accent)",
+  accentHover: "var(--cms-color-accent-hover)",
+  accentContrast: "var(--cms-color-accent-contrast)",
+} as const;
+
+// ---------------------------------------------------------------------------
+// Common Inline Style Patterns
+// ---------------------------------------------------------------------------
+
+/** Base section wrapper styles */
+export const sectionStyle: CSSProperties = {
+  padding: "2rem 1rem",
+  color: css.text,
+  fontFamily:
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+};
+
+/** Heading styles */
+export const headingStyle: CSSProperties = {
+  fontSize: "1.5rem",
+  fontWeight: 700,
+  marginBottom: "1.5rem",
+  color: css.text,
+};
+
+/** Loading indicator styles */
+export const loadingStyle: CSSProperties = {
+  padding: "2rem",
+  textAlign: "center" as const,
+  color: css.textMuted,
+};
+
+/** Error state styles */
+export const errorStyle: CSSProperties = {
+  padding: "1rem",
+  border: `1px solid ${css.border}`,
+  borderRadius: "0.375rem",
+  backgroundColor: css.surface,
+  color: css.textMuted,
+};
+
+/** Empty state styles */
+export const emptyStyle: CSSProperties = {
+  padding: "2rem",
+  textAlign: "center" as const,
+  color: css.textMuted,
+};
+
+/** Grid container styles with responsive auto-fill */
+export function gridStyle(minWidth = "280px", gap = "1.5rem"): CSSProperties {
+  return {
+    display: "grid",
+    gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minWidth}), 1fr))`,
+    gap,
+  };
+}
+
+/** Card styles */
+export const cardStyle: CSSProperties = {
+  border: `1px solid ${css.border}`,
+  borderRadius: "0.5rem",
+  overflow: "hidden",
+  backgroundColor: css.surface,
+};
+
+/** Button base styles */
+export const buttonStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "0.5rem 1rem",
+  borderRadius: "0.375rem",
+  border: "none",
+  backgroundColor: css.accent,
+  color: css.accentContrast,
+  fontWeight: 500,
+  cursor: "pointer",
+};
+
+/** Link styles */
+export const linkStyle: CSSProperties = {
+  color: css.accent,
+  textDecoration: "none",
+};

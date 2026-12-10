@@ -1,0 +1,22 @@
+node_modules/
+.pnpm-store/
+dist/
+out/
+.cms/
+coverage/
+*.tsbuildinfo
+package-lock.json
+# Playwright run output
+playwright-report/
+test-results/
+# ignore all .env* files; keep only the documented example.
+.env*
+!.env.example
+
+# agent tooling (local, not part of the SDK)
+.kiro/
+.claude/
+.agents/
+.trae/
+.vibe/
+skills-lock.json

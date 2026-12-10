@@ -1,0 +1,8 @@
+{
+  "items": ["alpha", "beta", "gamma", "delta", "epsilon"],
+  "nested": {
+    "first": { "order": 1, "label": "First" },
+    "second": { "order": 2, "label": "Second" },
+    "third": { "order": 3, "label": "Third" }
+  }
+}

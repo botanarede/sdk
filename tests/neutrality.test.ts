@@ -1,0 +1,87 @@
+import { spawnSync } from "node:child_process";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const verifier = resolve("scripts/verify-neutrality.mjs");
+
+// Credential-shaped strings are assembled at runtime so this test file never
+// contains a literal that the guard itself would flag.
+const PRIVATE_KEY_HEADER = ["-----BEGIN", "PRIVATE", "KEY-----"].join(" ");
+const GOOGLE_API_KEY = "AI" + "za" + "A".repeat(35);
+const AWS_KEY_ID = "AK" + "IA" + "B".repeat(16);
+const SERVICE_ACCOUNT = `{"type": "service` + `_account"}`;
+
+async function runFixture(files: Record<string, string>, denylist?: string) {
+  const projectRoot = await mkdtemp(resolve(tmpdir(), "cms-neutrality-"));
+  try {
+    await Promise.all(
+      Object.entries(files).map(async ([file, contents]) => {
+        const path = resolve(projectRoot, file);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, contents);
+      }),
+    );
+    const env = { ...process.env };
+    delete env.TENANT_DENYLIST;
+    if (denylist !== undefined) env.TENANT_DENYLIST = denylist;
+    return spawnSync(process.execPath, [verifier, projectRoot], { encoding: "utf8", env });
+  } finally {
+    await rm(projectRoot, { recursive: true, force: true });
+  }
+}
+
+describe("neutrality guard", () => {
+  it("passes a clean tree when TENANT_DENYLIST is unset", async () => {
+    const result = await runFixture({ "docs/readme.md": "A pilot tenant uses a reservation form.\n" });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("TENANT_DENYLIST unset");
+  });
+
+  it.each([
+    ["private key block", PRIVATE_KEY_HEADER],
+    ["Google API key", `apiKey: "${GOOGLE_API_KEY}"`],
+    ["AWS access key id", AWS_KEY_ID],
+    ["service account JSON", SERVICE_ACCOUNT],
+  ])("fails on a %s", async (name, content) => {
+    const result = await runFixture({ "src/config.ts": `${content}\n` });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`src/config.ts:1: credential pattern (${name})`);
+  });
+
+  it("fails on a denylisted identifier in contents, case-insensitively, without echoing it", async () => {
+    const result = await runFixture(
+      { "docs/notes.md": "line one\nThe ACME-Tenant site\n" },
+      " acme-tenant , other-id ",
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("docs/notes.md:2: contains denylist entry #1");
+    expect(result.stderr.toLowerCase()).not.toContain("acme-tenant");
+  });
+
+  it("fails on a denylisted identifier in a file name", async () => {
+    const result = await runFixture({ "docs/acme-tenant-plan.md": "neutral text\n" }, "acme-tenant");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("file path contains denylist entry #1");
+  });
+
+  it("passes when denylisted identifiers are absent and ignores skipped directories", async () => {
+    const result = await runFixture(
+      {
+        "docs/readme.md": "neutral text\n",
+        "node_modules/pkg/index.js": `${PRIVATE_KEY_HEADER} acme-tenant\n`,
+        "dist/index.mjs": "acme-tenant\n",
+      },
+      "acme-tenant",
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("1 denylist entries");
+  });
+
+  it("treats an empty TENANT_DENYLIST as unset", async () => {
+    const result = await runFixture({ "docs/readme.md": "neutral text\n" }, " , ");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("TENANT_DENYLIST unset");
+  });
+});

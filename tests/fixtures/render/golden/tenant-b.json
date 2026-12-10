@@ -1,0 +1,50 @@
+{
+  "source": "next export",
+  "nextVersion": "16.3.7",
+  "kind": "logo-only",
+  "routes": {
+    "/": {
+      "body": "<main><div style=\"min-height:100svh;display:grid;place-items:center;padding:1rem;box-sizing:border-box\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msAAAAEUlEQVR42mMQqbBBQwxECQEAjkAOEbjafNcAAAAASUVORK5CYII=\" alt=\"Synthetic logo B — café\" style=\"max-width:min(60vw, 480px);max-height:80svh;width:auto;height:auto\"/></div></main>",
+      "visibleText": "",
+      "links": [],
+      "metadata": [
+        "<meta charSet=\"utf-8\"/>",
+        "<meta name=\"description\" content=\"Synthetic logo-only site.\"/>",
+        "<meta name=\"twitter:card\" content=\"summary\"/>",
+        "<meta name=\"twitter:description\" content=\"Synthetic logo-only site.\"/>",
+        "<meta name=\"twitter:title\" content=\"Synthetic Venue B\"/>",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>",
+        "<meta property=\"og:description\" content=\"Synthetic logo-only site.\"/>",
+        "<meta property=\"og:locale\" content=\"pt_BR\"/>",
+        "<meta property=\"og:site_name\" content=\"Synthetic Venue B\"/>",
+        "<meta property=\"og:title\" content=\"Synthetic Venue B\"/>",
+        "<meta property=\"og:type\" content=\"website\"/>",
+        "<meta property=\"og:url\" content=\"https://tenant-b.example.test/\"/>",
+        "title:Synthetic Venue B"
+      ],
+      "jsonLd": [
+        "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Synthetic Venue B\",\"item\":\"https://tenant-b.example.test/\"}]}"
+      ],
+      "logos": [
+        "65db4a11e94ec528b684cbf2258267a7631e3fe021fbdb73122f2380511454a0"
+      ]
+    },
+    "/404": {
+      "body": "<main><div style=\"min-height:100svh;display:grid;place-items:center;padding:1rem;box-sizing:border-box\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msAAAAEUlEQVR42mMQqbBBQwxECQEAjkAOEbjafNcAAAAASUVORK5CYII=\" alt=\"Synthetic logo B — café\" style=\"max-width:min(60vw, 480px);max-height:80svh;width:auto;height:auto\"/></div><section style=\"padding:4rem 1.5rem;text-align:center\"><p style=\"font-size:3rem;font-weight:700;margin:0\">404</p><h1 style=\"font-size:1.5rem\">Page not found</h1><p>The page you are looking for does not exist.</p><a href=\"/\" style=\"color:var(--cms-color-accent);font-weight:600\">Back to the home page</a></section></main>",
+      "visibleText": "404 Page not found The page you are looking for does not exist. Back to the home page",
+      "links": [
+        "/"
+      ],
+      "metadata": [
+        "<meta charSet=\"utf-8\"/>",
+        "<meta name=\"robots\" content=\"noindex, nofollow\"/>",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>",
+        "title:"
+      ],
+      "jsonLd": [],
+      "logos": [
+        "65db4a11e94ec528b684cbf2258267a7631e3fe021fbdb73122f2380511454a0"
+      ]
+    }
+  }
+}

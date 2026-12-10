@@ -1,0 +1,375 @@
+{
+  "site": {
+    "locale": "en-GB",
+    "timeZone": "America/Sao_Paulo",
+    "title": "Synthetic Venue A",
+    "host": "tenant-a.localhost",
+    "baseUrl": "https://tenant-a.example.test",
+    "description": "Synthetic venue used by the local acceptance scenarios.",
+    "keywords": [
+      "synthetic",
+      "venue",
+      "events"
+    ],
+    "image": {
+      "url": "/fixtures/wide.svg",
+      "alt": "Synthetic venue banner"
+    },
+    "gtmId": "GTM-SYNTH01",
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Synthetic Venue A",
+        "url": "https://tenant-a.example.test/"
+      }
+    ],
+    "robotsDisallow": [
+      "/members"
+    ],
+    "nav": [
+      {
+        "label": "Agenda",
+        "href": "/agenda"
+      },
+      {
+        "label": "Menu",
+        "href": "/menu"
+      },
+      {
+        "label": "Lunch",
+        "href": "/lunch"
+      },
+      {
+        "label": "Photos",
+        "href": "/photos"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact"
+      }
+    ],
+    "colors": {
+      "accent": "#7c3aed",
+      "accentHover": "#6d28d9"
+    },
+    "logo": {
+      "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR42mOosXoLRwzEcQCiIhoxm/A7QQAAAABJRU5ErkJggg==",
+      "alt": "Synthetic logo A"
+    },
+    "menuLinks": [
+      {
+        "label": "Book now",
+        "href": "/lunch"
+      }
+    ],
+    "footer": {
+      "brandName": "Synthetic Venue A",
+      "tagline": "A synthetic place"
+    },
+    "notFound": {
+      "title": "Nothing here",
+      "message": "This synthetic page does not exist.",
+      "homeLabel": "Home"
+    },
+    "redirects": [
+      {
+        "from": "/old-menu",
+        "to": "/menu"
+      }
+    ]
+  },
+  "tenant": {
+    "tenantId": "tenant-a",
+    "name": "Synthetic Venue A",
+    "description": "Synthetic site configuration for local acceptance scenarios.",
+    "features": {},
+    "layouts": [
+      {
+        "id": "site",
+        "slots": [
+          {
+            "id": "main"
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "version": "1.0.0",
+      "createdAt": "2026-09-30T00:00:00.000Z"
+    },
+    "pages": [
+      {
+        "id": "home",
+        "title": "Home",
+        "route": "/",
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "hero",
+            "type": "HeroCarousel",
+            "props": {
+              "slides": [
+                {
+                  "desktopImage": "/fixtures/wide.svg",
+                  "mobileImage": "/fixtures/tall.svg",
+                  "alt": "Synthetic slide one"
+                },
+                {
+                  "desktopImage": "/fixtures/tall.svg",
+                  "mobileImage": "/fixtures/wide.svg",
+                  "alt": "Synthetic slide two"
+                }
+              ],
+              "autoplay": true,
+              "interval": 5000,
+              "height": "50vh"
+            }
+          },
+          {
+            "id": "featured-offer",
+            "type": "LunchSection",
+            "props": {
+              "heading": "Weekend lunch",
+              "previewImage": "/fixtures/wide.svg",
+              "videoUrl": "http://127.0.0.1:9199/v0/b/demo-botanarede.appspot.com/o/pilot-site%2Fmedia%2Fsample.mp4?alt=media&token=synthetic-video-token",
+              "info": "Saturdays and Sundays, from noon.",
+              "links": [
+                {
+                  "label": "See the menu",
+                  "href": "/menu"
+                },
+                {
+                  "label": "Book a table",
+                  "href": "/lunch#booking"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "menu",
+        "title": "Menu",
+        "route": "/menu",
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "menu-ld",
+            "type": "StructuredData",
+            "props": {
+              "type": "Restaurant",
+              "schemaData": {
+                "@context": "https://schema.org",
+                "@type": "Restaurant",
+                "name": "Pilot Venue",
+                "hasMenu": {
+                  "@type": "Menu",
+                  "name": "Weekend menu",
+                  "url": "http://pilot.localhost:4200/menu"
+                }
+              }
+            }
+          },
+          {
+            "id": "menu-display",
+            "type": "MenuDisplay",
+            "props": {
+              "pages": [
+                {
+                  "front": "/fixtures/menu-front.svg",
+                  "back": "/fixtures/menu-back.svg",
+                  "label": "Weekend menu"
+                }
+              ],
+              "frontLabel": "Show front",
+              "backLabel": "Show back",
+              "fullscreenLabel": "Fullscreen"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lunch",
+        "title": "Lunch",
+        "route": "/lunch",
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "booking",
+            "type": "DeclaredForm",
+            "props": {
+              "name": "booking",
+              "heading": "Book a table",
+              "submitLabel": "Book",
+              "successMessage": "Booking received. See you soon!",
+              "fullLabel": "full",
+              "suggestions": {
+                "notes": [
+                  "Birthday",
+                  "High chair",
+                  "Window table"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "Contact",
+        "route": "/contact",
+        "seo": {
+          "description": "Contact, guest list, event requests and FAQ.",
+          "jsonLd": [
+            {
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              "mainEntity": [
+                {
+                  "@type": "Question",
+                  "name": "Do you take bookings?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, for weekend lunch through the booking form."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Are pets allowed?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, in the garden area."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Is there parking?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Street parking only."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "contact-tabs",
+            "type": "ContactTabs",
+            "props": {
+              "leaveMessage": "Leave this form? What you typed will be lost.",
+              "tabs": [
+                {
+                  "id": "contact",
+                  "label": "Contact",
+                  "sections": [
+                    {
+                      "id": "contact-form",
+                      "type": "DeclaredForm",
+                      "props": {
+                        "name": "contact",
+                        "submitLabel": "Send",
+                        "successMessage": "Message sent."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "guest-list",
+                  "label": "Guest list",
+                  "sections": [
+                    {
+                      "id": "guest-list-form",
+                      "type": "DeclaredForm",
+                      "props": {
+                        "name": "guest-list",
+                        "submitLabel": "Join",
+                        "successMessage": "You are on the list.",
+                        "suggestions": {
+                          "notes": [
+                            "Plus one",
+                            "Birthday"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "event-request",
+                  "label": "Private events",
+                  "sections": [
+                    {
+                      "id": "event-request-intro",
+                      "type": "MarkdownPage",
+                      "props": {
+                        "content": "Tell us about the event you are planning."
+                      }
+                    },
+                    {
+                      "id": "event-request-form",
+                      "type": "DeclaredForm",
+                      "props": {
+                        "name": "event-request",
+                        "submitLabel": "Request",
+                        "successMessage": "Request received."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "faq",
+                  "label": "FAQ",
+                  "sections": [
+                    {
+                      "id": "faq-list",
+                      "type": "FaqAccordion",
+                      "props": {
+                        "items": [
+                          {
+                            "question": "Do you take bookings?",
+                            "answer": "Yes, for weekend lunch through the booking form."
+                          },
+                          {
+                            "question": "Are pets allowed?",
+                            "answer": "Yes, in the garden area."
+                          },
+                          {
+                            "question": "Is there parking?",
+                            "answer": "Street parking only."
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "members",
+        "title": "Members",
+        "route": "/members",
+        "layoutId": "site",
+        "seo": {
+          "description": "Member area.",
+          "noindex": true
+        },
+        "sections": [
+          {
+            "id": "members-intro",
+            "type": "MarkdownPage",
+            "props": {
+              "content": "Members sign in here."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

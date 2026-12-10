@@ -1,0 +1,110 @@
+/**
+ * Site chrome of a rendered release (the reference site's chrome): a header with the logo, the navigation and, on narrow screens, a menu button that opens
+ * the same links (plus mobile-only shortcuts) in a side sheet; and the SDK footer. Same markup as the reference site, so the
+ * parity mode compares equal; the sheet's state needs the browser runtime (hydration).
+ */
+import { createElement, useEffect, useRef, useState } from "react";
+import { SiteFooter } from "../components/site-footer.js";
+
+export interface NavLink {
+  readonly label: string;
+  readonly href: string;
+}
+
+export interface SiteHeaderProps {
+  readonly title: string;
+  readonly logo?: { readonly url: string; readonly alt: string };
+  readonly nav: readonly NavLink[];
+  readonly menuLinks: readonly NavLink[];
+  readonly menuLabel: string;
+  readonly closeLabel: string;
+}
+
+export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel }: SiteHeaderProps) {
+  const [open, setOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) sheetRef.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  return createElement(
+    "header",
+    { className: "site-header" },
+    createElement(
+      "a",
+      { href: "/", className: "site-brand", "aria-label": title },
+      logo
+        ? createElement("img", { src: logo.url, alt: logo.alt, width: 150, height: 150, decoding: "async" })
+        : createElement("span", null, title),
+    ),
+    createElement(
+      "nav",
+      { "aria-label": "Main", className: "site-nav" },
+      nav.map((item) => createElement("a", { key: item.href, href: item.href }, item.label)),
+    ),
+    createElement(
+      "button",
+      { ref: buttonRef, type: "button", className: "site-menu-button", "aria-haspopup": "dialog", "aria-expanded": open, onClick: () => setOpen(true) },
+      menuLabel,
+    ),
+    open
+      ? createElement(
+          "div",
+          { className: "site-sheet-backdrop", role: "presentation", onClick: close },
+          createElement(
+            "div",
+            {
+              ref: sheetRef,
+              className: "site-sheet",
+              role: "dialog",
+              "aria-modal": "true",
+              "aria-label": menuLabel,
+              tabIndex: -1,
+              onClick: (event: { stopPropagation(): void }) => event.stopPropagation(),
+              onKeyDown: (event: { key: string }) => {
+                if (event.key === "Escape") close();
+              },
+            },
+            createElement("button", { type: "button", className: "site-sheet-close", "aria-label": closeLabel, onClick: close }, "×"),
+            createElement(
+              "nav",
+              { "aria-label": menuLabel },
+              [...nav, ...menuLinks].map((item) =>
+                createElement("a", { key: `${item.href}-${item.label}`, href: item.href, onClick: () => setOpen(false) }, item.label),
+              ),
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
+const noDispatch = async () => ({ ok: true }) as never;
+
+/** The SDK footer with the tenant's footer settings. */
+export function SiteFooterBlock({ settings }: { readonly settings: Record<string, unknown> }) {
+  return createElement(SiteFooter, { sectionId: "site-footer", dispatch: noDispatch, ...settings } as never);
+}
+
+/** Header and sheet styles; narrow screens swap the inline nav for the menu button. */
+export const SITE_CHROME_CSS = [
+  ".site-header{display:flex;gap:1.5rem;align-items:center;justify-content:space-between;padding:0.75rem 1.5rem;border-bottom:1px solid var(--cms-color-border);background:var(--cms-color-surface);position:sticky;top:0;z-index:40}",
+  ".site-brand{display:flex;align-items:center;color:inherit;text-decoration:none;font-weight:700}",
+  ".site-brand img{height:3rem;width:auto}",
+  ".site-nav{display:flex;gap:1.25rem;flex-wrap:wrap}",
+  ".site-nav a,.site-sheet a{color:inherit;text-decoration:none;font-weight:500}",
+  ".site-nav a:hover,.site-sheet a:hover{color:var(--cms-color-accent)}",
+  ".site-menu-button{display:none;padding:0.5rem 0.9rem;border:1px solid var(--cms-color-border);border-radius:0.375rem;background:transparent;color:inherit;cursor:pointer}",
+  ".site-sheet-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.5);display:flex;justify-content:flex-end}",
+  ".site-sheet{width:min(20rem,85vw);height:100%;background:var(--cms-color-surface);color:var(--cms-color-text);padding:1.25rem;outline:none;display:flex;flex-direction:column;gap:1rem}",
+  ".site-sheet nav{display:flex;flex-direction:column;gap:1rem;font-size:1.125rem}",
+  ".site-sheet-close{align-self:flex-end;background:none;border:none;font-size:1.75rem;line-height:1;cursor:pointer;color:inherit}",
+  "@media (max-width:768px){.site-nav{display:none}.site-menu-button{display:inline-flex}}",
+].join("");

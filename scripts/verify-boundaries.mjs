@@ -1,0 +1,400 @@
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+export const ENTRY_PATHS = {
+  root: "src/core/index.ts",
+  contracts: "src/contracts/index.ts",
+  react: "src/react/index.ts",
+  theme: "src/theme/index.ts",
+  components: "src/components/index.ts",
+  operations: "src/operations/index.ts",
+  cli: "src/cli/index.ts",
+  render: "src/render/index.ts",
+};
+
+/** SDK subpath -> entry name. */
+const SDK_SUBPATHS = {
+  "@botanarede/sdk": "root",
+  "@botanarede/sdk/contracts": "contracts",
+  "@botanarede/sdk/react": "react",
+  "@botanarede/sdk/theme": "theme",
+  "@botanarede/sdk/components": "components",
+  "@botanarede/sdk/operations": "operations",
+  "@botanarede/sdk/render": "render",
+  // Built from the render entry (React pair inlined) and its generated engine assets; server use only.
+  "@botanarede/sdk/render/engine": "render",
+  "@botanarede/sdk/render/engine-assets": "render",
+};
+
+/** Any `@botanarede/*` package other than `@botanarede/sdk` is private: SDK source never imports it. */
+const PRIVATE_PACKAGE = /^@botanarede\/(?!sdk(?:\/|$))[^/]+(?:\/|$)/;
+
+const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]sx?)$/;
+
+/** Files excluded from boundary checking (runtime CLI bins that reference dist paths) */
+const EXCLUDED_PATHS = ["src/cli/bin/"];
+
+async function listSourceFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = await Promise.all(
+    entries.map(async (entry) => {
+      const path = resolve(directory, entry.name);
+      if (entry.isDirectory()) return listSourceFiles(path);
+      return entry.isFile() && SOURCE_EXTENSIONS.test(entry.name) && !entry.name.endsWith(".d.ts")
+        ? [path]
+        : [];
+    }),
+  );
+  return files.flat().sort();
+}
+
+function loadCompilerOptions(projectRoot) {
+  const configPath = ts.findConfigFile(projectRoot, ts.sys.fileExists, "tsconfig.json");
+  if (!configPath) return {};
+
+  const loaded = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (loaded.error) {
+    throw new Error(ts.flattenDiagnosticMessageText(loaded.error.messageText, "\n"));
+  }
+
+  return ts.parseJsonConfigFileContent(loaded.config, ts.sys, dirname(configPath)).options;
+}
+
+function collectSpecifiers(sourceText, fileName) {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const specifiers = [];
+
+  function visit(node) {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteralLike(node.moduleSpecifier)
+    ) {
+      specifiers.push(node.moduleSpecifier.text);
+    } else if (
+      ts.isImportEqualsDeclaration(node) &&
+      ts.isExternalModuleReference(node.moduleReference) &&
+      node.moduleReference.expression &&
+      ts.isStringLiteralLike(node.moduleReference.expression)
+    ) {
+      specifiers.push(node.moduleReference.expression.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      specifiers.push(node.arguments[0].text);
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+  return [...new Set(specifiers)].sort();
+}
+
+function packageEntry(specifier, projectRoot) {
+  const name = SDK_SUBPATHS[specifier];
+  return name ? resolve(projectRoot, ENTRY_PATHS[name]) : undefined;
+}
+
+function isInside(directory, path) {
+  const pathFromDirectory = relative(directory, path);
+  return pathFromDirectory === "" || (!pathFromDirectory.startsWith(`..${sep}`) && pathFromDirectory !== "..");
+}
+
+function displayPath(path, projectRoot) {
+  return relative(projectRoot, path).split(sep).join("/");
+}
+
+function isFirebaseModule(specifier) {
+  return specifier === "firebase" || specifier.startsWith("firebase/");
+}
+
+function findExternalImportPath(graph, start, externalImports) {
+  const queue = [[start]];
+  const visited = new Set([start]);
+
+  while (queue.length > 0) {
+    const chain = queue.shift();
+    const current = chain.at(-1);
+    const specifier = externalImports.get(current)?.[0];
+    if (specifier) return { chain, specifier };
+
+    for (const edge of graph.get(current) ?? []) {
+      if (!visited.has(edge.target)) {
+        visited.add(edge.target);
+        queue.push([...chain, edge.target]);
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function findPath(graph, start, forbidden) {
+  const queue = [[start]];
+  const visited = new Set([start]);
+
+  while (queue.length > 0) {
+    const chain = queue.shift();
+    const current = chain.at(-1);
+    if (current !== start && forbidden(current)) return chain;
+
+    for (const edge of graph.get(current) ?? []) {
+      if (!visited.has(edge.target)) {
+        visited.add(edge.target);
+        queue.push([...chain, edge.target]);
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function findCycles(graph) {
+  const cycles = [];
+  const visited = new Set();
+  const active = new Map();
+  const stack = [];
+
+  function visit(file) {
+    if (active.has(file)) {
+      cycles.push([...stack.slice(active.get(file)), file]);
+      return;
+    }
+    if (visited.has(file)) return;
+
+    active.set(file, stack.length);
+    stack.push(file);
+    for (const edge of graph.get(file) ?? []) visit(edge.target);
+    stack.pop();
+    active.delete(file);
+    visited.add(file);
+  }
+
+  for (const file of [...graph.keys()].sort()) visit(file);
+  return cycles;
+}
+
+export async function verifyBoundaries(projectRoot = process.cwd()) {
+  const absoluteRoot = resolve(projectRoot);
+  const sourceRoot = resolve(absoluteRoot, "src");
+  const allFiles = await listSourceFiles(sourceRoot);
+  // Exclude runtime CLI bins that reference dist paths (not library sources)
+  const files = allFiles.filter(
+    (file) => !EXCLUDED_PATHS.some((excluded) => displayPath(file, absoluteRoot).startsWith(excluded)),
+  );
+  const sourceFiles = new Set(files);
+  const compilerOptions = loadCompilerOptions(absoluteRoot);
+  const graph = new Map(files.map((file) => [file, []]));
+  const externalFirebaseImports = new Map(files.map((file) => [file, []]));
+  const errors = [];
+
+  for (const file of files) {
+    const sourceText = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(sourceText, file)) {
+      if (isFirebaseModule(specifier)) externalFirebaseImports.get(file).push(specifier);
+      if (PRIVATE_PACKAGE.test(specifier)) {
+        errors.push(`SDK source imports a private package: ${displayPath(file, absoluteRoot)} -> ${specifier}`);
+      }
+
+      const resolvedPackageEntry = packageEntry(specifier, absoluteRoot);
+      const resolvedModule = ts.resolveModuleName(specifier, file, compilerOptions, ts.sys).resolvedModule;
+      const target = resolvedPackageEntry ?? (resolvedModule ? resolve(resolvedModule.resolvedFileName) : undefined);
+
+      if (target && sourceFiles.has(target)) {
+        graph.get(file).push({ specifier, target });
+      } else if (!target && (specifier.startsWith(".") || specifier.startsWith("@core/") || specifier.startsWith("@schema/"))) {
+        errors.push(`Unresolved local import from ${displayPath(file, absoluteRoot)}: ${specifier}`);
+      }
+    }
+    graph.get(file).sort((left, right) => left.target.localeCompare(right.target));
+  }
+
+  const entryFiles = Object.fromEntries(
+    Object.entries(ENTRY_PATHS).map(([name, path]) => [name, resolve(absoluteRoot, path)]),
+  );
+  const entryDirectories = Object.fromEntries(
+    Object.entries(entryFiles).map(([name, path]) => [name, dirname(path)]),
+  );
+  // Contracts are a leaf every entry may import (checked separately below).
+  // The render engine composes root, react, theme and components; no other entry reaches it.
+  const rules = [
+    ["root", ["react", "theme", "components", "operations", "cli", "render"]],
+    ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render"]],
+    ["react", ["theme", "components", "operations", "cli", "render"]],
+    ["theme", ["root", "contracts", "react", "components", "operations", "cli", "render"]],
+    ["components", ["react", "theme", "operations", "cli", "render"]],
+    ["operations", ["react", "theme", "components", "cli", "render"]],
+    ["cli", ["react", "theme", "components", "render"]],
+    ["render", ["operations", "cli"]],
+  ];
+
+  for (const [entryName, forbiddenEntries] of rules) {
+    const start = entryFiles[entryName];
+    if (!graph.has(start)) {
+      errors.push(`Missing ${entryName} entry: ${displayPath(start, absoluteRoot)}`);
+      continue;
+    }
+
+    const chain = findPath(graph, start, (file) =>
+      forbiddenEntries.some((name) => isInside(entryDirectories[name], file)),
+    );
+    if (chain) {
+      errors.push(
+        `${entryName} entry reaches a forbidden optional entry: ${chain
+          .map((file) => displayPath(file, absoluteRoot))
+          .join(" -> ")}`,
+      );
+    }
+
+    {
+      const externalImport = findExternalImportPath(graph, start, externalFirebaseImports);
+      if (externalImport) {
+        errors.push(
+          `${entryName} entry reaches forbidden Firebase module: ${externalImport.chain
+            .map((file) => displayPath(file, absoluteRoot))
+            .join(" -> ")} -> import ${JSON.stringify(externalImport.specifier)}`,
+        );
+      }
+    }
+  }
+
+  for (const cycle of findCycles(graph)) {
+    errors.push(`Dependency cycle: ${cycle.map((file) => displayPath(file, absoluteRoot)).join(" -> ")}`);
+  }
+
+  errors.push(...await verifyContractsLeaf(absoluteRoot, files));
+  errors.push(...await verifyRenderEngine(absoluteRoot, files));
+
+  return [...new Set(errors)].sort();
+}
+
+/**
+ * Contracts leaf rule: `src/contracts` imports only `zod`, `src/schema` and itself, and holds no
+ * I/O: no `fetch`, no `node:` built-in, no environment read, no provider import.
+ */
+async function verifyContractsLeaf(projectRoot, files) {
+  const errors = [];
+  const contractsRoot = resolve(projectRoot, "src/contracts");
+  const schemaRoot = resolve(projectRoot, "src/schema");
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(contractsRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !(isInside(contractsRoot, target) || isInside(schemaRoot, target))) {
+        errors.push(`contracts leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`contracts leaf rule: ${label} calls fetch`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code)) errors.push(`contracts leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/** External packages the render engine may import at run time. */
+const RENDER_EXTERNALS = new Set(["react", "react-dom/server", "react-markdown", "zod"]);
+/** The only file under `src/render` that may call `fetch`: the browser bundle's same-origin data-file read. */
+const RENDER_FETCH_ALLOWED = "src/render/browser/data-file.ts";
+
+/** Runtime (value) import specifiers: `import type`, `export type` and all-type named imports are skipped. */
+function collectRuntimeSpecifiers(sourceText, fileName) {
+  const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const specifiers = [];
+  for (const node of sourceFile.statements) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      const clause = node.importClause;
+      const typeOnly = clause && (clause.isTypeOnly || (!clause.name && clause.namedBindings && ts.isNamedImports(clause.namedBindings) &&
+        clause.namedBindings.elements.length > 0 && clause.namedBindings.elements.every((element) => element.isTypeOnly)));
+      if (!typeOnly) specifiers.push(node.moduleSpecifier.text);
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier) && !node.isTypeOnly) {
+      specifiers.push(node.moduleSpecifier.text);
+    }
+  }
+  return specifiers;
+}
+
+/**
+ * The render engine (`./render`) is pure. Its run-time graph reaches no port, no fetch client, no
+ * local tooling and not the browser bundle; no file in it imports a `node:` built-in, reads the environment or calls
+ * `fetch`. Under `src/render/browser` the same holds, except one named file that reads the release's own data files.
+ */
+async function verifyRenderEngine(projectRoot, files) {
+  const errors = [];
+  const renderRoot = resolve(projectRoot, "src/render");
+  const browserRoot = resolve(renderRoot, "browser");
+  const entry = resolve(projectRoot, ENTRY_PATHS.render);
+  if (!files.includes(entry)) return errors;
+  const options = loadCompilerOptions(projectRoot);
+  const forbidden = ["src/contracts/ports", "src/client/cms-api-client.ts", "src/operations", "src/cli", "src/render/browser"].map((path) => resolve(projectRoot, path));
+  const seen = new Set();
+  const queue = [[entry]];
+  while (queue.length > 0) {
+    const chain = queue.shift();
+    const file = chain.at(-1);
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const label = chain.map((path) => displayPath(path, projectRoot)).join(" -> ");
+    if (forbidden.some((path) => isInside(path, file))) {
+      errors.push(`render engine reaches a forbidden module: ${label}`);
+      continue;
+    }
+    const text = await readFile(file, "utf8");
+    errors.push(...renderFileProblems(displayPath(file, projectRoot), text, false));
+    for (const specifier of collectRuntimeSpecifiers(text, file)) {
+      if (!specifier.startsWith(".")) {
+        if (!RENDER_EXTERNALS.has(specifier)) errors.push(`render engine imports ${specifier}: ${label}`);
+        continue;
+      }
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (target && !target.endsWith(".d.ts")) queue.push([...chain, resolve(target)]);
+    }
+  }
+  for (const file of files.filter((path) => isInside(browserRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    errors.push(...renderFileProblems(label, await readFile(file, "utf8"), label === RENDER_FETCH_ALLOWED));
+  }
+  return errors;
+}
+
+function renderFileProblems(label, text, fetchAllowed) {
+  const errors = [];
+  const code = stripComments(text);
+  if (/["']node:[^"']+["']/.test(code)) errors.push(`render engine rule: ${label} imports a node: built-in`);
+  if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code)) errors.push(`render engine rule: ${label} reads the environment`);
+  if (!fetchAllowed && /(?<![.\w$])fetch(?![\w$])/.test(code)) errors.push(`render engine rule: ${label} uses fetch`);
+  return errors;
+}
+
+function stripComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+}
+
+async function main() {
+  const projectRoot = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
+  const errors = await verifyBoundaries(projectRoot);
+  if (errors.length > 0) {
+    console.error(`Boundary verification failed:\n${errors.map((error) => `- ${error}`).join("\n")}`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log("Boundary verification passed.");
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}

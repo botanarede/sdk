@@ -1,0 +1,229 @@
+/**
+ * EventGrid — section component with collection binding support.
+ *
+ * Renders a responsive grid of event cards. Supports collection binding
+ * (items come from data port) and direct props.
+ */
+import { createElement } from "react";
+import type { CmsComponentProps } from "./helpers.js";
+import { imageAttributes } from "../core/image.js";
+import {
+  isLoading,
+  isError,
+  getErrorMessage,
+  css,
+  sectionStyle,
+  headingStyle,
+  loadingStyle,
+  errorStyle,
+  emptyStyle,
+  gridStyle,
+  cardStyle,
+} from "./helpers.js";
+
+interface EventItem {
+  id: string;
+  title: string;
+  date: string;
+  time?: string;
+  image?: string;
+  description?: string;
+  location?: string;
+  link?: string;
+}
+
+/**
+ * Stored date as a day in `locale`/`timeZone`; unchanged when no locale is
+ * configured or the value does not parse.
+ */
+export function formatEventDate(value: string, locale?: string, timeZone?: string): string {
+  if (!locale) return value;
+  const parsed = Date.parse(value);
+  if (Number.isNaN(parsed)) return value;
+  return new Intl.DateTimeFormat(locale, { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(parsed));
+}
+
+/** Analytics hook for a ticket click: one `dataLayer` entry (GTM convention). */
+function pushTicketEvent(eventName: string, item: EventItem): void {
+  if (typeof window === "undefined") return;
+  const host = window as unknown as { dataLayer?: unknown[] };
+  host.dataLayer = host.dataLayer ?? [];
+  host.dataLayer.push({ event: eventName, event_id: item.id, event_title: item.title });
+}
+
+/** Options of the schema.org events an EventGrid can emit. */
+export interface EventStructuredData {
+  /** schema.org type, e.g. `Event` or `MusicEvent`. */
+  readonly type: string;
+  /** Page the events are listed on. */
+  readonly url?: string;
+  /** Place object for every event; defaults to a Place named after the item's location. */
+  readonly location?: unknown;
+  readonly organizer?: unknown;
+  /** When set, each event names a performer of this type after the event title (e.g. `MusicGroup`). */
+  readonly performerType?: string;
+  /** Currency of the ticket offer (the item's link). */
+  readonly currency?: string;
+}
+
+/** `-03:00`-style offset of `timeZone` at `date` (`Z` for UTC). */
+function zoneOffset(date: Date, timeZone: string): string {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(date).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const match = /GMT([+-]\d{2}):?(\d{2})?/.exec(name);
+  return match ? `${match[1]}:${match[2] ?? "00"}` : "Z";
+}
+
+/** One schema.org event per item, starting at the item's day and time in `timeZone`. */
+export function eventJsonLd(items: readonly EventItem[], options: EventStructuredData, timeZone = "UTC"): Record<string, unknown>[] {
+  return items.map((item) => {
+    const parsed = Date.parse(item.date);
+    let startDate = item.date;
+    if (!Number.isNaN(parsed)) {
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(parsed));
+      const time = item.time && /^\d{2}:\d{2}$/.test(item.time) ? item.time : "00:00";
+      startDate = `${day}T${time}:00${zoneOffset(new Date(parsed), timeZone)}`;
+    }
+    const location = options.location ?? (item.location ? { "@type": "Place", name: item.location } : undefined);
+    return {
+      "@context": "https://schema.org",
+      "@type": options.type,
+      name: item.title,
+      startDate,
+      ...(item.description ? { description: item.description } : {}),
+      ...(item.image ? { image: item.image } : {}),
+      ...(options.url ? { url: options.url } : {}),
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      ...(location ? { location } : {}),
+      ...(options.organizer ? { organizer: options.organizer } : {}),
+      ...(options.performerType ? { performer: { "@type": options.performerType, name: item.title } } : {}),
+      ...(item.link
+        ? { offers: { "@type": "Offer", url: item.link, availability: "https://schema.org/InStock", ...(options.currency ? { priceCurrency: options.currency } : {}) } }
+        : {}),
+    };
+  });
+}
+
+export function EventGrid(props: CmsComponentProps) {
+  const { sectionId } = props;
+
+  if (isLoading(props)) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
+      "Loading events…",
+    );
+  }
+
+  if (isError(props)) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: errorStyle, role: "alert" },
+      getErrorMessage(props),
+    );
+  }
+
+  const heading = props.heading as string | undefined;
+  const emptyMessage = (props.emptyMessage as string) ?? "No events to display.";
+  // Collection binding: items from __data or direct prop
+  const items = (props.items as EventItem[] | undefined) ?? (props.__data as EventItem[] | undefined) ?? [];
+  // A ticket button appears only when the tenant names it.
+  const ticketLabel = props.ticketLabel as string | undefined;
+  const ticketEvent = (props.ticketEvent as string | undefined) ?? "ticket_click";
+  const locale = props.locale as string | undefined;
+  const timeZone = props.timeZone as string | undefined;
+  const structuredData = props.structuredData as EventStructuredData | undefined;
+  const moreLink = props.moreLink as { label: string; href: string } | undefined;
+  const headingRow = heading || moreLink
+    ? createElement(
+        "div",
+        { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "1rem", flexWrap: "wrap" as const } },
+        heading ? createElement("h2", { style: headingStyle }, heading) : null,
+        moreLink ? createElement("a", { href: moreLink.href, style: { color: css.accent, fontWeight: 600 } }, moreLink.label) : null,
+      )
+    : null;
+
+  if (items.length === 0) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Events" },
+      headingRow,
+      createElement("p", { style: emptyStyle }, emptyMessage),
+    );
+  }
+
+  return createElement(
+    "section",
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Events" },
+    headingRow,
+    structuredData
+      ? createElement("script", {
+          type: "application/ld+json",
+          "data-event-structured-data": sectionId,
+          dangerouslySetInnerHTML: { __html: JSON.stringify(eventJsonLd(items, structuredData, timeZone)).replace(/</g, "\\u003c") },
+        })
+      : null,
+    createElement(
+      "div",
+      { style: gridStyle("300px") },
+      ...items.map((item) =>
+        createElement(
+          "article",
+          { key: item.id, style: cardStyle },
+          item.image
+            ? createElement("img", {
+                ...imageAttributes(item.image, { width: 640, height: 384, sizes: "(max-width: 768px) 100vw, 33vw", loader: props.imageLoader }),
+                alt: item.title,
+                style: { width: "100%", height: "12rem", objectFit: "cover" as const },
+              })
+            : null,
+          createElement(
+            "div",
+            { style: { padding: "1rem" } },
+            createElement(
+              "h3",
+              { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.5rem" } },
+              item.link
+                ? createElement("a", { href: item.link, style: { color: css.text, textDecoration: "none" } }, item.title)
+                : item.title,
+            ),
+            createElement(
+              "p",
+              { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+              formatEventDate(item.date, locale, timeZone),
+              item.time ? ` • ${item.time}` : "",
+            ),
+            item.location
+              ? createElement(
+                  "p",
+                  { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+                  `📍 ${item.location}`,
+                )
+              : null,
+            item.description
+              ? createElement(
+                  "p",
+                  { style: { fontSize: "0.875rem", color: css.text } },
+                  item.description,
+                )
+              : null,
+            item.link && ticketLabel
+              ? createElement(
+                  "a",
+                  {
+                    href: item.link,
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    "data-ticket-link": item.id,
+                    onClick: () => pushTicketEvent(ticketEvent, item),
+                    style: { display: "inline-block", marginTop: "0.75rem", padding: "0.5rem 1rem", background: css.accent, color: css.accentContrast, borderRadius: "4px", textDecoration: "none", fontSize: "0.875rem" },
+                  },
+                  ticketLabel,
+                )
+              : null,
+          ),
+        ),
+      ),
+    ),
+  );
+}

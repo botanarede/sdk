@@ -1,0 +1,370 @@
+/**
+ * Preview Operation — PID-managed local preview for configured sites.
+ *
+ * Architecture: process-isolated operations with PID management.
+ * Testable through injected ports (ProcessExecutor, FilesystemPort).
+ * Actionable reports, truthful state.
+ *
+ * Manages a single preview dev server per tenant via PID state files.
+ * Detects already-running and stale processes. Never creates duplicates.
+ * Never throws — always resolves with a typed PreviewResult.
+ */
+import type { ProcessExecutor } from "./process-executor.js";
+import type { FilesystemPort } from "./filesystem-port.js";
+import type {
+  PreviewConfig,
+  PreviewState,
+  PreviewResult,
+} from "./preview-types.js";
+
+// ---------------------------------------------------------------------------
+// Preview Dependencies (injected for testability)
+// ---------------------------------------------------------------------------
+
+/**
+ * Dependencies required by preview operations.
+ * All injected to enable process-stub testing.
+ */
+export interface PreviewDependencies {
+  /** Process executor for spawning/checking/killing dev server */
+  readonly processExecutor: ProcessExecutor;
+  /** Filesystem port for PID state file operations */
+  readonly filesystem: FilesystemPort;
+}
+
+// ---------------------------------------------------------------------------
+// Internal Utilities
+// ---------------------------------------------------------------------------
+
+/** Default dev server port */
+const DEFAULT_PORT = 3000;
+
+/** Regex for valid tenantId: lowercase alphanumeric with hyphens, 1-64 chars */
+const TENANT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$/;
+
+/**
+ * Validate tenantId format before using in path construction.
+ * Returns true if the tenantId is safe to interpolate into paths.
+ */
+function isValidTenantId(tenantId: string): boolean {
+  if (tenantId.length < 2) return tenantId.length === 1 && /^[a-z0-9]$/.test(tenantId);
+  return TENANT_ID_PATTERN.test(tenantId);
+}
+
+/**
+ * Compute the PID state file path for a given tenant.
+ */
+function stateFilePath(config: Pick<PreviewConfig, "stateDir" | "tenantId">): string {
+  return `${config.stateDir}/preview-${config.tenantId}.json`;
+}
+
+/**
+ * Try to parse a PreviewState from a JSON string.
+ * Returns null if parsing fails or values are invalid.
+ *
+ * Validates:
+ * - PID is a positive safe integer
+ * - Port is 1-65535
+ * - tenantId and startedAt are non-empty strings
+ */
+function parseState(json: string, expectedTenantId: string): PreviewState | null {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (
+      parsed !== null &&
+      typeof parsed === "object" &&
+      "pid" in parsed &&
+      "tenantId" in parsed &&
+      "port" in parsed &&
+      "startedAt" in parsed &&
+      typeof (parsed as Record<string, unknown>).pid === "number" &&
+      typeof (parsed as Record<string, unknown>).tenantId === "string" &&
+      typeof (parsed as Record<string, unknown>).port === "number" &&
+      typeof (parsed as Record<string, unknown>).startedAt === "string"
+    ) {
+      const pid = (parsed as Record<string, unknown>).pid as number;
+      const port = (parsed as Record<string, unknown>).port as number;
+      const tenantId = (parsed as Record<string, unknown>).tenantId as string;
+
+      // Validate PID: must be a positive safe integer
+      if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+
+      // Validate port: must be 1-65535
+      if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return null;
+
+      // Validate tenantId matches expected
+      if (tenantId !== expectedTenantId) return null;
+
+      return parsed as PreviewState;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Public Preview Operations
+// ---------------------------------------------------------------------------
+
+/**
+ * Start a preview dev server for the configured tenant.
+ *
+ * - If a managed process is already running, returns `already-running`.
+ * - If a stale PID is found, removes it and starts fresh.
+ * - Never creates a duplicate process.
+ * - If state file exists but cannot be read, returns `state-unreadable`.
+ * - If state write fails after spawn, kills the process and returns `start-failed`.
+ *
+ * @param config - Preview configuration.
+ * @param deps - Injected dependencies.
+ * @returns PreviewResult — discriminated union reporting the action taken.
+ */
+export async function startPreview(
+  config: PreviewConfig,
+  deps: PreviewDependencies,
+): Promise<PreviewResult> {
+  const port = config.port ?? DEFAULT_PORT;
+  const pidFile = stateFilePath(config);
+
+  // Validate tenantId format before path operations
+  if (!isValidTenantId(config.tenantId)) {
+    return {
+      action: "start-failed",
+      tenantId: config.tenantId,
+      message: `Invalid tenantId format: "${config.tenantId}"`,
+    };
+  }
+
+  // Check for existing state
+  let stateExists: boolean;
+  try {
+    stateExists = await deps.filesystem.exists(pidFile);
+  } catch (error: unknown) {
+    // Cannot determine if state file exists — cannot guarantee no duplicate
+    const message = error instanceof Error ? error.message : "Filesystem check failed";
+    return {
+      action: "state-unreadable",
+      tenantId: config.tenantId,
+      message: `Cannot check state file: ${message}`,
+    };
+  }
+
+  if (stateExists) {
+    let json: string;
+    try {
+      json = await deps.filesystem.readFile(pidFile);
+    } catch (error: unknown) {
+      // State file exists but cannot be read — process may be alive
+      const message = error instanceof Error ? error.message : "Read failed";
+      return {
+        action: "state-unreadable",
+        tenantId: config.tenantId,
+        message: `State file exists but cannot be read: ${message}`,
+      };
+    }
+
+    const state = parseState(json, config.tenantId);
+
+    if (state !== null) {
+      // Check if the process is still running
+      const running = deps.processExecutor.isRunning(state.pid);
+      if (running) {
+        // Already running — do not create a duplicate
+        return {
+          action: "already-running",
+          pid: state.pid,
+          port: state.port,
+          tenantId: config.tenantId,
+        };
+      }
+
+      // Stale PID — remove state file and continue to start fresh
+      try {
+        await deps.filesystem.deleteFile(pidFile);
+      } catch {
+        // If we can't delete stale file, we still proceed (stale = not running)
+      }
+    } else {
+      // Corrupted/invalid state file — remove it
+      try {
+        await deps.filesystem.deleteFile(pidFile);
+      } catch {
+        // Best-effort cleanup of corrupted file
+      }
+    }
+  }
+
+  // Start the preview process (the caller's command, no external framework)
+  const command = config.command;
+
+  const env: Record<string, string> = {
+    ...(config.env ?? {}),
+    TENANT_ID: config.tenantId,
+  };
+
+  let pid: number;
+  try {
+    const spawned = await deps.processExecutor.spawn(command, {
+      cwd: config.projectPath,
+      env,
+    });
+    pid = spawned.pid;
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to spawn preview process";
+    return {
+      action: "start-failed",
+      tenantId: config.tenantId,
+      message,
+    };
+  }
+
+  // Write PID state — if this fails, kill the process (do not leave unmanaged)
+  try {
+    const state: PreviewState = {
+      pid,
+      tenantId: config.tenantId,
+      port,
+      startedAt: new Date().toISOString(),
+    };
+
+    await deps.filesystem.ensureDir(config.stateDir);
+    await deps.filesystem.writeFile(pidFile, JSON.stringify(state, null, 2));
+  } catch (error: unknown) {
+    // State write failed — kill the spawned process to avoid unmanaged duplicate
+    deps.processExecutor.kill(pid);
+    const message = error instanceof Error ? error.message : "State write failed";
+    return {
+      action: "start-failed",
+      tenantId: config.tenantId,
+      message: `Process spawned but state write failed (process killed): ${message}`,
+    };
+  }
+
+  return {
+    action: "started",
+    pid,
+    port,
+    tenantId: config.tenantId,
+  };
+}
+
+/**
+ * Stop a running preview dev server for the configured tenant.
+ *
+ * - If the process is running, kills it and removes state.
+ * - If the PID is stale, removes state and reports `stale-removed`.
+ * - If no state exists, reports `not-running`.
+ * - If filesystem operations fail, returns `stop-failed`.
+ * - Only reports `stopped` when kill succeeds.
+ *
+ * @param config - Preview configuration (same shape, only tenantId and stateDir needed).
+ * @param deps - Injected dependencies.
+ * @returns PreviewResult — discriminated union reporting the action taken.
+ */
+export async function stopPreview(
+  config: Omit<PreviewConfig, "command">,
+  deps: PreviewDependencies,
+): Promise<PreviewResult> {
+  const pidFile = stateFilePath(config);
+
+  // Validate tenantId format
+  if (!isValidTenantId(config.tenantId)) {
+    return {
+      action: "stop-failed",
+      tenantId: config.tenantId,
+      message: `Invalid tenantId format: "${config.tenantId}"`,
+    };
+  }
+
+  // Check for existing state
+  let stateExists: boolean;
+  try {
+    stateExists = await deps.filesystem.exists(pidFile);
+  } catch (error: unknown) {
+    // Cannot check state — process may still be alive, report failure
+    const message = error instanceof Error ? error.message : "Filesystem check failed";
+    return {
+      action: "stop-failed",
+      tenantId: config.tenantId,
+      message: `Cannot check state file: ${message}`,
+    };
+  }
+
+  if (!stateExists) {
+    return {
+      action: "not-running",
+      tenantId: config.tenantId,
+    };
+  }
+
+  let json: string;
+  try {
+    json = await deps.filesystem.readFile(pidFile);
+  } catch (error: unknown) {
+    // State file exists but cannot be read — process may still be alive
+    const message = error instanceof Error ? error.message : "Read failed";
+    return {
+      action: "stop-failed",
+      tenantId: config.tenantId,
+      message: `State file exists but cannot be read: ${message}`,
+    };
+  }
+
+  const state = parseState(json, config.tenantId);
+
+  if (state === null) {
+    // Corrupted state file — remove and report not-running
+    try {
+      await deps.filesystem.deleteFile(pidFile);
+    } catch {
+      // Best-effort cleanup
+    }
+    return {
+      action: "not-running",
+      tenantId: config.tenantId,
+    };
+  }
+
+  // Check if process is still running
+  const running = deps.processExecutor.isRunning(state.pid);
+
+  if (!running) {
+    // Stale PID — remove state
+    try {
+      await deps.filesystem.deleteFile(pidFile);
+    } catch {
+      // Best-effort cleanup
+    }
+    return {
+      action: "stale-removed",
+      pid: state.pid,
+      tenantId: config.tenantId,
+    };
+  }
+
+  // Kill the process — check return value
+  const killed = deps.processExecutor.kill(state.pid);
+
+  if (!killed) {
+    return {
+      action: "stop-failed",
+      tenantId: config.tenantId,
+      message: `Failed to kill process ${state.pid}`,
+    };
+  }
+
+  // Remove state file (best-effort — kill already succeeded)
+  try {
+    await deps.filesystem.deleteFile(pidFile);
+  } catch {
+    // Best-effort cleanup — process is already killed
+  }
+
+  return {
+    action: "stopped",
+    pid: state.pid,
+    tenantId: config.tenantId,
+  };
+}

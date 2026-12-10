@@ -1,0 +1,111 @@
+{
+  "name": "@botanarede/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "packageManager": "pnpm@10.13.1",
+  "bin": {
+    "botanarede": "./dist/cli/bin/botanarede.mjs"
+  },
+  "files": [
+    "dist/index.mjs",
+    "dist/index.d.ts",
+    "dist/*-*.mjs",
+    "dist/*-*.d.ts",
+    "dist/contracts",
+    "dist/react",
+    "dist/components",
+    "dist/theme",
+    "dist/operations",
+    "dist/render",
+    "dist/cli",
+    "dist/templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "import": "./dist/contracts/index.mjs"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.mjs"
+    },
+    "./theme": {
+      "types": "./dist/theme/index.d.ts",
+      "import": "./dist/theme/index.mjs"
+    },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "import": "./dist/components/index.mjs"
+    },
+    "./operations": {
+      "types": "./dist/operations/index.d.ts",
+      "import": "./dist/operations/index.mjs"
+    },
+    "./render": {
+      "types": "./dist/render/index.d.ts",
+      "import": "./dist/render/index.mjs"
+    },
+    "./render/engine": {
+      "types": "./dist/render/index.d.ts",
+      "import": "./dist/render/engine/index.mjs"
+    },
+    "./render/engine-assets": {
+      "types": "./dist/render/engine/assets.d.ts",
+      "import": "./dist/render/engine/assets.mjs"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo 'lint: no linter configured yet'",
+    "build": "tsdown && node scripts/build-render-runtime.mjs && node scripts/normalize-declarations.mjs && node scripts/copy-templates.mjs && node scripts/copy-cli.mjs && node scripts/validate-templates.mjs",
+    "verify": "node scripts/verify-boundaries.mjs && node scripts/verify-artifacts.mjs && node scripts/verify-neutrality.mjs && node scripts/verify-package.mjs",
+    "prepublishOnly": "pnpm verify && node scripts/verify-package.mjs --release"
+  },
+  "dependencies": {
+    "csstype": "^3.2.3"
+  },
+  "peerDependencies": {
+    "@types/react": "^19.2.17",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-markdown": ">=10",
+    "zod": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-markdown": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.2",
+    "@types/node": "22.12.0",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "jsdom": "29.1.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "react-markdown": "10.1.0",
+    "tsdown": "0.22.9",
+    "typescript": "5.8.3",
+    "vitest": "4.1.3"
+  }
+}

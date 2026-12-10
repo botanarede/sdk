@@ -1,0 +1,76 @@
+import { defineConfig } from "tsdown";
+
+export default defineConfig([
+  {
+    entry: { index: "src/core/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    clean: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-markdown"],
+    },
+  },
+  {
+    // The only home of API contracts. Root imports contract types only,
+    // so contract values (USER_ROLES, UserAdminError) have one runtime copy here.
+    entry: { "contracts/index": "src/contracts/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
+    entry: { "react/index": "src/react/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-markdown"],
+    },
+  },
+  {
+    entry: { "theme/index": "src/theme/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-markdown"],
+    },
+  },
+  {
+    entry: { "components/index": "src/components/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-markdown", "csstype"],
+    },
+  },
+  {
+    // The render engine (non-API). React, React DOM and react-markdown stay peers.
+    entry: { "render/index": "src/render/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-dom", "react-dom/server", "react-markdown", "csstype"],
+    },
+  },
+  {
+    entry: {
+      "cli/scaffold": "src/cli/index.ts",
+      "operations/index": "src/operations/index.ts",
+      "operations/adapters/node-filesystem": "src/operations/adapters/node-filesystem.ts",
+      "operations/adapters/node-process-executor": "src/operations/adapters/node-process-executor.ts",
+    },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react", "react-markdown"],
+    },
+  },
+]);

@@ -1,0 +1,83 @@
+# AGENTS.md - Agent Guidelines for @botanarede/sdk
+
+## Project
+
+- **Package**: `@botanarede/sdk` (private until its first public release)
+- **CLI**: `botanarede` (`src/cli/bin/botanarede.mjs`, shipped as `dist/cli/bin/botanarede.mjs`)
+- **Language**: TypeScript 5.5+ (strict), ESM only
+- **Stack**: Zod 4, React 19, tsdown (build), Vitest (test), pnpm
+- **License**: MIT
+
+## Commands
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm verify          # boundaries, artifacts, neutrality, package allow-list (run after build)
+npm pack --dry-run   # inspect the tarball file set
+```
+
+Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
+
+## Entry points
+
+Subpath exports: root (`@botanarede/sdk`), `/contracts`, `/react`, `/components`, `/theme`, `/operations`, `/render`
+(plus `/render/engine` and `/render/engine-assets`). The `botanarede` bin has `init`, `dev`, `stop` and `build`.
+
+```
+src/
+├── core/         # root entry: schemas, validation, manifest, registry, resolution
+├── contracts/    # API contracts only: ports, endpoint shapes, roles, error codes
+├── react/        # provider and hooks
+├── components/   # React presentation blocks (props-driven)
+├── theme/        # design tokens and presets
+├── operations/   # local build/preview and Node adapters (no host deploy)
+├── render/       # render engine and browser runtime bundle
+├── cli/          # scaffold service and the bin
+└── templates/    # bundled project templates
+tests/            # Vitest suites; fixtures are synthetic
+scripts/          # build helpers and verify-* gates
+```
+
+## Boundary rules
+
+- Entries never reach each other except as `scripts/verify-boundaries.mjs` allows; no cycles.
+- `/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
+- `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
+- The render engine is pure: no port, no `fetch` (one named data-file reader in `src/render/browser` excepted),
+  no `node:` built-in, no environment read.
+
+## API rule (absolute)
+
+For anything API-related this package holds contracts only: TypeScript types, Zod schemas, port and adapter
+interfaces, endpoint request/response shapes and error codes, under `src/contracts`. API implementations (handlers,
+HTTP wiring, auth, tenant resolution, rate limits, secrets, data, mail or host adapters) never live here. Everything
+that is not API (components, render engine, theme, schemas, registry, resolution, behaviours, react, client) is fully
+implemented here. `pnpm verify` enforces this through the pack allow-list and signature scan in
+`scripts/verify-package.mjs`; never widen the `files` list or the allow-list to make it pass.
+
+## Neutrality (absolute)
+
+This SDK is tenant-agnostic. Never commit credentials or identifiers of any real customer: names, domains, keys,
+project ids, production URLs, screenshots or real data. Describe features generically and keep fixtures synthetic.
+`scripts/verify-neutrality.mjs` fails on credential patterns and on any identifier in the `TENANT_DENYLIST`
+environment variable (comma-separated, case-insensitive). Set it locally before committing; never commit its value.
+
+## Conventions
+
+- Files `kebab-case.ts`; types `PascalCase`; functions `camelCase`; constants `SCREAMING_SNAKE_CASE`;
+  component keys `PascalCase`.
+- Conventional Commits; branches `feature/`, `fix/`, `chore/`.
+- English only in code, comments, docs and messages.
+
+## Error idioms
+
+| Context | Idiom |
+|---------|-------|
+| Invalid tenant data (validation) | Collected `Error[]` in three buckets, never throw |
+| Runtime binding I/O failure | Throw typed `BindingResolutionError` |
+| Behavior dispatch | Return typed `BehaviorDispatchResult`, never throw |
+| Not found (document/content) | Return `null` |
+| Registry collision | Explicit error, never last-write-wins |

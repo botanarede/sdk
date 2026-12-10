@@ -1,0 +1,43 @@
+{
+  "tenantId": "test-tenant-001",
+  "name": "Test Tenant",
+  "features": {
+    "darkMode": true,
+    "analytics": false
+  },
+  "pages": [
+    {
+      "id": "home",
+      "title": "Home",
+      "route": "/",
+      "sections": [
+        { "id": "hero", "type": "HeroCarousel", "slot": "main", "props": { "autoplay": true } }
+      ]
+    },
+    {
+      "id": "about",
+      "title": "About",
+      "route": "/about",
+      "layoutId": "default-layout"
+    },
+    {
+      "id": "contact",
+      "title": "Contact",
+      "route": "/contact"
+    }
+  ],
+  "layouts": [
+    {
+      "id": "default-layout",
+      "slots": [
+        { "id": "header" },
+        { "id": "main" },
+        { "id": "footer" }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": "1.0.0",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  }
+}

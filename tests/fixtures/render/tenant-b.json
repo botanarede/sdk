@@ -1,0 +1,42 @@
+{
+  "site": {
+    "locale": "pt-BR",
+    "timeZone": "America/Sao_Paulo",
+    "title": "Synthetic Venue B",
+    "host": "tenant-b.localhost",
+    "baseUrl": "https://tenant-b.example.test",
+    "description": "Synthetic logo-only site.",
+    "logo": {
+      "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msAAAAEUlEQVR42mMQqbBBQwxECQEAjkAOEbjafNcAAAAASUVORK5CYII=",
+      "alt": "Synthetic logo B — café"
+    }
+  },
+  "tenant": {
+    "tenantId": "tenant-b",
+    "name": "Synthetic Venue B",
+    "features": {},
+    "layouts": [
+      {
+        "id": "site",
+        "slots": [
+          {
+            "id": "main"
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "version": "1.0.0",
+      "createdAt": "2026-09-30T00:00:00.000Z"
+    },
+    "pages": [
+      {
+        "id": "home",
+        "route": "/",
+        "title": "Home",
+        "layoutId": "site",
+        "sections": []
+      }
+    ]
+  }
+}

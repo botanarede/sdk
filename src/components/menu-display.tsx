@@ -1,0 +1,204 @@
+/**
+ * MenuDisplay — content component with page navigation.
+ *
+ * Renders menu pages (front/back images) with page navigation.
+ * Keyboard accessible: arrow keys navigate pages.
+ */
+import { createElement, useState, useCallback, useEffect } from "react";
+import type { KeyboardEvent } from "react";
+import type { CmsComponentProps } from "./helpers.js";
+import { imageAttributes } from "../core/image.js";
+import {
+  isLoading,
+  isError,
+  getErrorMessage,
+  css,
+  sectionStyle,
+  loadingStyle,
+  errorStyle,
+  emptyStyle,
+  buttonStyle,
+} from "./helpers.js";
+
+interface MenuPage {
+  front: string;
+  back?: string;
+  label?: string;
+}
+
+export function MenuDisplay(props: CmsComponentProps) {
+  const { sectionId } = props;
+  const [currentPage, setCurrentPage] = useState(0);
+  const [showBack, setShowBack] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const pages = (props.pages as MenuPage[] | undefined) ?? [];
+  const fullscreenLabel = (props.fullscreenLabel as string | undefined) ?? "Fullscreen";
+
+  // Escape closes the fullscreen viewer.
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setFullscreen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
+
+  // Clamp currentPage when pages array shrinks
+  useEffect(() => {
+    if (pages.length > 0 && currentPage >= pages.length) {
+      setCurrentPage(pages.length - 1);
+      setShowBack(false);
+    }
+  }, [pages.length, currentPage]);
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setCurrentPage((prev) => Math.max(0, prev - 1));
+        setShowBack(false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setCurrentPage((prev) => Math.min(pages.length - 1, prev + 1));
+        setShowBack(false);
+      }
+    },
+    [pages.length],
+  );
+
+  if (isLoading(props)) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
+      "Loading menu…",
+    );
+  }
+
+  if (isError(props)) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: errorStyle, role: "alert" },
+      getErrorMessage(props),
+    );
+  }
+
+  if (pages.length === 0) {
+    return createElement(
+      "section",
+      { "data-section-id": sectionId, style: emptyStyle },
+      "No menu pages available.",
+    );
+  }
+
+  const page = pages[currentPage];
+  const imageSrc = showBack && page.back ? page.back : page.front;
+
+  const navButtonStyle = {
+    ...buttonStyle,
+    padding: "0.375rem 0.75rem",
+    fontSize: "0.875rem",
+  };
+
+  const disabledNavStyle = {
+    ...navButtonStyle,
+    opacity: 0.5,
+    cursor: "not-allowed",
+  };
+
+  return createElement(
+    "section",
+    {
+      "data-section-id": sectionId,
+      style: { ...sectionStyle, textAlign: "center" as const },
+      "aria-label": "Menu",
+      tabIndex: 0,
+      onKeyDown: handleKeyDown,
+    },
+    // Page image
+    createElement("img", {
+      ...imageAttributes(imageSrc, { width: 1080, height: 1528, sizes: "(max-width: 768px) 100vw, 50vw", priority: true, loader: props.imageLoader }),
+      alt: page.label ?? `Menu page ${currentPage + 1}${showBack ? " (back)" : ""}`,
+      style: {
+        width: "auto",
+        height: "auto",
+        maxWidth: "100%",
+        maxHeight: "70vh",
+        objectFit: "contain" as const,
+        borderRadius: "0.5rem",
+        border: `1px solid ${css.border}`,
+      },
+    }),
+    // Navigation
+    createElement(
+      "nav",
+      {
+        "aria-label": "Menu page navigation",
+        style: { marginTop: "1rem", display: "flex", justifyContent: "center", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" as const },
+      },
+      createElement(
+        "button",
+        {
+          onClick: () => { setCurrentPage((p) => Math.max(0, p - 1)); setShowBack(false); },
+          disabled: currentPage === 0,
+          style: currentPage === 0 ? disabledNavStyle : navButtonStyle,
+          "aria-label": "Previous page",
+        },
+        "← Prev",
+      ),
+      createElement(
+        "span",
+        { style: { fontSize: "0.875rem", color: css.textMuted } },
+        `${currentPage + 1} / ${pages.length}`,
+      ),
+      createElement(
+        "button",
+        {
+          onClick: () => { setCurrentPage((p) => Math.min(pages.length - 1, p + 1)); setShowBack(false); },
+          disabled: currentPage === pages.length - 1,
+          style: currentPage === pages.length - 1 ? disabledNavStyle : navButtonStyle,
+          "aria-label": "Next page",
+        },
+        "Next →",
+      ),
+      page.back
+        ? createElement(
+            "button",
+            {
+              onClick: () => setShowBack((prev) => !prev),
+              style: { ...navButtonStyle, backgroundColor: css.surface, color: css.text, border: `1px solid ${css.border}` },
+            },
+            showBack ? ((props.frontLabel as string | undefined) ?? "Show Front") : ((props.backLabel as string | undefined) ?? "Show Back"),
+          )
+        : null,
+      createElement(
+        "button",
+        { type: "button", onClick: () => setFullscreen(true), style: navButtonStyle, "aria-haspopup": "dialog" },
+        fullscreenLabel,
+      ),
+    ),
+    fullscreen
+      ? createElement(
+          "div",
+          {
+            role: "dialog",
+            "aria-modal": true,
+            "aria-label": "Menu fullscreen",
+            style: { position: "fixed" as const, inset: 0, zIndex: 50, background: "rgba(0,0,0,0.9)", display: "grid", placeItems: "center" },
+          },
+          createElement("img", { src: imageSrc, alt: page.label ?? `Menu page ${currentPage + 1}`, style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const } }),
+          createElement(
+            "button",
+            {
+              type: "button",
+              "aria-label": "Close",
+              onClick: () => setFullscreen(false),
+              style: { position: "absolute" as const, top: "1rem", right: "1rem", background: "none", border: "none", color: "#fff", fontSize: "2rem", cursor: "pointer" },
+            },
+            "×",
+          ),
+        )
+      : null,
+  );
+}

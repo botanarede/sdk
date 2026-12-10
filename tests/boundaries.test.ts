@@ -1,0 +1,189 @@
+import { spawnSync } from "node:child_process";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const verifier = resolve("scripts/verify-boundaries.mjs");
+const defaultEntries: Record<string, string> = {
+  "src/core/index.ts": "export {};\n",
+  "src/react/index.ts": "export {};\n",
+  "src/theme/index.ts": "export {};\n",
+  "src/contracts/index.ts": "export {};\n",
+  "src/components/index.ts": "export {};\n",
+  "src/operations/index.ts": "export {};\n",
+  "src/cli/index.ts": "export {};\n",
+  "src/render/index.ts": "export {};\n",
+};
+
+async function runFixture(overrides: Record<string, string>) {
+  const projectRoot = await mkdtemp(resolve(tmpdir(), "sdk-boundaries-"));
+  const files = { ...defaultEntries, ...overrides };
+
+  try {
+    await Promise.all(
+      Object.entries(files).map(async ([file, contents]) => {
+        const path = resolve(projectRoot, file);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, contents);
+      }),
+    );
+
+    return spawnSync(process.execPath, [verifier, projectRoot], {
+      cwd: resolve("."),
+      encoding: "utf8",
+    });
+  } finally {
+    await rm(projectRoot, { recursive: true, force: true });
+  }
+}
+
+describe("public entry dependency boundaries", () => {
+  it("accepts an isolated graph where React imports root", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'export { value } from "../core/index.js";\n',
+      "src/core/index.ts": "export const value = true;\n",
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Boundary verification passed");
+  });
+
+  it("reports the offending chain when root reaches an optional entry", async () => {
+    const result = await runFixture({
+      "src/core/index.ts": 'export * from "../operations/index.js";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "src/core/index.ts -> src/operations/index.ts",
+    );
+  });
+
+  it("catches transitive React imports of the operations entry", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'export * from "./bridge.js";\n',
+      "src/react/bridge.ts": 'export * from "../operations/index.js";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "src/react/index.ts -> src/react/bridge.ts -> src/operations/index.ts",
+    );
+  });
+
+  it("reports a direct Firebase SDK import from root", async () => {
+    const result = await runFixture({
+      "src/core/index.ts": 'import "firebase";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'src/core/index.ts -> import "firebase"',
+    );
+  });
+
+  it("reports a transitive Firebase SDK subpath import from React", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'export * from "./bridge.js";\n',
+      "src/react/bridge.ts": 'import "firebase/firestore";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'src/react/index.ts -> src/react/bridge.ts -> import "firebase/firestore"',
+    );
+  });
+
+  it.each([
+    ["components", "operations"],
+    ["operations", "react"],
+  ])("prevents %s from importing the %s optional entry", async (entry, forbidden) => {
+    const result = await runFixture({
+      [`src/${entry}/index.ts`]: `export * from "../${forbidden}/index.js";\n`,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `src/${entry}/index.ts -> src/${forbidden}/index.ts`,
+    );
+  });
+
+  it("reports dependency cycles with their import chain", async () => {
+    const result = await runFixture({
+      "src/core/index.ts": 'export * from "./cycle.js";\n',
+      "src/core/cycle.ts": 'export * from "./index.js";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "Dependency cycle: src/core/cycle.ts -> src/core/index.ts -> src/core/cycle.ts",
+    );
+  });
+});
+
+describe("API boundary", () => {
+  it("rejects SDK source that imports a private package by name", async () => {
+    const result = await runFixture({ "src/core/index.ts": 'export * from "@botanarede/example-private";\n' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SDK source imports a private package: src/core/index.ts -> @botanarede/example-private");
+  });
+
+  it("enforces the contracts leaf rule (zod, schema and itself only; no fetch or env)", async () => {
+    const result = await runFixture({
+      "src/contracts/index.ts": 'export * from "./port.js";\nexport { z } from "zod";\nexport * from "../schema/index.js";\n',
+      "src/schema/index.ts": "export const schema = 1;\n",
+      "src/contracts/port.ts": 'import { resolve } from "../resolution/index.js";\nimport "node:fs";\nexport const url = process.env.API_URL;\nexport const call = () => fetch(url);\nexport { resolve };\n',
+      "src/resolution/index.ts": "export const resolve = 1;\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("contracts leaf rule: src/contracts/port.ts imports ../resolution/index.js");
+    expect(result.stderr).toContain("contracts leaf rule: src/contracts/port.ts imports node:fs");
+    expect(result.stderr).toContain("contracts leaf rule: src/contracts/port.ts calls fetch");
+    expect(result.stderr).toContain("contracts leaf rule: src/contracts/port.ts reads the environment");
+    expect(result.stderr).not.toContain("src/contracts/index.ts imports");
+  });
+
+});
+
+describe("render engine boundary", () => {
+  it("accepts a type-only import of the fetch client and a data-file fetch in the one allowed browser file", async () => {
+    const result = await runFixture({
+      "src/client/cms-api-client.ts": "export interface CmsApiClient { x: 1 }\nexport const call = () => fetch(\"/api\");\n",
+      "src/render/index.ts": 'import type { CmsApiClient } from "../client/cms-api-client.js";\nexport type Api = CmsApiClient;\n',
+      "src/render/browser/data-file.ts": 'export const read = () => fetch("/_cms/data/x.json", { credentials: "omit" });\n',
+    });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it("rejects an engine that reaches the fetch client, a port, a node: built-in or the environment", async () => {
+    const result = await runFixture({
+      "src/client/cms-api-client.ts": "export const call = () => fetch(\"/api\");\n",
+      "src/contracts/ports/index.ts": "export const port = 1;\n",
+      "src/render/a.ts": 'export { call } from "../client/cms-api-client.js";\nexport { port } from "../contracts/ports/index.js";\n',
+      "src/render/b.ts": 'import { readFileSync } from "node:fs";\nexport const env = process.env.X ?? readFileSync;\n',
+      "src/render/index.ts": 'export * from "./a.js";\nexport * from "./b.js";\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("render engine reaches a forbidden module: src/render/index.ts -> src/render/a.ts -> src/client/cms-api-client.ts");
+    expect(result.stderr).toContain("src/render/a.ts -> src/contracts/ports/index.ts");
+    expect(result.stderr).toContain("render engine rule: src/render/b.ts imports a node: built-in");
+    expect(result.stderr).toContain("render engine rule: src/render/b.ts reads the environment");
+  });
+
+  it("rejects fetch in the engine and in any browser file other than the data-file reader", async () => {
+    const result = await runFixture({
+      "src/render/index.ts": 'export const load = () => fetch("/x");\n',
+      "src/render/browser/runtime.ts": 'export const load = () => fetch("/api/tables/get-items");\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("render engine rule: src/render/index.ts uses fetch");
+    expect(result.stderr).toContain("render engine rule: src/render/browser/runtime.ts uses fetch");
+  });
+
+  it("rejects another entry that reaches the render engine", async () => {
+    const result = await runFixture({ "src/core/index.ts": 'export * from "../render/index.js";\n' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("root entry reaches a forbidden optional entry");
+  });
+});

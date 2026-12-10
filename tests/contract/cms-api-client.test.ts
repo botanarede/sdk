@@ -1,9 +1,15 @@
 /**
- * The SDK client declares the visitor tenant selector
- * `x-api-tenant-host` only when `tenantHost` is set.
+ * The SDK client sends exactly the header names its caller configures (`headerNames`, required, no default): the
+ * attestation on every call, and the tenant selector only when `tenantHost` is set. The SDK source names no header.
  */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { createCmsApiClient, type CmsApiClientConfig } from "../../src/client/cms-api-client.js";
+import type { ApiHeaderNames } from "../../src/contracts/index.js";
+
+/** Synthetic names: any API may define its own. */
+const NAMES: ApiHeaderNames = { attestation: "x-test-attestation", tenantHost: "x-test-tenant" };
 
 interface Recorded {
   readonly url: string;
@@ -31,6 +37,7 @@ function recordingClient(extra: Partial<CmsApiClientConfig> = {}) {
   }) as typeof fetch;
   const client = createCmsApiClient({
     baseUrl: "https://tenant-a.example",
+    headerNames: NAMES,
     attestation: async ({ kind }) => {
       kinds.push(kind);
       return `token-${kind}`;
@@ -48,12 +55,40 @@ async function callAll(client: ReturnType<typeof createCmsApiClient>): Promise<v
   await client.submitForm("visit", { name: "x" });
 }
 
+describe("CmsApiClient header names", () => {
+  it("every request carries exactly the configured names", async () => {
+    const other: ApiHeaderNames = { attestation: "x-other-proof", tenantHost: "x-other-site" };
+    const { client, requests } = recordingClient({ headerNames: other, tenantHost: "tenant-b.example" });
+    await callAll(client);
+    expect(requests).toHaveLength(4);
+    for (const r of requests) {
+      const { ["Content-Type"]: _contentType, ...api } = r.headers;
+      expect(Object.keys(api).sort()).toEqual(["x-other-proof", "x-other-site"]);
+      expect(api["x-other-site"]).toBe("tenant-b.example");
+    }
+    expect(requests.map((r) => r.headers["x-other-proof"])).toEqual([
+      "token-read",
+      "token-read",
+      "token-read",
+      "token-write",
+    ]);
+  });
+
+  it("the SDK source names no API header", () => {
+    const src = join(__dirname, "..", "..", "src");
+    const hits = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .map((path) => join(src, path))
+      .filter((path) => statSync(path).isFile() && /x-api-|x-client-/.test(readFileSync(path, "utf8")));
+    expect(hits).toEqual([]);
+  });
+});
+
 describe("CmsApiClient tenantHost", () => {
-  it("with tenantHost every call sends x-api-tenant-host and one attestation of its kind", async () => {
+  it("with tenantHost every call sends the selector header and one attestation of its kind", async () => {
     const { client, requests, kinds } = recordingClient({ tenantHost: "tenant-b.example" });
     await callAll(client);
     expect(requests).toHaveLength(4);
-    for (const r of requests) expect(r.headers["x-api-tenant-host"]).toBe("tenant-b.example");
+    for (const r of requests) expect(r.headers["x-test-tenant"]).toBe("tenant-b.example");
     expect(kinds).toEqual(["read", "read", "read", "write"]);
   });
 
@@ -63,14 +98,14 @@ describe("CmsApiClient tenantHost", () => {
     const empty = recordingClient({ tenantHost: "" });
     await callAll(empty.client);
     for (const r of [...baseline.requests, ...empty.requests]) {
-      expect(Object.keys(r.headers)).not.toContain("x-api-tenant-host");
+      expect(Object.keys(r.headers)).not.toContain("x-test-tenant");
     }
     expect(empty.requests).toEqual(baseline.requests);
     expect(baseline.requests[0]?.headers).toEqual({
-      "x-client-attestation": "token-read",
+      "x-test-attestation": "token-read",
       "Content-Type": "application/json",
     });
-    expect(baseline.requests[1]?.headers).toEqual({ "x-client-attestation": "token-read" });
+    expect(baseline.requests[1]?.headers).toEqual({ "x-test-attestation": "token-read" });
   });
 
   it("the selector is the option verbatim, never derived from baseUrl, and changes nothing else", async () => {
@@ -79,7 +114,7 @@ describe("CmsApiClient tenantHost", () => {
     await callAll(plain.client);
     await callAll(selected.client);
     selected.requests.forEach((r, i) => {
-      const { ["x-api-tenant-host"]: selector, ...rest } = r.headers;
+      const { ["x-test-tenant"]: selector, ...rest } = r.headers;
       expect(selector).toBe("tenant-b.example");
       expect(rest).toEqual(plain.requests[i]?.headers);
       expect(r.url).toBe(plain.requests[i]?.url);

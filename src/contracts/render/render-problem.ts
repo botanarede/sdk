@@ -21,6 +21,7 @@ export const RENDER_PROBLEM_CODES = [
   "engine_react_mismatch",
   "invalid_csp_origin",
   "invalid_tag_loader",
+  "invalid_api_headers",
 ] as const;
 
 export type RenderProblemCode = (typeof RENDER_PROBLEM_CODES)[number];

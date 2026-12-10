@@ -9,7 +9,7 @@ import { resolve } from "../resolution/index.js";
 import { SiteDocumentSchema, type SiteDocument } from "../schema/site-document.js";
 import type { DataBinding, Page } from "../schema/tenant-config.js";
 import { colorTokens, lightColors } from "../theme/tokens.js";
-import type { CmsApiClient } from "../client/cms-api-client.js";
+import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import {
   RELEASE_MANIFEST_PATH,
   type ReleaseCacheClass,
@@ -32,6 +32,7 @@ import {
   serializeJsonLd,
   sitemapXml,
 } from "./seo.js";
+import { INERT_API } from "./inert-api.js";
 import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
@@ -106,6 +107,12 @@ export interface RenderInput {
   readonly standalone?: boolean;
   /** Third-party CSP origins (see {@link CspOrigins}). Without it the security header set lists no third-party origin. */
   readonly cspOrigins?: CspOrigins;
+  /**
+   * Header names of the API behind `/api/`, supplied by the caller (the platform) and written into every page
+   * payload. Omitted: the payload has no `apiHeaders` key and the page's forms make no API call. Each name must be a
+   * lowercase header token and the two must differ: an output check only, not a security control.
+   */
+  readonly apiHeaders?: ApiHeaderNames;
 }
 
 export type RenderReleaseResult =
@@ -122,6 +129,9 @@ const SHA256_HEX = /^[a-f0-9]{64}$/;
 const CSP_ORIGIN =
   /^https:\/\/(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:\/[A-Za-z0-9._~/-]*)?$/;
 const CSP_DIRECTIVES = ["script", "connect", "frame"] as const;
+/** A lowercase HTTP header token. */
+const HEADER_NAME = /^[a-z0-9-]+$/;
+const API_HEADER_KEYS = ["attestation", "tenantHost"] as const;
 /** An `https:` URL with a lowercase host, optional port, path and plain query (no quote, space or `<`). */
 const TAG_LOADER =
   /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:\/[A-Za-z0-9._~/-]*)?(?:\?[A-Za-z0-9._~=&-]*)?$/;
@@ -139,14 +149,6 @@ interface Prepared {
   readonly runtimePath: string;
   readonly bindingsByPage: ReadonlyMap<string, readonly BoundSection[]>;
 }
-
-/** The API client of the server render: forms call it only from effects, which never run during SSR. */
-const SERVER_API: CmsApiClient = Object.freeze({
-  getItems: () => Promise.reject(new Error("No API during render")),
-  formDefinition: () => Promise.reject(new Error("No API during render")),
-  availability: () => Promise.reject(new Error("No API during render")),
-  submitForm: () => Promise.reject(new Error("No API during render")),
-});
 
 function problem(code: RenderProblem["code"], message: string, path?: string): RenderProblem {
   return path === undefined ? { code, message } : { code, message, path };
@@ -178,6 +180,23 @@ function cspOriginProblems(origins: unknown): string[] {
         messages.push(`cspOrigins.${directive}[${index}] is not an https origin or prefix`);
     });
   }
+  return messages;
+}
+
+/** Shape and syntax of the API header names; the messages name the key, never the value. */
+function apiHeaderProblems(names: unknown): string[] {
+  if (names === undefined) return [];
+  if (names === null || typeof names !== "object" || Array.isArray(names)) return ["apiHeaders must be an object"];
+  const messages: string[] = [];
+  for (const key of Object.keys(names))
+    if (!(API_HEADER_KEYS as readonly string[]).includes(key)) messages.push(`apiHeaders.${key} is not a header`);
+  for (const key of API_HEADER_KEYS) {
+    const name = (names as Record<string, unknown>)[key];
+    if (typeof name !== "string" || !HEADER_NAME.test(name))
+      messages.push(`apiHeaders.${key} is not a lowercase header name`);
+  }
+  const { attestation, tenantHost } = names as Record<string, unknown>;
+  if (messages.length === 0 && attestation === tenantHost) messages.push("apiHeaders names must differ");
   return messages;
 }
 
@@ -230,6 +249,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   for (const message of cspOriginProblems(input.cspOrigins)) problems.push(problem("invalid_csp_origin", message));
   if (input.tagLoader !== undefined && (typeof input.tagLoader !== "string" || !TAG_LOADER.test(input.tagLoader)))
     problems.push(problem("invalid_tag_loader", "tagLoader is not an https URL"));
+  for (const message of apiHeaderProblems(input.apiHeaders)) problems.push(problem("invalid_api_headers", message));
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
   if (!parsed.success) {
@@ -314,6 +334,12 @@ function gtmScript(prepared: Prepared): string {
   return gtmBootstrap(prepared.document.site.gtmId, tracking === true ? tagLoader : undefined);
 }
 
+/** The payload's `apiHeaders` field, or nothing: without the input the key is absent, so the bytes stay as before. */
+function apiHeadersOf(input: RenderInput): Pick<SitePayload, "apiHeaders"> {
+  const names = input.apiHeaders;
+  return names ? { apiHeaders: { attestation: names.attestation, tenantHost: names.tenantHost } } : {};
+}
+
 function chromeOf(document: SiteDocument): SitePayload["chrome"] {
   const { site } = document;
   return {
@@ -370,9 +396,7 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
     `<style>${themeCss(document.site.colors)}</style>` +
     `<script${document.site.gtmId ? ` data-gtm-container="${escapeAttribute(document.site.gtmId)}"` : ""}>${gtm}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
-  const tree = renderToString(
-    createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: SERVER_API }),
-  );
+  const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
   const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prepared.runtimePath}"></script>`;
   // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
   const headAt = tree.indexOf("<head>");
@@ -411,6 +435,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: payloadBindings(bound),
+    ...apiHeadersOf(input),
   };
   return documentHtml(prepared, payload, pageHeadTags(document, page), jsonLdBlocks(document, page));
 }
@@ -427,6 +452,7 @@ function notFoundHtml(prepared: Prepared): string {
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: [],
+    ...apiHeadersOf(input),
   };
   return documentHtml(prepared, payload, notFoundHeadTags(), []);
 }

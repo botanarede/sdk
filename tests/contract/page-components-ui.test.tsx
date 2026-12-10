@@ -213,6 +213,7 @@ describe("createCmsApiClient", () => {
     }) as unknown as typeof fetch;
     const client = createCmsApiClient({
       baseUrl: "http://site.localhost:4100/",
+      headerNames: { attestation: "x-test-attestation", tenantHost: "x-test-tenant" },
       attestation: async () => "token",
       fetchFn,
     });
@@ -223,7 +224,7 @@ describe("createCmsApiClient", () => {
       errors: [{ field: "name", message: "Too short" }],
     });
     expect(calls[0].url).toBe("http://site.localhost:4100/api/tables/get-items");
-    expect((calls[0].init.headers as Record<string, string>)["x-client-attestation"]).toBe("token");
+    expect((calls[0].init.headers as Record<string, string>)["x-test-attestation"]).toBe("token");
   });
 });
 

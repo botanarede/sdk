@@ -150,6 +150,7 @@ describe("contracts entry", () => {
       "ReleaseManifestSchema",
       "RENDER_PROBLEM_CODES",
       "PUBLISH_ERROR_CODES",
+      "ApiHeaderNames",
     ])
       expect(names.has(name), name).toBe(true);
     expect(RENDER_PROBLEM_CODES).toContain("engine_react_mismatch");

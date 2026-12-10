@@ -13,6 +13,7 @@ import type { CmsApiClient } from "../client/cms-api-client.js";
 import type { ResolutionPlan } from "../resolution/index.js";
 import type { TenantConfiguration } from "../schema/tenant-config.js";
 import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
+import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import { CmsProvider } from "../react/cms-provider.js";
 import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
 import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
@@ -52,6 +53,8 @@ export interface SitePayload {
   /** `YYYY-MM-DD` in the site's time zone at `builtAt`: the day the inlined `"@today"` snapshot was taken. */
   readonly snapshotDay: string;
   readonly bindings: readonly PayloadBinding[];
+  /** The API's header names (`RenderInput.apiHeaders`); absent when not given, and then the page makes no API call. */
+  readonly apiHeaders?: ApiHeaderNames;
 }
 
 /** Bound data a refresh replaces, by section id. */

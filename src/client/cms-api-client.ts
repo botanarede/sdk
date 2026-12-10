@@ -7,6 +7,7 @@
  *
  * Architecture: injected transport; plain code, no dependency.
  */
+import type { ApiHeaderNames } from "../contracts/api-headers.js";
 
 /** A declared form as the API describes it to a renderer (GET /api/forms/:name). */
 export interface FormDefinition {
@@ -48,13 +49,14 @@ export interface ItemsQuery {
 export interface CmsApiClientConfig {
   /** API origin, e.g. `https://site.example.test`. Without `tenantHost` the host selects the tenant. */
   readonly baseUrl: string;
-  /** Client-attestation token source (the attestation provider in production). */
+  /** The API's header names (required, no default): the API defines them, the SDK names none. */
+  readonly headerNames: ApiHeaderNames;
+  /** Client-attestation token source (the attestation provider in production), sent in `headerNames.attestation`. */
   readonly attestation: (request: { readonly kind: "read" | "write" }) => Promise<string>;
   readonly fetchFn?: typeof fetch;
   /**
-   * The tenant host sent as `x-api-tenant-host`, the
-   * only tenant selector behind a shared host. It scopes public data and
-   * grants no access. Omitted or empty: no selector header is sent.
+   * The tenant host sent in `headerNames.tenantHost`, the only tenant selector behind a shared host. It scopes public
+   * data and grants no access. Omitted or empty: no selector header is sent.
    */
   readonly tenantHost?: string;
 }
@@ -74,8 +76,10 @@ export function createCmsApiClient(config: CmsApiClientConfig): CmsApiClient {
     path: string,
     init: { method: "GET" | "POST"; body?: unknown; kind: "read" | "write" },
   ): Promise<Response> {
-    const headers: Record<string, string> = { "x-client-attestation": await config.attestation({ kind: init.kind }) };
-    if (config.tenantHost) headers["x-api-tenant-host"] = config.tenantHost;
+    const headers: Record<string, string> = {
+      [config.headerNames.attestation]: await config.attestation({ kind: init.kind }),
+    };
+    if (config.tenantHost) headers[config.headerNames.tenantHost] = config.tenantHost;
     if (init.body !== undefined) headers["Content-Type"] = "application/json";
     return fetchFn(`${base}${path}`, {
       method: init.method,

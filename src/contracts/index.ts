@@ -13,3 +13,4 @@ export * from "./ports/index.js";
 export * from "./principal-type.js";
 export * from "./tenancy/membership.js";
 export * from "./render/index.js";
+export type { ApiHeaderNames } from "./api-headers.js";

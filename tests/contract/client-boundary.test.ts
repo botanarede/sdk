@@ -69,7 +69,7 @@ describe("Port and Client module boundary checks", () => {
     }
   });
 
-  it("client directory imports only from ports and schema (inward dependency)", () => {
+  it("client directory imports only from ports, the API header names and schema (inward dependency)", () => {
     for (const file of clientFiles) {
       const content = readFileSync(file, "utf8");
       const imports = content.match(/from\s+["'][^"']+["']/g) || [];
@@ -79,6 +79,7 @@ describe("Port and Client module boundary checks", () => {
         const allowed =
           target.startsWith("./") || // relative within client
           target.startsWith("../contracts/ports/") || // ports (inward, contracts)
+          target === "../contracts/api-headers.js" || // API header names (inward, contracts, types only)
           target.startsWith("../schema/") || // schema (inward)
           target === "vitest"; // test framework
 

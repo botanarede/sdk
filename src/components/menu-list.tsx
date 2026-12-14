@@ -89,9 +89,10 @@ export function MenuList(props: CmsComponentProps) {
 
   const current = Math.min(activeIndex, Math.max(0, tabs.length - 1));
   const activeTab = tabs[current];
-  const visible = activeTab
-    ? rows.filter((row) => row[tabField] === activeTab.value).sort((a, b) => compareRows(a, b, locale))
-    : [];
+  // Without tabs every row is shown (ordered); with tabs only the active tab's rows.
+  const visible = (activeTab ? rows.filter((row) => row[tabField] === activeTab.value) : [...rows]).sort((a, b) =>
+    compareRows(a, b, locale),
+  );
 
   const move = (to: number) => {
     setActiveIndex(to);

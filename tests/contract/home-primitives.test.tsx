@@ -332,9 +332,17 @@ describe("MenuList", () => {
     );
     expect(within(empty.container).getByText("Nothing today")).toBeTruthy();
     cleanup();
-    const noTabs = render(createElement(MenuList, props({ heading: "m", tabs: [], items: rows })));
-    expect(noTabs.container.querySelector('[role="tablist"]')).toBeNull();
-    expect(within(noTabs.container).getByText("No items to display.")).toBeTruthy();
+    const none = render(createElement(MenuList, props({ heading: "m", tabs: [], items: [] })));
+    expect(within(none.container).getByText("No items to display.")).toBeTruthy();
+  });
+
+  it("without tabs every row is shown, ordered by order then name, with no tablist", () => {
+    const { container } = render(createElement(MenuList, props({ heading: "m", items: rows })));
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.querySelector('[role="tabpanel"]')).toBeNull();
+    // Bread (1), Stew (1), Soup (2), then the rows without an order by name: Apple, Cake.
+    expect(names(container)).toEqual(["Bread", "Stew", "Soup", "Apple", "Cake"]);
+    expect(rows[0]!.name).toBe("Soup");
   });
 });
 
@@ -498,10 +506,37 @@ describe("PhotoGallery additive props", () => {
 
   it("columns gives exactly that many equal columns", () => {
     const { container } = render(
-      createElement(PhotoGallery, props({ columns: 3, sections: [{ title: "T", images }] })),
+      createElement(
+        PhotoGallery,
+        props({
+          columns: 3,
+          sections: [{ title: "T", images }],
+          imageLoader: (src: string, width: number) => `${src}?w=${width}`,
+        }),
+      ),
     );
     const grid = container.querySelector("img")!.parentElement!;
-    expect(grid.style.gridTemplateColumns).toBe("repeat(3, minmax(0, 1fr))");
+    // Each track is at least 140px and at least an Nth of the row, so N columns fit when the width allows and fewer
+    // wrap on narrow screens (390px: two columns at most, whatever N is).
+    expect(grid.style.gridTemplateColumns).toBe(
+      "repeat(auto-fill, minmax(max(140px, calc((100% - 2 * 0.5rem) / 3 - 1px)), 1fr))",
+    );
+    expect(container.querySelector("img")!.getAttribute("sizes")).toBe("(max-width: 768px) 50vw, 34vw");
+  });
+
+  it("columns for each count in 1-6 are clamped and the template follows the count", () => {
+    for (const [given, used] of [
+      [1, 1],
+      [6, 6],
+      [9, 6],
+      [0, 1],
+    ] as const) {
+      const { container } = render(createElement(PhotoGallery, props({ columns: given, sections: [{ images }] })));
+      expect(container.querySelector("img")!.parentElement!.style.gridTemplateColumns).toContain(
+        `calc((100% - ${used - 1} * 0.5rem) / ${used} - 1px)`,
+      );
+      cleanup();
+    }
   });
 
   it("a section without a title, or with an empty one, renders no h3", () => {
@@ -552,6 +587,20 @@ describe("EventGrid more link", () => {
     const { container } = render(createElement(EventGrid, props({ items: [], moreLink, moreLinkPosition: "bottom" })));
     expect(container.querySelector("h2")).toBeNull();
     expect(screen.getByRole("link", { name: "See all" })).toBeTruthy();
+  });
+
+  it("an external moreLink opens in a new tab without an opener in both positions; an internal one does not", () => {
+    const external = { label: "Outside", href: "https://example.test/all" };
+    for (const moreLinkPosition of ["heading", "bottom"] as const) {
+      render(createElement(EventGrid, props({ heading: "H", items, moreLink: external, moreLinkPosition })));
+      const link = screen.getByRole("link", { name: "Outside" });
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      cleanup();
+      render(createElement(EventGrid, props({ heading: "H", items, moreLink, moreLinkPosition })));
+      expect(screen.getByRole("link", { name: "See all" }).getAttribute("target")).toBeNull();
+      cleanup();
+    }
   });
 
   it("an invalid moreLink is refused by validation with INVALID_PROPS", () => {

@@ -36,9 +36,13 @@ export function PhotoGallery(props: CmsComponentProps) {
   // Clamp initialVisibleCount to minimum of 1
   const initialVisibleCount = Math.max(1, (props.initialVisibleCount as number | undefined) ?? 12);
   const [visibleCount, setVisibleCount] = useState(initialVisibleCount);
-  // shortcut: a fixed column count has no narrow-screen rule (an inline style cannot carry a media query); reduce it in the document or add a container query when a tenant needs six columns on a phone.
   const columns =
     props.columns === undefined ? undefined : Math.min(6, Math.max(1, Math.round(props.columns as number)));
+  // `columns` columns when the width allows (each at least 140px, the 1px keeps rounding from dropping a column),
+  // fewer on narrow screens, with no media query: the track minimum is the larger of 140px and an Nth of the row.
+  const columnsTemplate = columns
+    ? `repeat(auto-fill, minmax(max(140px, calc((100% - ${columns - 1} * 0.5rem) / ${columns} - 1px)), 1fr))`
+    : undefined;
 
   if (isLoading(props)) {
     return createElement(
@@ -80,8 +84,8 @@ export function PhotoGallery(props: CmsComponentProps) {
         createElement(
           "div",
           {
-            style: columns
-              ? { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: "0.5rem" }
+            style: columnsTemplate
+              ? { display: "grid", gridTemplateColumns: columnsTemplate, gap: "0.5rem" }
               : gridStyle("200px", "0.5rem"),
           },
           ...visibleImages.map((image, iIndex) =>
@@ -90,7 +94,9 @@ export function PhotoGallery(props: CmsComponentProps) {
               ...imageAttributes(image.thumb ?? image.src, {
                 width: 384,
                 height: 256,
-                sizes: "(max-width: 768px) 50vw, 200px",
+                sizes: columns
+                  ? `(max-width: 768px) 50vw, ${Math.ceil(100 / columns)}vw`
+                  : "(max-width: 768px) 50vw, 200px",
                 loader: props.imageLoader,
               }),
               alt: image.alt,

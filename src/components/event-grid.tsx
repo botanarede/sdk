@@ -19,6 +19,7 @@ import {
   emptyStyle,
   gridStyle,
   cardStyle,
+  externalLinkProps,
 } from "./helpers.js";
 
 interface EventItem {
@@ -163,7 +164,11 @@ export function EventGrid(props: CmsComponentProps) {
       ? createElement(
           "p",
           { style: { textAlign: "center" as const, marginTop: "1.5rem" } },
-          createElement("a", { href: moreLink.href, style: moreLinkLinkStyle }, moreLink.label),
+          createElement(
+            "a",
+            { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+            moreLink.label,
+          ),
         )
       : null;
   const headingRow =
@@ -181,7 +186,11 @@ export function EventGrid(props: CmsComponentProps) {
           },
           heading ? createElement("h2", { style: headingStyle }, heading) : null,
           moreLink && !moreLinkAtBottom
-            ? createElement("a", { href: moreLink.href, style: moreLinkLinkStyle }, moreLink.label)
+            ? createElement(
+                "a",
+                { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+                moreLink.label,
+              )
             : null,
         )
       : null;

@@ -51,6 +51,13 @@ export interface ColorTokens {
   readonly accent: string;
   readonly accentHover: string;
   readonly accentContrast: string;
+  /**
+   * Second accent. Optional keys, so a `ColorTokens` value written before they existed stays valid; the SDK's own
+   * `colorTokens` always has them. The render engine emits them only when the site sets `colors.accent2`.
+   */
+  readonly accent2?: string;
+  readonly accent2Hover?: string;
+  readonly accent2Contrast?: string;
 }
 
 /**
@@ -68,7 +75,7 @@ export interface ColorValues {
   readonly accentContrast: string;
 }
 
-export const colorTokens: ColorTokens = Object.freeze({
+export const colorTokens: Required<ColorTokens> = Object.freeze({
   bg: "var(--cms-color-bg)",
   surface: "var(--cms-color-surface)",
   border: "var(--cms-color-border)",
@@ -77,6 +84,9 @@ export const colorTokens: ColorTokens = Object.freeze({
   accent: "var(--cms-color-accent)",
   accentHover: "var(--cms-color-accent-hover)",
   accentContrast: "var(--cms-color-accent-contrast)",
+  accent2: "var(--cms-color-accent-2)",
+  accent2Hover: "var(--cms-color-accent-2-hover)",
+  accent2Contrast: "var(--cms-color-accent-2-contrast)",
 });
 
 /** Default light mode values — matches the UX contract defaults. */

@@ -56,6 +56,9 @@ export const css = {
   accent: "var(--cms-color-accent)",
   accentHover: "var(--cms-color-accent-hover)",
   accentContrast: "var(--cms-color-accent-contrast)",
+  accent2: "var(--cms-color-accent-2)",
+  accent2Hover: "var(--cms-color-accent-2-hover)",
+  accent2Contrast: "var(--cms-color-accent-2-contrast)",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -66,7 +69,9 @@ export const css = {
 export const sectionStyle: CSSProperties = {
   padding: "2rem 1rem",
   color: css.text,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  // The body font token when the theme sets one, else the same system stack as before.
+  fontFamily:
+    'var(--cms-font-body, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif)',
 };
 
 /** Heading styles */

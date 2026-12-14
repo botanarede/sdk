@@ -22,6 +22,10 @@ export const RENDER_PROBLEM_CODES = [
   "invalid_csp_origin",
   "invalid_tag_loader",
   "invalid_api_headers",
+  "asset_invalid",
+  "theme_asset_missing",
+  "theme_surface_undefined",
+  "theme_font_undefined",
 ] as const;
 
 export type RenderProblemCode = (typeof RENDER_PROBLEM_CODES)[number];

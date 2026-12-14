@@ -12,7 +12,7 @@ import { SiteDocument, type SectionData, type SitePayload } from "../../src/rend
 import { refreshBindings } from "../../src/render/browser/data-refresh.js";
 import { readDataFile } from "../../src/render/browser/data-file.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
-import { ALBUMS, EVENTS, boundDocument, inputFor } from "./render-helpers.js";
+import { ALBUMS, EVENTS, THEME_ASSETS, boundDocument, inputFor, themedDocument } from "./render-helpers.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -103,6 +103,17 @@ describe("hydration", () => {
       expect(api.submitForm).not.toHaveBeenCalled();
     });
   }
+
+  it("a section with a surface hydrates inside its data-cms-surface wrapper with no mismatch", async () => {
+    const input = inputFor("tenant-a", { document: themedDocument(), assets: THEME_ASSETS });
+    const payload = load(pageOf(input, "/index.html"));
+    const before = document.body.innerHTML;
+    expect(document.querySelectorAll('div[data-cms-surface="dark"]')).toHaveLength(1);
+    const { errors } = await hydrate(payload);
+    expect(errors).toEqual([]);
+    expect(document.querySelectorAll('div[data-cms-surface="dark"]')).toHaveLength(1);
+    expect(document.body.innerHTML).toBe(before);
+  });
 
   it("the menu button opens the sheet after hydration (the chrome is interactive)", async () => {
     const payload = load(pageOf(inputFor("tenant-a"), "/index.html"));

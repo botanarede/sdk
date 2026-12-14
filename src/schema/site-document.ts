@@ -7,7 +7,103 @@
  * File shape of the operator's private file and of the stored document: `{ "site": SiteSettings, "tenant": TenantConfiguration }`.
  */
 import { z } from "zod";
-import { TenantConfigurationSchema } from "./tenant-config.js";
+import { SURFACE_NAMES, TenantConfigurationSchema } from "./tenant-config.js";
+
+// ---------------------------------------------------------------------------
+// Theme tokens: fonts, page background and section surfaces. Each field is an optional token the render engine
+// emits as CSS variables; absent means nothing is emitted. Values are checked for a closed syntax so none can close
+// a rule or a tag. These are consistency checks of the document shape, not a security control: the platform decides
+// who may change the theme and supplies the asset files.
+// ---------------------------------------------------------------------------
+
+/** A content-addressed release asset path: `/_cms/assets/<sha256>.<ext>` (the engine `assets` input). */
+export const ASSET_PATH_PATTERN = /^\/_cms\/assets\/([a-f0-9]{64})\.(woff2|png|jpg|webp)$/;
+const FONT_ASSET_PATH = /^\/_cms\/assets\/[a-f0-9]{64}\.woff2$/;
+const IMAGE_ASSET_PATH = /^\/_cms\/assets\/[a-f0-9]{64}\.(?:png|jpg|webp)$/;
+/** An `https:` URL with no space, quote, parenthesis, `;`, `{`, `}`, `<`, `>` or backslash. */
+const HTTPS_URL = /^https:\/\/[^\s"'`()<>;{}\\]{1,2000}$/;
+const FAMILY_NAME = /^[A-Za-z0-9 _-]{1,64}$/;
+/** Generic font families a stack may end with. */
+export const GENERIC_FONT_FAMILIES = ["serif", "sans-serif", "monospace", "cursive", "system-ui"] as const;
+const GENERIC_FAMILY = new Set<string>(GENERIC_FONT_FAMILIES);
+/** A plain CSS value (colour): no quote, `;`, braces, angle brackets or backslash, and no `url(`. */
+const CSS_VALUE = z
+  .string()
+  .regex(/^[#A-Za-z0-9(),.%\s/-]{1,64}$/, "Not a plain CSS value")
+  .refine((value) => !/url\s*\(/i.test(value), "Not a plain CSS value");
+
+const FontFaceSchema = z
+  .object({
+    family: z.string().regex(FAMILY_NAME),
+    /** A WOFF2 release asset path. */
+    src: z.string().regex(FONT_ASSET_PATH),
+    /** `100`–`900`, or a `"<min> <max>"` range. The engine defaults to `400`. */
+    weight: z
+      .string()
+      .regex(/^[1-9]00(?: [1-9]00)?$/)
+      .optional(),
+    /** The engine defaults to `normal`. */
+    style: z.enum(["normal", "italic"]).optional(),
+  })
+  .strict();
+
+/** Family names in order; a generic family may only be last. */
+const FontStackSchema = z
+  .array(z.string().regex(FAMILY_NAME))
+  .min(1)
+  .max(8)
+  .refine((stack) => stack.every((name, index) => !GENERIC_FAMILY.has(name) || index === stack.length - 1), {
+    message: "A generic font family must be last",
+  });
+
+const BackgroundSchema = z
+  .object({
+    /** A release asset path (png, jpg, webp) or an `https:` URL. */
+    image: z.union([z.string().regex(IMAGE_ASSET_PATH), z.string().regex(HTTPS_URL)]),
+    size: z.enum(["cover", "contain", "auto"]).optional(),
+    repeat: z.enum(["no-repeat", "repeat", "repeat-x", "repeat-y"]).optional(),
+    attachment: z.enum(["scroll", "fixed"]).optional(),
+    position: z
+      .enum(["center", "top", "bottom", "left", "right", "top left", "top right", "bottom left", "bottom right"])
+      .optional(),
+  })
+  .strict();
+
+/** The colours one surface sets, keyed like the SDK colour tokens. Omitted keys keep the page's value. */
+export const SURFACE_COLOR_KEYS = [
+  "bg",
+  "surface",
+  "border",
+  "text",
+  "textMuted",
+  "accent",
+  "accentHover",
+  "accentContrast",
+  "accent2",
+  "accent2Contrast",
+] as const;
+const SurfaceColorsSchema = z
+  .object(
+    Object.fromEntries(SURFACE_COLOR_KEYS.map((key) => [key, CSS_VALUE.optional()])) as {
+      [K in (typeof SURFACE_COLOR_KEYS)[number]]: z.ZodOptional<typeof CSS_VALUE>;
+    },
+  )
+  .strict();
+
+export const ThemeSchema = z
+  .object({
+    /** `@font-face` rules for supplied WOFF2 assets. */
+    fontFaces: z.array(FontFaceSchema).max(16).optional(),
+    /** Heading and body stacks: family names from `fontFaces`, then a generic family. */
+    fonts: z.object({ heading: FontStackSchema.optional(), body: FontStackSchema.optional() }).strict().optional(),
+    /** Page background image; `colors.bg` stays the fallback colour. */
+    background: BackgroundSchema.optional(),
+    /** Colours per surface name; a section's `surface` picks one. */
+    surfaces: z.partialRecord(z.enum(SURFACE_NAMES), SurfaceColorsSchema).optional(),
+  })
+  .strict();
+
+export type Theme = z.infer<typeof ThemeSchema>;
 
 export const SiteSettingsSchema = z.object({
   /** `lang` of the document and the locale used for dates. */
@@ -57,6 +153,8 @@ export const SiteSettingsSchema = z.object({
   notFound: z.object({ title: z.string(), message: z.string(), homeLabel: z.string() }).optional(),
   /** Theme color overrides, keyed like the SDK color tokens (bg, text, accent, ...). */
   colors: z.record(z.string(), z.string()).default({}),
+  /** Theme tokens beyond the colours: fonts, page background and section surfaces. Absent: none is emitted. */
+  theme: ThemeSchema.optional(),
 });
 
 export type SiteSettings = z.infer<typeof SiteSettingsSchema>;

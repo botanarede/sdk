@@ -6,8 +6,15 @@
 import { createElement } from "react";
 import { renderToString, version as serverReactDomVersion } from "react-dom/server";
 import { resolve } from "../resolution/index.js";
-import { SiteDocumentSchema, type SiteDocument } from "../schema/site-document.js";
-import type { DataBinding, Page } from "../schema/tenant-config.js";
+import {
+  ASSET_PATH_PATTERN,
+  GENERIC_FONT_FAMILIES,
+  SURFACE_COLOR_KEYS,
+  SiteDocumentSchema,
+  type SiteDocument,
+  type SiteSettings,
+} from "../schema/site-document.js";
+import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../schema/tenant-config.js";
 import { colorTokens, lightColors } from "../theme/tokens.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import {
@@ -113,6 +120,14 @@ export interface RenderInput {
    * lowercase header token and the two must differ: an output check only, not a security control.
    */
   readonly apiHeaders?: ApiHeaderNames;
+  /**
+   * Files the site theme refers to (WOFF2 fonts, background images), supplied by the caller (the platform) at
+   * content-addressed paths `/_cms/assets/<sha256>.<ext>` with `ext` one of `woff2`, `png`, `jpg`, `webp`. They become
+   * release files with the `immutable` cache rule. The engine checks each path pattern, the SHA-256 of the content
+   * against the name and the type against the extension: checks that keep a release consistent, not a security
+   * control. Where the bytes come from, and who may supply them, is the platform's concern.
+   */
+  readonly assets?: readonly EngineFile[];
 }
 
 export type RenderReleaseResult =
@@ -148,7 +163,16 @@ interface Prepared {
   readonly origin: string;
   readonly runtimePath: string;
   readonly bindingsByPage: ReadonlyMap<string, readonly BoundSection[]>;
+  /** Surface names some rendered section uses, in the closed enum's order. */
+  readonly surfaces: readonly SurfaceName[];
 }
+
+const ASSET_TYPES: Readonly<Record<string, string>> = {
+  woff2: "font/woff2",
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+};
 
 function problem(code: RenderProblem["code"], message: string, path?: string): RenderProblem {
   return path === undefined ? { code, message } : { code, message, path };
@@ -198,6 +222,56 @@ function apiHeaderProblems(names: unknown): string[] {
   const { attestation, tenantHost } = names as Record<string, unknown>;
   if (messages.length === 0 && attestation === tenantHost) messages.push("apiHeaders names must differ");
   return messages;
+}
+
+/** Path pattern, content hash and type of each supplied asset; the messages name the index, never a value. */
+function assetProblems(assets: unknown): RenderProblem[] {
+  if (assets === undefined) return [];
+  if (!Array.isArray(assets)) return [problem("asset_invalid", "assets must be a list")];
+  const found: RenderProblem[] = [];
+  const seen = new Set<string>();
+  assets.forEach((asset: Partial<EngineFile> | null, index) => {
+    const at = `assets.${index}`;
+    const match = typeof asset?.path === "string" ? ASSET_PATH_PATTERN.exec(asset.path) : null;
+    if (!match || !(asset?.content instanceof Uint8Array)) {
+      found.push(problem("asset_invalid", "The asset is not bytes at a content-addressed asset path", at));
+      return;
+    }
+    if (sha256Hex(asset.content) !== match[1])
+      found.push(problem("asset_invalid", "The asset content does not match the hash in its path", at));
+    if (asset.type !== ASSET_TYPES[match[2]!])
+      found.push(problem("asset_invalid", "The asset type does not match its extension", at));
+    if (seen.has(asset.path!)) found.push(problem("asset_invalid", "The asset path is listed twice", at));
+    seen.add(asset.path!);
+  });
+  return found;
+}
+
+/** The theme's references to assets, font families and surfaces must all resolve: a miss is a problem, never a fallback. */
+function themeProblems(site: SiteSettings, assetPaths: ReadonlySet<string>): RenderProblem[] {
+  const theme = site.theme;
+  if (!theme) return [];
+  const found: RenderProblem[] = [];
+  const missing = (path: string) =>
+    found.push(problem("theme_asset_missing", "The theme refers to an asset that was not supplied", path));
+  theme.fontFaces?.forEach((face, index) => {
+    if (!assetPaths.has(face.src)) missing(`site.theme.fontFaces.${index}.src`);
+  });
+  if (theme.background?.image.startsWith("/") && !assetPaths.has(theme.background.image))
+    missing("site.theme.background.image");
+  const known = new Set<string>([...GENERIC_FONT_FAMILIES, ...(theme.fontFaces ?? []).map((face) => face.family)]);
+  for (const role of ["heading", "body"] as const)
+    theme.fonts?.[role]?.forEach((name, index) => {
+      if (!known.has(name))
+        found.push(
+          problem(
+            "theme_font_undefined",
+            "The font stack names a family with no font face and no generic family",
+            `site.theme.fonts.${role}.${index}`,
+          ),
+        );
+    });
+  return found;
 }
 
 /** Every check of a release, before any byte is produced; an empty problem list means the release can be rendered. */
@@ -250,6 +324,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   if (input.tagLoader !== undefined && (typeof input.tagLoader !== "string" || !TAG_LOADER.test(input.tagLoader)))
     problems.push(problem("invalid_tag_loader", "tagLoader is not an https URL"));
   for (const message of apiHeaderProblems(input.apiHeaders)) problems.push(problem("invalid_api_headers", message));
+  problems.push(...assetProblems(input.assets));
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
   if (!parsed.success) {
@@ -258,13 +333,38 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
     return { ok: false, problems };
   }
   const document = parsed.data;
+  problems.push(
+    ...themeProblems(
+      document.site,
+      // A malformed entry is already an `asset_invalid` problem; it only has no path to match here.
+      new Set(
+        Array.isArray(input.assets)
+          ? input.assets.flatMap((asset: Partial<EngineFile> | null) =>
+              typeof asset?.path === "string" ? [asset.path] : [],
+            )
+          : [],
+      ),
+    ),
+  );
 
   const publicTables = new Set(input.data.publicTables);
   const bindingsByPage = new Map<string, BoundSection[]>();
+  const usedSurfaces = new Set<SurfaceName>();
   for (const page of document.tenant.pages) {
     const bound: BoundSection[] = [];
     for (const slot of resolve(document.tenant, page.route).slots) {
       for (const instance of slot.instances) {
+        if (instance.surface) {
+          usedSurfaces.add(instance.surface);
+          if (!document.site.theme?.surfaces?.[instance.surface])
+            problems.push(
+              problem(
+                "theme_surface_undefined",
+                "The section names a surface the theme does not define",
+                `${page.route} ${instance.sectionId}`,
+              ),
+            );
+        }
         if (!instance.binding) continue;
         const path = `${page.route} ${instance.sectionId}`;
         const binding = instance.binding as DataBinding;
@@ -298,17 +398,72 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,
-    prepared: { input, document, origin: originOf(document), runtimePath: runtimes[0]!.path, bindingsByPage },
+    prepared: {
+      input,
+      document,
+      origin: originOf(document),
+      runtimePath: runtimes[0]!.path,
+      bindingsByPage,
+      surfaces: SURFACE_NAMES.filter((name) => usedSurfaces.has(name)),
+    },
   };
 }
 
-function themeCss(overrides: Record<string, string>): string {
-  const declarations = Object.entries(colorTokens).map(([key, token]) => {
-    const name = token.replace(/^var\((.*)\)$/, "$1");
-    const value = overrides[key] ?? (lightColors as unknown as Record<string, string>)[key]!;
-    return `${name}:${value.replace(/[;{}<>]/g, "")}`;
+const cssName = (token: string): string => token.replace(/^var\((.*)\)$/, "$1");
+const stripCss = (value: string): string => value.replace(/[;{}<>]/g, "");
+const GENERIC_FAMILIES: ReadonlySet<string> = new Set(GENERIC_FONT_FAMILIES);
+
+/** A font stack as a CSS value: quoted family names, a generic family last (`sans-serif` is appended when missing). */
+function fontStack(stack: readonly string[]): string {
+  const names = stack.map((name) => (GENERIC_FAMILIES.has(name) ? name : `"${name}"`));
+  return (GENERIC_FAMILIES.has(stack[stack.length - 1]!) ? names : [...names, "sans-serif"]).join(", ");
+}
+
+/**
+ * The page's `<style>`: the colour tokens as CSS variables, then, only for the theme fields the site sets, the
+ * `@font-face` rules, font, second-accent and background tokens and one scoped rule per used surface. A site without
+ * those fields gets the same text as before they existed.
+ */
+function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[]): string {
+  const { colors, theme } = site;
+  const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
+    const value = colors[key] ?? lightColors[key];
+    return `${cssName(colorTokens[key])}:${stripCss(value)}`;
   });
-  return `:root{${declarations.join(";")}}body{margin:0;font-family:system-ui,sans-serif;background:var(--cms-color-bg);color:var(--cms-color-text)}`;
+  if (colors.accent2 !== undefined) {
+    declarations.push(
+      `${cssName(colorTokens.accent2)}:${stripCss(colors.accent2)}`,
+      `${cssName(colorTokens.accent2Hover)}:${stripCss(colors.accent2Hover ?? colors.accent2)}`,
+      `${cssName(colorTokens.accent2Contrast)}:${stripCss(colors.accent2Contrast ?? colors.accentContrast ?? lightColors.accentContrast)}`,
+    );
+  }
+  if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
+  if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
+
+  const faces = (theme?.fontFaces ?? []).map(
+    (face) =>
+      `@font-face{font-family:"${face.family}";src:url("${face.src}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
+  );
+  const background = theme?.background;
+  // shortcut: the plain `background` shorthand stays when no image is set (byte-identical output); drop it once a release may change bytes.
+  const backgroundCss = background
+    ? `background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${background.image}")` +
+      (background.size ? `;background-size:${background.size}` : "") +
+      (background.repeat ? `;background-repeat:${background.repeat}` : "") +
+      (background.attachment ? `;background-attachment:${background.attachment}` : "") +
+      (background.position ? `;background-position:${background.position}` : "")
+    : "background:var(--cms-color-bg);color:var(--cms-color-text)";
+  const headings = theme?.fonts?.heading ? "h1,h2,h3,h4,h5,h6{font-family:var(--cms-font-heading)}" : "";
+  const surfaceRules = surfaces.map((name) => {
+    const set = theme?.surfaces?.[name] ?? {};
+    const variables = SURFACE_COLOR_KEYS.filter((key) => set[key] !== undefined).map(
+      (key) => `${cssName(colorTokens[key])}:${stripCss(set[key]!)}`,
+    );
+    return `[data-cms-surface="${name}"]{${[...variables, "background-color:var(--cms-color-bg)", "color:var(--cms-color-text)"].join(";")}}`;
+  });
+  // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
+  const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${surfaceRules.join("")}`;
 }
 
 const escapeAttribute = (value: string): string =>
@@ -393,7 +548,7 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
-    `<style>${themeCss(document.site.colors)}</style>` +
+    `<style>${themeCss(document.site, prepared.surfaces)}</style>` +
     `<script${document.site.gtmId ? ` data-gtm-container="${escapeAttribute(document.site.gtmId)}"` : ""}>${gtm}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
@@ -551,6 +706,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
       ),
     );
   }
+  for (const asset of input.assets ?? []) files.push(file(asset.path, asset.content, asset.type, "immutable"));
   const data = dataFiles(prepared);
   files.push(...data.files);
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -580,6 +736,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
     headerRules: [
       { match: "/**", set: "security" },
       { match: "/_cms/static/**", cache: "immutable" },
+      ...(input.assets && input.assets.length > 0 ? [{ match: "/_cms/assets/**", cache: "immutable" as const }] : []),
       { match: "/_cms/data/**", cache: "data", noindex: true },
       { match: RELEASE_MANIFEST_PATH, cache: "no-cache", noindex: true },
     ],

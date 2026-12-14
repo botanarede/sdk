@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Hex } from "../../src/render/hash.js";
-import type { CspOrigins, EngineAssets, RenderInput } from "../../src/render/index.js";
+import type { CspOrigins, EngineAssets, EngineFile, RenderInput } from "../../src/render/index.js";
 
 export const FIXTURES = join(__dirname, "..", "fixtures", "render");
 
@@ -128,3 +128,44 @@ export const EVENTS = [
   { id: "e4", title: "Synthetic later evening", date: "2026-12-20" },
 ];
 export const ALBUMS = [{ id: "a1", name: "Synthetic album", order: 1, cover: "/fixtures/wide.svg" }];
+
+/** A synthetic content-addressed asset: a `wOF2` header plus a seed for WOFF2, a few signature bytes otherwise. */
+export function assetFile(ext: "woff2" | "png" | "jpg" | "webp", seed: number): EngineFile {
+  const signature = ext === "woff2" ? [0x77, 0x4f, 0x46, 0x32] : [0x89, 0x50, 0x4e, 0x47];
+  const content = new Uint8Array([...signature, seed, seed + 1, seed + 2, 0, 0, 0]);
+  const type = { woff2: "font/woff2", png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[ext];
+  return { path: `/_cms/assets/${sha256Hex(content)}.${ext}`, content, type };
+}
+
+export const DISPLAY_FONT = assetFile("woff2", 1);
+export const FREE_FONT = assetFile("woff2", 2);
+export const BACKGROUND_IMAGE = assetFile("webp", 3);
+
+/** Tenant A with a full synthetic theme and surfaces on two sections; pair it with {@link THEME_ASSETS}. */
+export function themedDocument(): Record<string, any> {
+  const doc = fixture("tenant-a");
+  doc.site.colors = { ...doc.site.colors, accent2: "#cc6600", accent2Contrast: "#ffffff" };
+  doc.site.theme = {
+    fontFaces: [
+      { family: "Display Sample", src: DISPLAY_FONT.path, weight: "400", style: "normal" },
+      { family: "Free Sans", src: FREE_FONT.path, weight: "100 900" },
+    ],
+    fonts: {
+      heading: ["Display Sample", "Free Sans", "sans-serif"],
+      body: ["Free Sans", "sans-serif"],
+    },
+    background: {
+      image: BACKGROUND_IMAGE.path,
+      size: "cover",
+      repeat: "no-repeat",
+      attachment: "fixed",
+      position: "top",
+    },
+    surfaces: { dark: { bg: "#111111", text: "#ffffff", textMuted: "#cccccc" }, light: { bg: "#fafafa" } },
+  };
+  const home = doc.tenant.pages.find((page: any) => page.route === "/");
+  home.sections[0].surface = "dark";
+  return doc;
+}
+
+export const THEME_ASSETS: readonly EngineFile[] = [DISPLAY_FONT, FREE_FONT, BACKGROUND_IMAGE];

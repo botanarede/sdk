@@ -25,7 +25,7 @@ describe("root entry registry exports", () => {
   it("exports V1_COMPONENT_CONTRACTS record", async () => {
     const root = await import("../../src/core/index.js");
     expect(root.V1_COMPONENT_CONTRACTS).toBeDefined();
-    expect(Object.keys(root.V1_COMPONENT_CONTRACTS)).toHaveLength(19);
+    expect(Object.keys(root.V1_COMPONENT_CONTRACTS)).toHaveLength(23);
   });
 
   it("exports DataBindingSupportSchema", async () => {
@@ -57,7 +57,7 @@ describe("root entry registry exports", () => {
   it("can create a registry through root imports", async () => {
     const root = await import("../../src/core/index.js");
     const registry = root.createRegistry(root.V1_COMPONENT_CONTRACTS);
-    expect(registry.size).toBe(19);
+    expect(registry.size).toBe(23);
     expect(registry.has("HeroCarousel")).toBe(true);
     expect(Object.isFrozen(registry)).toBe(true);
   });

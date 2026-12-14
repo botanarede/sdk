@@ -71,6 +71,7 @@ const HeroCarouselOverlaySchema = z.object({
   tagline: z.string().optional(),
   ctaLabel: z.string().optional(),
   ctaHref: z.string().optional(),
+  align: z.enum(["center", "bottom-left"]).optional(),
 });
 
 const GalleryImageSchema = z.object({
@@ -104,7 +105,7 @@ const GalleryImageItemSchema = z.object({
 });
 
 const GallerySectionSchema = z.object({
-  title: z.string(),
+  title: z.string().optional(),
   images: z.array(GalleryImageItemSchema),
 });
 
@@ -116,7 +117,36 @@ const QuickLinkSchema = z.object({
 const SocialLinkSchema = z.object({
   platform: z.string(),
   url: z.string(),
+  icon: z.enum(["instagram", "whatsapp", "facebook", "youtube"]).optional(),
 });
+
+const OpeningHoursSchema = z.object({
+  day: z.string(),
+  value: z.string(),
+});
+
+const ImageWithAltSchema = z.object({
+  src: z.string(),
+  alt: z.string(),
+});
+
+const MenuTabSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+});
+
+const MenuRowSchema = z
+  .object({
+    group: z.string(),
+    name: z.string(),
+    origin: z.string().optional(),
+    description: z.string().optional(),
+    price: z.number(),
+    image: z.string().optional(),
+    order: z.number().optional(),
+  })
+  // Rows may carry other fields: `tabField` can name any of them.
+  .passthrough();
 
 // ---------------------------------------------------------------------------
 // 12 Shared Block Contracts
@@ -180,6 +210,8 @@ export const EventGridContract: ComponentContract = freeze({
     ticketEvent: z.string().optional(),
     locale: z.string().optional(),
     timeZone: z.string().optional(),
+    moreLink: QuickLinkSchema.optional(),
+    moreLinkPosition: z.enum(["heading", "bottom"]).optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
@@ -200,6 +232,9 @@ export const HeroCarouselContract: ComponentContract = freeze({
     interval: z.number().optional(),
     overlay: HeroCarouselOverlaySchema.optional(),
     height: z.string().optional(),
+    arrows: z.boolean().optional(),
+    prevLabel: z.string().optional(),
+    nextLabel: z.string().optional(),
   }),
   slots: ["main"],
   dataBinding: "none",
@@ -308,6 +343,7 @@ export const PhotoGalleryContract: ComponentContract = freeze({
   configSchema: z.object({
     sections: z.array(GallerySectionSchema).optional(),
     initialVisibleCount: z.number().optional(),
+    columns: z.number().int().min(1).max(6).optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
@@ -343,6 +379,9 @@ export const SiteFooterContract: ComponentContract = freeze({
     linksHeading: z.string().optional(),
     socialHeading: z.string().optional(),
     rightsText: z.string().optional(),
+    hours: z.array(OpeningHoursSchema).optional(),
+    hoursHeading: z.string().optional(),
+    about: z.array(z.string()).optional(),
   }),
   slots: ["footer"],
   dataBinding: "none",
@@ -530,7 +569,90 @@ export const SectionDialogContract: ComponentContract = freeze({
 });
 
 /**
- * All 19 v1 SDK component contracts as a frozen record.
+ * TextMedia — section component: heading, paragraphs and an optional image beside them.
+ * Category: section.
+ * Data Bindings: none (all content through direct props).
+ * Behaviors: none (links are direct anchors; tags are plain labels).
+ */
+export const TextMediaContract: ComponentContract = freeze({
+  category: "section",
+  configSchema: z.object({
+    heading: z.string().optional(),
+    paragraphs: z.array(z.string()).optional(),
+    image: ImageWithAltSchema.optional(),
+    imagePosition: z.enum(["left", "right"]).optional(),
+    tags: z.array(z.string()).optional(),
+    links: z.array(QuickLinkSchema).optional(),
+  }),
+  slots: ["main"],
+  dataBinding: "none",
+  declaredBehaviors: [],
+});
+
+/**
+ * MenuList — section component with collection binding: priced rows in tabs.
+ * Category: section.
+ * Data Bindings: collection (uses items ?? data as rows; the binding query chooses the menu).
+ * Behaviors: none (tab state is local).
+ */
+export const MenuListContract: ComponentContract = freeze({
+  category: "section",
+  configSchema: z.object({
+    items: z.array(MenuRowSchema).optional(),
+    heading: z.string().optional(),
+    tabs: z.array(MenuTabSchema).optional(),
+    tabField: z.string().optional(),
+    locale: z.string().optional(),
+    currency: z.string().optional(),
+    showImages: z.boolean().optional(),
+    showDescription: z.boolean().optional(),
+    emptyMessage: z.string().optional(),
+  }),
+  slots: ["main"],
+  dataBinding: "collection",
+  declaredBehaviors: [],
+});
+
+/**
+ * CtaBanner — section component: title, lines, an optional image and one call-to-action link.
+ * Category: section.
+ * Data Bindings: none (all content through direct props).
+ * Behaviors: none (the call to action is a direct anchor).
+ */
+export const CtaBannerContract: ComponentContract = freeze({
+  category: "section",
+  configSchema: z.object({
+    title: z.string().optional(),
+    lines: z.array(z.string()).optional(),
+    image: ImageWithAltSchema.optional(),
+    ctaLabel: z.string().optional(),
+    ctaHref: z.string().optional(),
+  }),
+  slots: ["main"],
+  dataBinding: "none",
+  declaredBehaviors: [],
+});
+
+/**
+ * FloatingContact — layout component for the footer slot: one fixed bottom-right contact link.
+ * Category: layout.
+ * Data Bindings: none (all content through direct props).
+ * Behaviors: none (a direct anchor, like the SiteFooter social links).
+ */
+export const FloatingContactContract: ComponentContract = freeze({
+  category: "layout",
+  configSchema: z.object({
+    href: z.string().optional(),
+    label: z.string().optional(),
+    icon: z.enum(["whatsapp", "phone", "mail"]).optional(),
+  }),
+  slots: ["footer"],
+  dataBinding: "none",
+  declaredBehaviors: [],
+});
+
+/**
+ * All 23 v1 SDK component contracts as a frozen record.
  * Can be passed directly to createRegistry() for the default v1 registry.
  * The map and its individual contracts are frozen to prevent external mutation.
  */
@@ -558,4 +680,9 @@ export const V1_COMPONENT_CONTRACTS: Readonly<Record<string, ComponentContract>>
   DeclaredForm: DeclaredFormContract,
   // added for the pilot-tenant parity run
   SectionDialog: SectionDialogContract,
+  // home-page primitives
+  TextMedia: TextMediaContract,
+  MenuList: MenuListContract,
+  CtaBanner: CtaBannerContract,
+  FloatingContact: FloatingContactContract,
 });

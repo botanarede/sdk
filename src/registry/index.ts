@@ -22,5 +22,9 @@ export {
   ContactSectionConnectedContract,
   ContactTabsAdvancedContract,
   RadarSectionContract,
+  TextMediaContract,
+  MenuListContract,
+  CtaBannerContract,
+  FloatingContactContract,
   V1_COMPONENT_CONTRACTS,
 } from "./v1-contracts.js";

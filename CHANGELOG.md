@@ -5,6 +5,17 @@ minor version and is listed under a "Breaking" line; an additive change or a fix
 
 ## Unreleased
 
+Home-page primitives (additive; the version number is set at release).
+
+- `/components` and the registry: four new components with contracts, `TextMedia`, `MenuList` (collection binding,
+  tabs), `CtaBanner` and `FloatingContact`; the registry has 23 keys. All their props are optional.
+- Additive optional props: `HeroCarousel` `overlay.align`, `arrows`, `prevLabel`, `nextLabel`; `PhotoGallery`
+  `columns` and an optional section `title`; `EventGrid` `moreLink` and `moreLinkPosition` (now declared in the
+  contract, so an invalid `moreLink` is refused by validation); `SiteFooter` `hours`, `hoursHeading`, `about` and
+  `social[].icon`.
+- `HeroCarousel`: the overlay container is no longer `aria-hidden`, so its heading, tagline and link reach assistive
+  technology. This is the only markup change for a document that sets none of the new props.
+
 Theme capabilities (additive; the version number is set at release).
 
 - `SiteSettings.theme` (optional): `fontFaces` and `fonts` (heading and body stacks), `background` and `surfaces`.

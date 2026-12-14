@@ -1,0 +1,134 @@
+{
+  "tenantId": "synthetic-home",
+  "name": "Synthetic Home",
+  "features": {},
+  "pages": [
+    {
+      "id": "home",
+      "title": "Home",
+      "route": "/",
+      "layoutId": "site",
+      "sections": [
+        {
+          "id": "hero",
+          "type": "HeroCarousel",
+          "slot": "main",
+          "props": {
+            "height": "50vh",
+            "arrows": true,
+            "prevLabel": "Earlier slide",
+            "nextLabel": "Later slide",
+            "slides": [
+              { "desktopImage": "/fixtures/wide.svg", "alt": "Synthetic wide image one" },
+              { "desktopImage": "/fixtures/wide.svg", "alt": "Synthetic wide image two" }
+            ],
+            "overlay": { "title": "Synthetic Place", "tagline": "A placeholder tagline", "align": "bottom-left" }
+          }
+        },
+        {
+          "id": "about",
+          "type": "TextMedia",
+          "slot": "main",
+          "surface": "dark",
+          "props": {
+            "heading": "About the place",
+            "paragraphs": ["First placeholder paragraph.", "Second placeholder paragraph."],
+            "image": { "src": "/fixtures/wide.svg", "alt": "Synthetic placeholder" },
+            "imagePosition": "left",
+            "tags": ["Alpha", "Beta", "Gamma"],
+            "links": [{ "label": "More about us", "href": "/about" }]
+          }
+        },
+        {
+          "id": "strip",
+          "type": "PhotoGallery",
+          "slot": "main",
+          "props": {
+            "columns": 3,
+            "sections": [
+              {
+                "images": [
+                  { "src": "/fixtures/wide.svg", "alt": "Synthetic photo one" },
+                  { "src": "/fixtures/wide.svg", "alt": "Synthetic photo two" },
+                  { "src": "/fixtures/wide.svg", "alt": "Synthetic photo three" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "agenda",
+          "type": "EventGrid",
+          "slot": "main",
+          "props": {
+            "heading": "Upcoming",
+            "moreLink": { "label": "See the full programme", "href": "/agenda" },
+            "moreLinkPosition": "bottom"
+          },
+          "binding": {
+            "type": "collection",
+            "path": "events",
+            "query": { "orderBy": "date", "orderDirection": "asc", "limit": 3 }
+          }
+        },
+        {
+          "id": "menu",
+          "type": "MenuList",
+          "slot": "main",
+          "props": {
+            "heading": "Menu",
+            "tabs": [
+              { "label": "Starters", "value": "starters" },
+              { "label": "Mains", "value": "mains" }
+            ],
+            "locale": "en-GB",
+            "currency": "EUR",
+            "showImages": true,
+            "showDescription": true
+          },
+          "binding": { "type": "collection", "path": "menu", "query": { "orderBy": "order" } }
+        },
+        {
+          "id": "booking",
+          "type": "CtaBanner",
+          "slot": "main",
+          "surface": "light",
+          "props": {
+            "title": "Book a table",
+            "lines": ["Open every day", "Placeholder line"],
+            "image": { "src": "/fixtures/wide.svg", "alt": "Synthetic placeholder" },
+            "ctaLabel": "Reserve",
+            "ctaHref": "https://booking.example.test/reserve"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "SiteFooter",
+          "slot": "footer",
+          "props": {
+            "brandName": "Synthetic Place",
+            "quickLinks": [{ "label": "Menu", "href": "/menu" }],
+            "social": [
+              { "platform": "Instagram", "url": "https://social.example.test/a", "icon": "instagram" },
+              { "platform": "Video", "url": "https://social.example.test/b", "icon": "youtube" }
+            ],
+            "hoursHeading": "Opening hours",
+            "hours": [
+              { "day": "Mon - Fri", "value": "09:00 - 18:00" },
+              { "day": "Sat", "value": "10:00 - 14:00" }
+            ],
+            "about": ["Placeholder about text."]
+          }
+        },
+        {
+          "id": "contact",
+          "type": "FloatingContact",
+          "slot": "footer",
+          "props": { "href": "https://chat.example.test/synthetic", "label": "Contact us", "icon": "whatsapp" }
+        }
+      ]
+    }
+  ],
+  "layouts": [{ "id": "site", "slots": [{ "id": "main" }, { "id": "footer" }] }],
+  "metadata": { "version": "1.0.0", "createdAt": "2026-01-01T00:00:00.000Z" }
+}

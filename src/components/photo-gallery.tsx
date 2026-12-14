@@ -27,7 +27,7 @@ interface GalleryImageItem {
 }
 
 interface GallerySection {
-  title: string;
+  title?: string;
   images: GalleryImageItem[];
 }
 
@@ -36,6 +36,13 @@ export function PhotoGallery(props: CmsComponentProps) {
   // Clamp initialVisibleCount to minimum of 1
   const initialVisibleCount = Math.max(1, (props.initialVisibleCount as number | undefined) ?? 12);
   const [visibleCount, setVisibleCount] = useState(initialVisibleCount);
+  const columns =
+    props.columns === undefined ? undefined : Math.min(6, Math.max(1, Math.round(props.columns as number)));
+  // `columns` columns when the width allows (each at least 140px, the 1px keeps rounding from dropping a column),
+  // fewer on narrow screens, with no media query: the track minimum is the larger of 140px and an Nth of the row.
+  const columnsTemplate = columns
+    ? `repeat(auto-fill, minmax(max(140px, calc((100% - ${columns - 1} * 0.5rem) / ${columns} - 1px)), 1fr))`
+    : undefined;
 
   if (isLoading(props)) {
     return createElement(
@@ -71,17 +78,25 @@ export function PhotoGallery(props: CmsComponentProps) {
       return createElement(
         "div",
         { key: sIndex, style: { marginBottom: "2rem" } },
-        createElement("h3", { style: { ...headingStyle, fontSize: "1.25rem" } }, gallerySection.title),
+        gallerySection.title
+          ? createElement("h3", { style: { ...headingStyle, fontSize: "1.25rem" } }, gallerySection.title)
+          : null,
         createElement(
           "div",
-          { style: gridStyle("200px", "0.5rem") },
+          {
+            style: columnsTemplate
+              ? { display: "grid", gridTemplateColumns: columnsTemplate, gap: "0.5rem" }
+              : gridStyle("200px", "0.5rem"),
+          },
           ...visibleImages.map((image, iIndex) =>
             createElement("img", {
               key: iIndex,
               ...imageAttributes(image.thumb ?? image.src, {
                 width: 384,
                 height: 256,
-                sizes: "(max-width: 768px) 50vw, 200px",
+                sizes: columns
+                  ? `(max-width: 768px) 50vw, ${Math.ceil(100 / columns)}vw`
+                  : "(max-width: 768px) 50vw, 200px",
                 loader: props.imageLoader,
               }),
               alt: image.alt,

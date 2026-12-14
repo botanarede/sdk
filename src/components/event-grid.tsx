@@ -19,6 +19,7 @@ import {
   emptyStyle,
   gridStyle,
   cardStyle,
+  externalLinkProps,
 } from "./helpers.js";
 
 interface EventItem {
@@ -155,8 +156,23 @@ export function EventGrid(props: CmsComponentProps) {
   const timeZone = props.timeZone as string | undefined;
   const structuredData = props.structuredData as EventStructuredData | undefined;
   const moreLink = props.moreLink as { label: string; href: string } | undefined;
+  const moreLinkAtBottom = props.moreLinkPosition === "bottom";
+  const moreLinkLinkStyle = { color: css.accent, fontWeight: 600 };
+  // The link under the grid, centred; with the default position it sits in the heading row instead.
+  const bottomLink =
+    moreLink && moreLinkAtBottom
+      ? createElement(
+          "p",
+          { style: { textAlign: "center" as const, marginTop: "1.5rem" } },
+          createElement(
+            "a",
+            { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+            moreLink.label,
+          ),
+        )
+      : null;
   const headingRow =
-    heading || moreLink
+    heading || (moreLink && !moreLinkAtBottom)
       ? createElement(
           "div",
           {
@@ -169,8 +185,12 @@ export function EventGrid(props: CmsComponentProps) {
             },
           },
           heading ? createElement("h2", { style: headingStyle }, heading) : null,
-          moreLink
-            ? createElement("a", { href: moreLink.href, style: { color: css.accent, fontWeight: 600 } }, moreLink.label)
+          moreLink && !moreLinkAtBottom
+            ? createElement(
+                "a",
+                { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+                moreLink.label,
+              )
             : null,
         )
       : null;
@@ -181,6 +201,7 @@ export function EventGrid(props: CmsComponentProps) {
       { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Events" },
       headingRow,
       createElement("p", { style: emptyStyle }, emptyMessage),
+      bottomLink,
     );
   }
 
@@ -273,5 +294,6 @@ export function EventGrid(props: CmsComponentProps) {
         ),
       ),
     ),
+    bottomLink,
   );
 }

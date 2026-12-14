@@ -97,6 +97,14 @@ const ComponentTypeSchema = z
   .regex(/^[A-Z][a-zA-Z0-9]*$/, "Component type must be PascalCase");
 
 /**
+ * Section surface names (closed set; more names are additive). The site theme defines the colours of each name
+ * (`site.theme.surfaces`); a section only picks one.
+ */
+export const SURFACE_NAMES = ["primary", "secondary", "dark", "light"] as const;
+export const SurfaceNameSchema = z.enum(SURFACE_NAMES);
+export type SurfaceName = z.infer<typeof SurfaceNameSchema>;
+
+/**
  * A section is a configured instance of a component within a page.
  */
 export const SectionSchema = z.object({
@@ -112,6 +120,8 @@ export const SectionSchema = z.object({
   feature: z.string().optional(),
   /** Optional data binding configuration */
   binding: DataBindingSchema.optional(),
+  /** Optional surface variant: the section is wrapped in `data-cms-surface` and takes that surface's theme colours. */
+  surface: SurfaceNameSchema.optional(),
 });
 
 export type Section = z.infer<typeof SectionSchema>;

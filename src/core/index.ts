@@ -16,6 +16,9 @@ export {
   type DataBinding,
   SectionSchema,
   type Section,
+  SURFACE_NAMES,
+  SurfaceNameSchema,
+  type SurfaceName,
   PageSchema,
   type Page,
   PageSeoSchema,
@@ -51,6 +54,8 @@ export {
   type SiteSettings,
   SiteDocumentSchema,
   type SiteDocument,
+  ThemeSchema,
+  type Theme,
 } from "../schema/index.js";
 
 export {

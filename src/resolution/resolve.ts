@@ -311,5 +311,6 @@ function resolveInstance(
     props,
     binding: section.binding ? structuredClone(section.binding) : null,
     declaredBehaviors,
+    ...(section.surface ? { surface: section.surface } : {}),
   });
 }

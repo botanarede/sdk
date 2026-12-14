@@ -8,7 +8,7 @@
  * Architecture: component registry, deterministic resolution,
  * stable ordering, no mutation.
  */
-import type { DataBinding } from "../schema/index.js";
+import type { DataBinding, SurfaceName } from "../schema/index.js";
 import type { BehaviorType } from "../registry/index.js";
 
 // ---------------------------------------------------------------------------
@@ -60,6 +60,8 @@ export interface ResolvedInstance {
   readonly binding: DataBinding | null;
   /** Declared behaviors from the component contract */
   readonly declaredBehaviors: readonly BehaviorType[];
+  /** Surface variant from the section; present only when the section sets one. */
+  readonly surface?: SurfaceName;
 }
 
 // ---------------------------------------------------------------------------

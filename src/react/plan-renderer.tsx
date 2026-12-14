@@ -136,14 +136,18 @@ export function PlanRenderer({ plan, components, renderError = defaultRenderErro
         continue;
       }
 
+      const element = createElement(Component, {
+        ...instance.props,
+        key: instance.sectionId,
+        sectionId: instance.sectionId,
+        dispatch,
+        renderSections,
+      });
+      // A section with a surface sits in a wrapper whose variables the theme defines; without one the tree is unchanged.
       elements.push(
-        createElement(Component, {
-          ...instance.props,
-          key: instance.sectionId,
-          sectionId: instance.sectionId,
-          dispatch,
-          renderSections,
-        }),
+        instance.surface
+          ? createElement("div", { key: instance.sectionId, "data-cms-surface": instance.surface }, element)
+          : element,
       );
     }
   }

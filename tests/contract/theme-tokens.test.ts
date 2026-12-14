@@ -26,6 +26,10 @@ describe("Theme Tokens", () => {
         "accent",
         "accentHover",
         "accentContrast",
+        // Second accent (Story 21.2): optional tokens, emitted only when the site sets `colors.accent2`.
+        "accent2",
+        "accent2Hover",
+        "accent2Contrast",
       ];
       const actualKeys = Object.keys(colorTokens).sort();
       const expectedKeys = [...uxContractKeys].sort();
@@ -41,11 +45,14 @@ describe("Theme Tokens", () => {
       expect(colorTokens.accent).toBe("var(--cms-color-accent)");
       expect(colorTokens.accentHover).toBe("var(--cms-color-accent-hover)");
       expect(colorTokens.accentContrast).toBe("var(--cms-color-accent-contrast)");
+      expect(colorTokens.accent2).toBe("var(--cms-color-accent-2)");
+      expect(colorTokens.accent2Hover).toBe("var(--cms-color-accent-2-hover)");
+      expect(colorTokens.accent2Contrast).toBe("var(--cms-color-accent-2-contrast)");
     });
 
     it("all values match the var(--cms-color-*) pattern", () => {
       for (const [, value] of Object.entries(colorTokens)) {
-        expect(value).toMatch(/^var\(--cms-color-[a-z-]+\)$/);
+        expect(value).toMatch(/^var\(--cms-color-[a-z0-9-]+\)$/);
       }
     });
 
@@ -68,7 +75,9 @@ describe("Theme Tokens", () => {
     });
 
     it("provides hex color values for all color token keys", () => {
-      const colorKeys = Object.keys(colorTokens);
+      // The default palette: the second-accent tokens have no default value (nothing is emitted unless set).
+      const colorKeys = Object.keys(lightColors);
+      expect(colorKeys).toHaveLength(8);
       for (const key of colorKeys) {
         expect((lightColors as unknown as Record<string, string>)[key]).toMatch(/^#[0-9a-fA-F]{6}$/);
       }
@@ -81,7 +90,9 @@ describe("Theme Tokens", () => {
 
   describe("darkColors", () => {
     it("provides hex color values for all color token keys", () => {
-      const colorKeys = Object.keys(colorTokens);
+      // The default palette: the second-accent tokens have no default value (nothing is emitted unless set).
+      const colorKeys = Object.keys(lightColors);
+      expect(colorKeys).toHaveLength(8);
       for (const key of colorKeys) {
         expect((darkColors as unknown as Record<string, string>)[key]).toMatch(/^#[0-9a-fA-F]{6}$/);
       }

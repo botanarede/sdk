@@ -11,6 +11,9 @@ export {
   type DataBinding,
   SectionSchema,
   type Section,
+  SURFACE_NAMES,
+  SurfaceNameSchema,
+  type SurfaceName,
   PageSchema,
   type Page,
   PageSeoSchema,
@@ -53,4 +56,11 @@ export {
   ReportsConfigSchema,
   type ReportsConfig,
 } from "./reports.js";
-export { SiteSettingsSchema, type SiteSettings, SiteDocumentSchema, type SiteDocument } from "./site-document.js";
+export {
+  SiteSettingsSchema,
+  type SiteSettings,
+  SiteDocumentSchema,
+  type SiteDocument,
+  ThemeSchema,
+  type Theme,
+} from "./site-document.js";

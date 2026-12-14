@@ -17,7 +17,9 @@ describe("renderRelease standalone option", () => {
   it("default render bytes are unchanged (byte regression, digests taken at main 43f8987, with the 300a07e CSP origins)", () => {
     const cspOrigins = CSP_ORIGINS_300A07E;
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
-      "d60baafa527e4d32b585adf43105f8700895fface948994436d8d4125c678b42",
+      // Story 21.2: new digest, taken after the inline body font stack became `var(--cms-font-body, <stack>)`;
+      // theme.test.ts proves the only change from the previous digest (d60baafa...) is that stack.
+      "1fe63319c18515006f77fbad4755f91abba72fee07d0e89129bc96a23c97000c",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",

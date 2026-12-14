@@ -3,9 +3,9 @@
 All notable changes to `@botanarede/sdk` are listed here. While the package is `0.x`, a breaking change bumps the
 minor version and is listed under a "Breaking" line; an additive change or a fix bumps the patch version.
 
-## Unreleased
+## 0.1.1 - 2026-12-14
 
-Home-page primitives (additive; the version number is set at release).
+Home-page primitives (additive).
 
 - `/components` and the registry: four new components with contracts, `TextMedia`, `MenuList` (collection binding,
   tabs), `CtaBanner` and `FloatingContact`; the registry has 23 keys. All their props are optional.
@@ -14,9 +14,11 @@ Home-page primitives (additive; the version number is set at release).
   contract, so an invalid `moreLink` is refused by validation); `SiteFooter` `hours`, `hoursHeading`, `about` and
   `social[].icon`.
 - `HeroCarousel`: the overlay container is no longer `aria-hidden`, so its heading, tagline and link reach assistive
-  technology. This is the only markup change for a document that sets none of the new props.
+  technology. This and the `target="_blank" rel="noopener noreferrer"` that an external (`http:` or `https:`)
+  `EventGrid` `moreLink` now carries are the only element and attribute changes for an existing document; the inline section font-stack
+  text is the other change (see Theme capabilities).
 
-Theme capabilities (additive; the version number is set at release).
+Theme capabilities (additive).
 
 - `SiteSettings.theme` (optional): `fontFaces` and `fonts` (heading and body stacks), `background` and `surfaces`.
   `colors` takes `accent2`, `accent2Hover` and `accent2Contrast`. `Section.surface` (`primary | secondary | dark |

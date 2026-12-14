@@ -3,6 +3,23 @@
 All notable changes to `@botanarede/sdk` are listed here. While the package is `0.x`, a breaking change bumps the
 minor version and is listed under a "Breaking" line; an additive change or a fix bumps the patch version.
 
+## Unreleased
+
+Theme capabilities (additive; the version number is set at release).
+
+- `SiteSettings.theme` (optional): `fontFaces` and `fonts` (heading and body stacks), `background` and `surfaces`.
+  `colors` takes `accent2`, `accent2Hover` and `accent2Contrast`. `Section.surface` (`primary | secondary | dark |
+light`) wraps the section in `data-cms-surface`. New exports: `ThemeSchema`, `SURFACE_NAMES`, `SurfaceNameSchema`.
+- `/render`: `RenderInput.assets` takes server-supplied files at content-addressed `/_cms/assets/<sha256>.<ext>`
+  paths (`woff2`, `png`, `jpg`, `webp`), written as `immutable` release files. `themeCss` emits `@font-face`, font,
+  second-accent, background and surface rules only for the fields that are set.
+- `/contracts`: `RENDER_PROBLEM_CODES` appends `asset_invalid`, `theme_asset_missing`, `theme_surface_undefined` and
+  `theme_font_undefined`.
+- `/theme`, `/components`: `colorTokens` and the component `css` map gain `accent2`, `accent2Hover`, `accent2Contrast`
+  (no default value is emitted).
+- One-time release change: the inline section font stack becomes `var(--cms-font-body, <same stack>)`, so every page
+  with sections has new bytes at its next render and the same computed style.
+
 ## 0.1.0
 
 First version.

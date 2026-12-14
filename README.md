@@ -36,6 +36,21 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `react-markdown` | `>=10`     | Markdown blocks in `/components` (optional)          |
 | `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional) |
 
+## Theme
+
+The site theme is data in the site document, rendered by the engine as CSS variables (design tokens); components read
+only those variables. Beyond `site.colors` (which also takes `accent2`, `accent2Hover` and `accent2Contrast` for a
+second accent), the optional `site.theme` holds `fontFaces` and `fonts` (heading and body family stacks), `background`
+(image, size, repeat, attachment, position) and `surfaces` (colours for `primary`, `secondary`, `dark` and `light`).
+A section picks a surface with `surface`; it is wrapped in `data-cms-surface="<name>"`. Nothing is emitted for a field
+that is not set.
+
+Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
+content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The
+engine checks the path, hash and type so a release stays consistent; it does not authorize or validate the files, and
+it names no font provider. A theme reference to an asset, font family or surface that is not there is a render problem
+(`theme_asset_missing`, `theme_font_undefined`, `theme_surface_undefined`; `asset_invalid` for a bad asset).
+
 ## CLI
 
 The package installs a `botanarede` bin:

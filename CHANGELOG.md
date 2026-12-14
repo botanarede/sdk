@@ -16,7 +16,10 @@ light`) wraps the section in `data-cms-surface`. New exports: `ThemeSchema`, `SU
 - `/contracts`: `RENDER_PROBLEM_CODES` appends `asset_invalid`, `theme_asset_missing`, `theme_surface_undefined` and
   `theme_font_undefined`.
 - `/theme`, `/components`: `colorTokens` and the component `css` map gain `accent2`, `accent2Hover`, `accent2Contrast`
-  (no default value is emitted).
+  (no default value is emitted). In the `ColorTokens` type the three keys are optional, so existing values of that
+  type stay valid (not breaking); `colorTokens` itself is typed `Required<ColorTokens>`.
+- With a body font stack set, the page `body` rule uses `var(--cms-font-body, system-ui,sans-serif)`, so the header and
+  footer follow the token; without one the rule is unchanged.
 - One-time release change: the inline section font stack becomes `var(--cms-font-body, <same stack>)`, so every page
   with sections has new bytes at its next render and the same computed style.
 

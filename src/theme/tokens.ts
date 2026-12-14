@@ -51,10 +51,13 @@ export interface ColorTokens {
   readonly accent: string;
   readonly accentHover: string;
   readonly accentContrast: string;
-  /** Second accent. Optional token: the render engine emits it only when the site sets `colors.accent2`. */
-  readonly accent2: string;
-  readonly accent2Hover: string;
-  readonly accent2Contrast: string;
+  /**
+   * Second accent. Optional keys, so a `ColorTokens` value written before they existed stays valid; the SDK's own
+   * `colorTokens` always has them. The render engine emits them only when the site sets `colors.accent2`.
+   */
+  readonly accent2?: string;
+  readonly accent2Hover?: string;
+  readonly accent2Contrast?: string;
 }
 
 /**
@@ -72,7 +75,7 @@ export interface ColorValues {
   readonly accentContrast: string;
 }
 
-export const colorTokens: ColorTokens = Object.freeze({
+export const colorTokens: Required<ColorTokens> = Object.freeze({
   bg: "var(--cms-color-bg)",
   surface: "var(--cms-color-surface)",
   border: "var(--cms-color-border)",

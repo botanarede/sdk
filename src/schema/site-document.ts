@@ -152,17 +152,7 @@ export const SiteSettingsSchema = z.object({
   /** Texts of the not-found page (defaults are English). */
   notFound: z.object({ title: z.string(), message: z.string(), homeLabel: z.string() }).optional(),
   /** Theme color overrides, keyed like the SDK color tokens (bg, text, accent, ...). */
-  colors: z
-    .record(z.string(), z.string())
-    .superRefine((colors, ctx) => {
-      // The second accent keys are new: held to a plain CSS value. The older keys keep their free strings.
-      for (const key of ["accent2", "accent2Hover", "accent2Contrast"] as const) {
-        const value = colors[key];
-        if (value !== undefined && !CSS_VALUE.safeParse(value).success)
-          ctx.addIssue({ code: "custom", message: "Not a plain CSS value", path: [key] });
-      }
-    })
-    .default({}),
+  colors: z.record(z.string(), z.string()).default({}),
   /** Theme tokens beyond the colours: fonts, page background and section surfaces. Absent: none is emitted. */
   theme: ThemeSchema.optional(),
 });

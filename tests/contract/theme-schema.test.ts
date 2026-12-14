@@ -79,16 +79,17 @@ describe("site document theme schema", () => {
     ).toBe(true);
   });
 
-  it("refuses a section surface outside the closed set and an unsafe second-accent colour", () => {
+  it("refuses a section surface outside the closed set", () => {
     expect(SectionSchema.safeParse({ id: "a", type: "Text", surface: "neon" }).success).toBe(false);
     expect(SectionSchema.safeParse({ id: "a", type: "Text", surface: "light" }).success).toBe(true);
+  });
+
+  it("colours stay free strings: an existing document with any accent2 value still parses (the engine strips it)", () => {
     const doc = fixture("tenant-a");
-    for (const bad of ["#c60;x:y", "url(x)", 'red"']) {
-      doc.site.colors = { accent2: bad };
-      expect(SiteDocumentSchema.safeParse(doc).success).toBe(false);
+    for (const value of ["#c60;x:y", "url(x)", 'red"', "#c60"]) {
+      doc.site.colors = { accent2: value, accent2Hover: value, accent2Contrast: value };
+      expect(SiteDocumentSchema.safeParse(doc).success).toBe(true);
     }
-    doc.site.colors = { accent2: "#c60", accent2Hover: "#a40", accent2Contrast: "#fff" };
-    expect(SiteDocumentSchema.safeParse(doc).success).toBe(true);
   });
 });
 

@@ -336,7 +336,14 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   problems.push(
     ...themeProblems(
       document.site,
-      new Set(Array.isArray(input.assets) ? input.assets.map((asset) => asset.path) : []),
+      // A malformed entry is already an `asset_invalid` problem; it only has no path to match here.
+      new Set(
+        Array.isArray(input.assets)
+          ? input.assets.flatMap((asset: Partial<EngineFile> | null) =>
+              typeof asset?.path === "string" ? [asset.path] : [],
+            )
+          : [],
+      ),
     ),
   );
 
@@ -454,7 +461,9 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[]): string 
     );
     return `[data-cms-surface="${name}"]{${[...variables, "background-color:var(--cms-color-bg)", "color:var(--cms-color-text)"].join(";")}}`;
   });
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:system-ui,sans-serif;${backgroundCss}}${headings}${surfaceRules.join("")}`;
+  // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
+  const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${surfaceRules.join("")}`;
 }
 
 const escapeAttribute = (value: string): string =>

@@ -3,11 +3,15 @@
  * surfaces), the `assets` input, and the guarantee that a document without the new fields renders as before.
  * Synthetic data and synthetic font bytes only.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderRelease, renderPage, type RenderInput } from "../../src/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
 import {
   BACKGROUND_IMAGE,
+  CONFIG_REVISION,
+  CSP_ORIGINS_300A07E,
   DISPLAY_FONT,
   FREE_FONT,
   THEME_ASSETS,
@@ -44,7 +48,7 @@ describe("AC1: page background", () => {
   it("emits the image properties on body and keeps the colour token as the fallback", () => {
     const style = homeStyle(themed());
     expect(style).toContain(
-      `body{margin:0;font-family:system-ui,sans-serif;background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${BACKGROUND_IMAGE.path}");background-size:cover;background-repeat:no-repeat;background-attachment:fixed;background-position:top}`,
+      `body{margin:0;font-family:var(--cms-font-body, system-ui,sans-serif);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${BACKGROUND_IMAGE.path}");background-size:cover;background-repeat:no-repeat;background-attachment:fixed;background-position:top}`,
     );
   });
 
@@ -152,6 +156,21 @@ describe("AC3: second accent", () => {
     expect(only({ accent2: "#c60", accentContrast: "#eee" })).toContain("--cms-color-accent-2-contrast:#eee");
   });
 
+  it("an unsafe value in an existing document is stripped like any other colour, not refused", () => {
+    const style = homeStyle(
+      inputFor("tenant-a", {
+        document: (() => {
+          const doc = fixture("tenant-a");
+          doc.site.colors = { ...doc.site.colors, accent2: "#c60;}body{x:y", accent2Contrast: "red<" };
+          return doc;
+        })(),
+      }),
+    );
+    // `;`, `{`, `}`, `<` and `>` are removed, so the value cannot end its declaration or open a rule.
+    expect(style).toContain("--cms-color-accent-2:#c60bodyx:y;--cms-color-accent-2-hover:#c60bodyx:y;");
+    expect(style).toContain("--cms-color-accent-2-contrast:red");
+  });
+
   it("unset: no accent-2 variable is emitted", () => {
     expect(homeStyle(inputFor("tenant-a"))).not.toContain("accent-2");
   });
@@ -227,6 +246,19 @@ describe("AC5: release assets", () => {
     }
   });
 
+  it("a null, undefined or non-object entry is an asset_invalid problem, never a crash", () => {
+    for (const entry of [null, undefined, 42, "x"]) {
+      for (const input of [
+        inputFor("tenant-a", { assets: [entry] as never }),
+        themed({ assets: [DISPLAY_FONT, entry] as never }),
+      ]) {
+        const codes = problemsOf(input).map((p) => p.code);
+        expect(codes).toContain("asset_invalid");
+      }
+    }
+    expect(problemsOf(inputFor("tenant-a", { assets: "nope" as never })).map((p) => p.code)).toEqual(["asset_invalid"]);
+  });
+
   it("an asset the theme does not use is still written; without assets there is no assets rule", () => {
     const extra = assetFile("jpg", 5);
     const { byPath } = rendered(inputFor("tenant-a", { assets: [extra] }));
@@ -278,28 +310,23 @@ describe("AC6: documents without the new fields", () => {
   }
 
   it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack", () => {
-    // The 300a07e CSP origins, as in the standalone and API-header regressions.
-    const csp = {
-      script: [
-        "https://www.googletagmanager.com",
-        "https://www.google.com/recaptcha/",
-        "https://www.gstatic.com/recaptcha/",
-      ],
-      connect: [
-        "https://www.googletagmanager.com",
-        "https://*.google-analytics.com",
-        "https://*.analytics.google.com",
-        "https://content-firebaseappcheck.googleapis.com",
-        "https://www.google.com/recaptcha/",
-      ],
-      frame: ["https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"],
-    };
+    const csp = CSP_ORIGINS_300A07E;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
       "d60baafa527e4d32b585adf43105f8700895fface948994436d8d4125c678b42",
     );
     expect(digestBeforeBodyFont(inputFor("tenant-b", { cspOrigins: csp }))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",
     );
+    // The hello-world template (no theme), digest taken on main with the same synthetic engine files and identity.
+    const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
+    expect(
+      digestBeforeBodyFont(
+        inputFor("tenant-a", {
+          document: helloWorld,
+          identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
+        }),
+      ),
+    ).toBe("253471ff556ec6b5291d7d20f2637f48172b64d5814c20dc58100aee17c7855b");
     // And the change itself is real: the section markup carries the token.
     const home = text(rendered(inputFor("tenant-a")).byPath.get("/index.html")!.content);
     expect(home).toContain(`var(--cms-font-body, ${BODY_FONT_STACK})`);

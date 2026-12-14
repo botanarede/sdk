@@ -26,7 +26,7 @@ describe("Theme Tokens", () => {
         "accent",
         "accentHover",
         "accentContrast",
-        // Second accent (Story 21.2): optional tokens, emitted only when the site sets `colors.accent2`.
+        // Second accent : optional tokens, emitted only when the site sets `colors.accent2`.
         "accent2",
         "accent2Hover",
         "accent2Contrast",

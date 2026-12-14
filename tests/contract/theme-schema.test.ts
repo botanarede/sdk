@@ -1,5 +1,5 @@
 /**
- * Story 21.2 schema: the optional `site.theme`, the second-accent colour keys and the section `surface`.
+ * Theme schema: the optional `site.theme`, the second-accent colour keys and the section `surface`.
  * Synthetic data only.
  */
 import { describe, expect, it } from "vitest";

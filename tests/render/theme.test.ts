@@ -1,5 +1,5 @@
 /**
- * Story 21.2: the theme capabilities the render engine emits (page background, hosted fonts, second accent, section
+ * Theme capabilities: what the render engine emits the render engine emits (page background, hosted fonts, second accent, section
  * surfaces), the `assets` input, and the guarantee that a document without the new fields renders as before.
  * Synthetic data and synthetic font bytes only.
  */

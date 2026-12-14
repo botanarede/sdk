@@ -136,6 +136,11 @@ export const buttonStyle: CSSProperties = {
   cursor: "pointer",
 };
 
+/** Attributes of an anchor to `href`: an external `http(s)` target opens in a new tab without an opener. */
+export function externalLinkProps(href: string): { target?: string; rel?: string } {
+  return /^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
 /** Link styles */
 export const linkStyle: CSSProperties = {
   color: css.accent,

@@ -27,7 +27,7 @@ interface GalleryImageItem {
 }
 
 interface GallerySection {
-  title: string;
+  title?: string;
   images: GalleryImageItem[];
 }
 
@@ -36,6 +36,9 @@ export function PhotoGallery(props: CmsComponentProps) {
   // Clamp initialVisibleCount to minimum of 1
   const initialVisibleCount = Math.max(1, (props.initialVisibleCount as number | undefined) ?? 12);
   const [visibleCount, setVisibleCount] = useState(initialVisibleCount);
+  // shortcut: a fixed column count has no narrow-screen rule (an inline style cannot carry a media query); reduce it in the document or add a container query when a tenant needs six columns on a phone.
+  const columns =
+    props.columns === undefined ? undefined : Math.min(6, Math.max(1, Math.round(props.columns as number)));
 
   if (isLoading(props)) {
     return createElement(
@@ -71,10 +74,16 @@ export function PhotoGallery(props: CmsComponentProps) {
       return createElement(
         "div",
         { key: sIndex, style: { marginBottom: "2rem" } },
-        createElement("h3", { style: { ...headingStyle, fontSize: "1.25rem" } }, gallerySection.title),
+        gallerySection.title
+          ? createElement("h3", { style: { ...headingStyle, fontSize: "1.25rem" } }, gallerySection.title)
+          : null,
         createElement(
           "div",
-          { style: gridStyle("200px", "0.5rem") },
+          {
+            style: columns
+              ? { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: "0.5rem" }
+              : gridStyle("200px", "0.5rem"),
+          },
           ...visibleImages.map((image, iIndex) =>
             createElement("img", {
               key: iIndex,

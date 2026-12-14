@@ -33,8 +33,8 @@ import type { ComponentContract } from "../../src/registry/index.js";
 // ---------------------------------------------------------------------------
 
 describe("V1 Component Contracts", () => {
-  it("V1_COMPONENT_CONTRACTS contains exactly 19 entries", () => {
-    expect(Object.keys(V1_COMPONENT_CONTRACTS)).toHaveLength(19);
+  it("V1_COMPONENT_CONTRACTS contains exactly 23 entries", () => {
+    expect(Object.keys(V1_COMPONENT_CONTRACTS)).toHaveLength(23);
   });
 
   it("all 15 keys are PascalCase", () => {
@@ -44,9 +44,9 @@ describe("V1 Component Contracts", () => {
     }
   });
 
-  it("all 19 contracts can be registered without collision", () => {
+  it("all 23 contracts can be registered without collision", () => {
     const registry = createRegistry(V1_COMPONENT_CONTRACTS);
-    expect(registry.size).toBe(19);
+    expect(registry.size).toBe(23);
   });
 
   it("registry contract map is frozen after creation", () => {
@@ -71,6 +71,12 @@ describe("V1 Component Contracts", () => {
       "StructuredData",
     ];
     for (const name of expectedShared) {
+      expect(V1_COMPONENT_CONTRACTS).toHaveProperty(name);
+    }
+  });
+
+  it("contains the 4 home-page primitive names", () => {
+    for (const name of ["TextMedia", "MenuList", "CtaBanner", "FloatingContact"]) {
       expect(V1_COMPONENT_CONTRACTS).toHaveProperty(name);
     }
   });

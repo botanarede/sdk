@@ -37,3 +37,9 @@ export { formatEventDate } from "./event-grid.js";
 
 // Added for the pilot-tenant parity run
 export { SectionDialog } from "./section-dialog.js";
+
+// Home-page primitives
+export { TextMedia } from "./text-media.js";
+export { MenuList } from "./menu-list.js";
+export { CtaBanner } from "./cta-banner.js";
+export { FloatingContact } from "./floating-contact.js";

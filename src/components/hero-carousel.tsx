@@ -36,6 +36,8 @@ interface HeroOverlay {
   ctaHref?: string;
   /** Several call-to-action links; external ones open in a new tab. */
   actions?: { label: string; href: string }[];
+  /** Where the overlay text sits; the default is the centre. */
+  align?: "center" | "bottom-left";
 }
 
 export function HeroCarousel(props: CmsComponentProps) {
@@ -59,6 +61,9 @@ export function HeroCarousel(props: CmsComponentProps) {
   const interval = (props.interval as number | undefined) ?? 5000;
   const overlay = props.overlay as HeroOverlay | undefined;
   const height = (props.height as string) ?? "60vh";
+  const arrows = (props.arrows as boolean | undefined) ?? false;
+  const prevLabel = (props.prevLabel as string | undefined) ?? "Previous slide";
+  const nextLabel = (props.nextLabel as string | undefined) ?? "Next slide";
 
   // Clamp currentSlide when slides array shrinks
   useEffect(() => {
@@ -147,6 +152,53 @@ export function HeroCarousel(props: CmsComponentProps) {
     padding: "2rem",
   };
 
+  const alignedOverlayStyle =
+    overlay?.align === "bottom-left"
+      ? {
+          ...overlayStyle,
+          alignItems: "flex-start",
+          justifyContent: "flex-end",
+          textAlign: "left" as const,
+        }
+      : overlayStyle;
+
+  const arrowStyle = (side: "left" | "right") => ({
+    position: "absolute" as const,
+    top: "50%",
+    [side]: "1rem",
+    transform: "translateY(-50%)",
+    zIndex: 10,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "2.5rem",
+    height: "2.5rem",
+    border: "none",
+    borderRadius: "50%",
+    background: "rgba(0,0,0,0.4)",
+    color: "#ffffff",
+    cursor: "pointer",
+    padding: 0,
+  });
+
+  const chevron = (direction: "prev" | "next") =>
+    createElement(
+      "svg",
+      {
+        width: 20,
+        height: 20,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round" as const,
+        strokeLinejoin: "round" as const,
+        "aria-hidden": true,
+        focusable: false,
+      },
+      createElement("path", { d: direction === "prev" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7" }),
+    );
+
   const dotContainerStyle = {
     position: "absolute" as const,
     bottom: "1rem",
@@ -226,7 +278,7 @@ export function HeroCarousel(props: CmsComponentProps) {
     overlay
       ? createElement(
           "div",
-          { style: overlayStyle, "aria-hidden": true },
+          { style: alignedOverlayStyle },
           overlay.logo
             ? createElement("img", {
                 src: overlay.logo,
@@ -272,6 +324,31 @@ export function HeroCarousel(props: CmsComponentProps) {
                 ),
               )
             : null,
+        )
+      : null,
+    // Previous and next buttons
+    arrows && slides.length > 1
+      ? createElement(
+          "button",
+          {
+            type: "button",
+            "aria-label": prevLabel,
+            onClick: () => goToSlide((currentSlide - 1 + slides.length) % slides.length),
+            style: arrowStyle("left"),
+          },
+          chevron("prev"),
+        )
+      : null,
+    arrows && slides.length > 1
+      ? createElement(
+          "button",
+          {
+            type: "button",
+            "aria-label": nextLabel,
+            onClick: () => goToSlide((currentSlide + 1) % slides.length),
+            style: arrowStyle("right"),
+          },
+          chevron("next"),
         )
       : null,
     // Navigation dots

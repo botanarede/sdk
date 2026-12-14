@@ -16,6 +16,7 @@ import {
   errorStyle,
   linkStyle,
 } from "./helpers.js";
+import { icon } from "./icons.js";
 
 interface QuickLink {
   label: string;
@@ -25,6 +26,13 @@ interface QuickLink {
 interface SocialLink {
   platform: string;
   url: string;
+  /** A drawn icon instead of the platform name as text; the name stays the link's accessible name. */
+  icon?: "instagram" | "whatsapp" | "facebook" | "youtube";
+}
+
+interface OpeningHours {
+  day: string;
+  value: string;
 }
 
 interface FooterLocation {
@@ -66,9 +74,20 @@ export function SiteFooter(props: CmsComponentProps) {
   const linksHeading = (props.linksHeading as string | undefined) ?? "Links";
   const socialHeading = (props.socialHeading as string | undefined) ?? "Social";
   const rightsText = (props.rightsText as string | undefined) ?? "All rights reserved.";
+  const hours = (props.hours as OpeningHours[] | undefined) ?? [];
+  const hoursHeading = (props.hoursHeading as string | undefined) ?? "Opening hours";
+  const about = (props.about as string[] | undefined) ?? [];
 
   // Empty state: no brand, no links, no social
-  if (!brandName && !tagline && quickLinks.length === 0 && social.length === 0 && !location) {
+  if (
+    !brandName &&
+    !tagline &&
+    quickLinks.length === 0 &&
+    social.length === 0 &&
+    !location &&
+    hours.length === 0 &&
+    about.length === 0
+  ) {
     return createElement(
       "footer",
       {
@@ -167,8 +186,9 @@ export function SiteFooter(props: CmsComponentProps) {
                       style: { ...linkStyle, fontSize: "0.875rem" },
                       target: "_blank",
                       rel: "noopener noreferrer",
+                      ...(item.icon ? { "aria-label": item.platform } : {}),
                     },
-                    item.platform,
+                    item.icon ? icon(item.icon) : item.platform,
                   ),
                 ),
               ),
@@ -223,7 +243,45 @@ export function SiteFooter(props: CmsComponentProps) {
               : null,
           )
         : null,
+      // Opening hours: a two-column list of day and value
+      hours.length > 0
+        ? createElement(
+            "div",
+            { "data-footer-hours": true },
+            createElement(
+              "h3",
+              { style: { fontWeight: 600, marginBottom: "0.75rem", fontSize: "0.875rem" } },
+              hoursHeading,
+            ),
+            createElement(
+              "dl",
+              { style: { display: "grid", gridTemplateColumns: "auto 1fr", gap: "0.5rem 1rem", margin: 0 } },
+              ...hours.flatMap((entry, index) => [
+                createElement("dt", { key: `day-${index}`, style: { fontSize: "0.875rem" } }, entry.day),
+                createElement(
+                  "dd",
+                  { key: `value-${index}`, style: { fontSize: "0.875rem", color: css.textMuted, margin: 0 } },
+                  entry.value,
+                ),
+              ]),
+            ),
+          )
+        : null,
     ),
+    // About text, below the columns
+    about.length > 0
+      ? createElement(
+          "div",
+          { "data-footer-about": true, style: { maxWidth: "1200px", margin: "2rem auto 0" } },
+          ...about.map((paragraph, index) =>
+            createElement(
+              "p",
+              { key: index, style: { color: css.textMuted, fontSize: "0.875rem", marginBottom: "0.75rem" } },
+              paragraph,
+            ),
+          ),
+        )
+      : null,
     // Copyright
     createElement(
       "p",

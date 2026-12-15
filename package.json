@@ -1,6 +1,6 @@
 {
   "name": "@botanarede/sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Tenant-agnostic site SDK: schemas, registry, React components, theme, render engine, API contracts and the botanarede CLI.",
   "keywords": [

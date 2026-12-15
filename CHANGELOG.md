@@ -4,9 +4,9 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
-## Unreleased
+## 0.1.2 - 2026-12-15
 
-Neutral tag manager field and a consent default of denied. No version number is set here; the release step sets it.
+Neutral tag manager field and a consent default of denied.
 
 - **Breaking:** `site.gtmId` is replaced by `site.tagManager.containerId` (a safe token of at most 64 characters, for
   example `SYNTH01`); the SDK no longer checks a provider id format. `gtmBootstrap` is renamed `tagBootstrap`, and the

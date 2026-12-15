@@ -30,7 +30,6 @@ import { applyDeferred, planBinding, todayIn, type BindingPlan } from "./binding
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "./export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "./hash.js";
 import {
-  gtmBootstrap,
   jsonLdBlocks,
   notFoundHeadTags,
   originOf,
@@ -38,6 +37,7 @@ import {
   robotsTxt,
   serializeJsonLd,
   sitemapXml,
+  tagBootstrap,
 } from "./seo.js";
 import { INERT_API } from "./inert-api.js";
 import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
@@ -484,9 +484,9 @@ function releaseIdOf(input: RenderInput): string {
 }
 
 /** Inline executable scripts of a page (their CSP hashes go into the manifest). */
-function gtmScript(prepared: Prepared): string {
+function tagScript(prepared: Prepared): string {
   const { tracking, tagLoader } = prepared.input;
-  return gtmBootstrap(prepared.document.site.gtmId, tracking === true ? tagLoader : undefined);
+  return tagBootstrap(prepared.document.site.tagManager?.containerId, tracking === true ? tagLoader : undefined);
 }
 
 /** The payload's `apiHeaders` field, or nothing: without the input the key is absent, so the bytes stay as before. */
@@ -544,12 +544,13 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
 function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string, jsonLd: readonly unknown[]): string {
   const { document, input } = prepared;
   const releaseMeta = `${input.identity.tenantId} ${releaseIdOf(input)} ${input.identity.kind} ${input.identity.revision} ${input.identity.configRevision}`;
-  const gtm = gtmScript(prepared);
+  const tag = tagScript(prepared);
+  const containerId = document.site.tagManager?.containerId;
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
     `<style>${themeCss(document.site, prepared.surfaces)}</style>` +
-    `<script${document.site.gtmId ? ` data-gtm-container="${escapeAttribute(document.site.gtmId)}"` : ""}>${gtm}</script>` +
+    `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
   const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prepared.runtimePath}"></script>`;
@@ -711,7 +712,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   files.push(...data.files);
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
-  const inlineScriptHashes = [cspHash(gtmScript(prepared))];
+  const inlineScriptHashes = [cspHash(tagScript(prepared))];
   const manifest: ReleaseManifest = {
     schema: 4,
     release: {

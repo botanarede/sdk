@@ -46,7 +46,7 @@ export function formatEventDate(value: string, locale?: string, timeZone?: strin
   );
 }
 
-/** Analytics hook for a ticket click: one `dataLayer` entry (GTM convention). */
+/** Analytics hook for a ticket click: one `dataLayer` entry (a plain event object). */
 function pushTicketEvent(eventName: string, item: EventItem): void {
   if (typeof window === "undefined") return;
   const host = window as unknown as { dataLayer?: unknown[] };

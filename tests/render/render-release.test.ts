@@ -299,7 +299,7 @@ describe("manifest neutrality", () => {
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     // The hash is the one of the inline bootstrap that is actually in every page.
     const html = text(result.files.find((f) => f.path === "/index.html")!.content);
-    const inline = /<script data-gtm-container="[^"]*">([^<]*)<\/script>/.exec(html)![1]!;
+    const inline = /<script data-tag-container="[^"]*">([^<]*)<\/script>/.exec(html)![1]!;
     expect(cspHash(inline)).toBe(result.manifest.inlineScriptHashes[0]);
   });
 });

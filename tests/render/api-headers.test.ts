@@ -81,7 +81,8 @@ describe("API header names as an engine input", () => {
   it("pinned release digest of a render with apiHeaders (and the 300a07e CSP origins)", () => {
     expect(releaseDigest(inputFor("tenant-a", { cspOrigins: CSP_ORIGINS_300A07E, apiHeaders: NAMES }))).toBe(
       // Theme change: re-taken after the inline body font stack became `var(--cms-font-body, <stack>)` (was 7146825a...).
-      "f4bb84af5e8a288cf226e91e8cee152af8988c8f96b4afd1ed2782bacd2a8c85",
+      // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
+      "9db55fcd33bd683ba90b3ba97f33516e1650d1f39af5d122f40ec77087ac735b",
     );
   });
 

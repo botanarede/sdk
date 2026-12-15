@@ -1,7 +1,32 @@
 # Changelog
 
-All notable changes to `@botanarede/sdk` are listed here. While the package is `0.x`, a breaking change bumps the
-minor version and is listed under a "Breaking" line; an additive change or a fix bumps the patch version.
+All notable changes to `@botanarede/sdk` are listed here. While the package is `0.x`, every release bumps the patch
+version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
+only for a large milestone, by owner decision.
+
+## Unreleased
+
+Neutral tag manager field and a consent default of denied. No version number is set here; the release step sets it.
+
+- **Breaking:** `site.gtmId` is replaced by `site.tagManager.containerId` (a safe token of at most 64 characters, for
+  example `SYNTH01`); the SDK no longer checks a provider id format. `gtmBootstrap` is renamed `tagBootstrap`, and the
+  page marker `data-gtm-container` is renamed `data-tag-container`. A document that still has `site.gtmId` fails
+  validation with "`site.gtmId` was removed; use `site.tagManager.containerId`". There is no compatibility mapping.
+- With a container set, the inline bootstrap pushes a consent default of `denied` for `analytics_storage`,
+  `ad_storage`, `ad_user_data` and `ad_personalization` before the container start and the loader. A page without a
+  container renders byte for byte as before. A page with a container changes: new inline script text (so a new
+  Content-Security-Policy hash) and the renamed marker.
+- New developer guide `docs/tag-manager-and-consent.md` and a README section "Tag manager and consent".
+
+Migration:
+
+| before 23.0                                                 | with 23.0                                  |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| `site.gtmId: "<id>"`                                        | `site.tagManager: { containerId: "<id>" }` |
+| `gtmBootstrap(id, loaderUrl)` from `@botanarede/sdk/render` | `tagBootstrap(id, loaderUrl)`              |
+| `<script data-gtm-container="...">`                         | `<script data-tag-container="...">`        |
+
+One line per site document; a document without `site.gtmId` stays unchanged: `jq 'if .site.gtmId then .site.tagManager = {containerId: .site.gtmId} | del(.site.gtmId) else . end' site.json`.
 
 ## 0.1.1 - 2026-12-14
 

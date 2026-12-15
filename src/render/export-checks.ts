@@ -40,7 +40,7 @@ export function logoOnlyProblems(doc: unknown): string[] {
   const pages = (Array.isArray(d?.tenant?.pages) ? d!.tenant!.pages : []) as Array<Record<string, unknown> | null>;
   if (pages.length !== 1 || pages[0]?.route !== "/") problems.push("logo-only: one page with route /");
   if (pages.some((page) => isSet(page?.sections))) problems.push("logo-only: no sections");
-  for (const key of ["nav", "menuLinks", "footer", "gtmId", "redirects", "image"]) {
+  for (const key of ["nav", "menuLinks", "footer", "tagManager", "redirects", "image"]) {
     if (isSet(site[key])) problems.push(`logo-only: no site.${key}`);
   }
   if (pages.some((page) => isSet((page?.seo as Record<string, unknown> | undefined)?.image)))

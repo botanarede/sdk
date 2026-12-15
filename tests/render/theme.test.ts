@@ -312,7 +312,8 @@ describe("AC6: documents without the new fields", () => {
   it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack", () => {
     const csp = CSP_ORIGINS_300A07E;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
-      "d60baafa527e4d32b585adf43105f8700895fface948994436d8d4125c678b42",
+      // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
+      "e75fa80960b3225db3cbf5312817c1965b87eded6524262d1ad68d6fe0c50aa1",
     );
     expect(digestBeforeBodyFont(inputFor("tenant-b", { cspOrigins: csp }))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",

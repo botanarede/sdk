@@ -14,17 +14,21 @@ const TAG_LOADER_300A07E = "https://www.googletagmanager.com/gtm.js?id=";
 function inlineScript(overrides: Partial<RenderInput>): string {
   const page = renderPage(inputFor("tenant-a", overrides), "/");
   if (!page.ok) throw new Error(JSON.stringify(page.problems));
-  return /<script data-gtm-container="[^"]*">([^<]*)<\/script>/.exec(page.html)![1]!;
+  return /<script data-tag-container="[^"]*">([^<]*)<\/script>/.exec(page.html)![1]!;
 }
 
+const CONSENT_DEFAULT =
+  '(function(){window.dataLayer.push(arguments);})("consent","default",{"ad_personalization":"denied","ad_storage":"denied","ad_user_data":"denied","analytics_storage":"denied"});';
 const BASE =
-  'window.dataLayer=window.dataLayer||[];window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:"GTM-SYNTH01"});';
+  "window.dataLayer=window.dataLayer||[];" +
+  CONSENT_DEFAULT +
+  'window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:"SYNTH01"});';
 
 describe("tag manager loader URL as an engine input", () => {
   it("with the 300a07e URL and tracking on, the inline script equals the one the engine hard-coded, byte for byte", () => {
     expect(inlineScript({ tracking: true, tagLoader: TAG_LOADER_300A07E })).toBe(
       BASE +
-        '(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id="+"GTM-SYNTH01";document.head.appendChild(s);})();',
+        '(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id="+"SYNTH01";document.head.appendChild(s);})();',
     );
   });
 

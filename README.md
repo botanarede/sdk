@@ -74,6 +74,14 @@ wiring, authentication, tenant resolution, rate limits, secrets, data, mail or h
 package. Everything that is not API (components, render engine, theme, schemas, registry, resolution, behaviours,
 React bindings) is fully implemented here. `pnpm verify` enforces this on the packed tarball.
 
+## Tag manager and consent
+
+A site document may set `site.tagManager.containerId` (a short opaque token). The engine then renders one inline script
+with a consent default of `denied` for `analytics_storage`, `ad_storage`, `ad_user_data` and `ad_personalization`,
+followed by the container start. The container script loads only when the platform passes `tracking` and a loader URL.
+Without the field, pages are unchanged. The field is a value the server stores, never a security control. See
+[docs/tag-manager-and-consent.md](https://github.com/botanarede/sdk/blob/main/docs/tag-manager-and-consent.md).
+
 ## Security
 
 Security is enforced server-side; nothing in this package is a security control. Authentication, tenant isolation and
@@ -85,8 +93,9 @@ vulnerability, see [SECURITY.md](SECURITY.md).
 
 While the package is `0.x`:
 
-- A breaking change bumps the minor version (`0.1.x` to `0.2.0`) and adds a "Breaking" line to `CHANGELOG.md`.
-- An additive change or a fix bumps the patch version.
+- Every release bumps the patch version, including a breaking one. A breaking release adds a "Breaking" line with a
+  migration note to `CHANGELOG.md`.
+- A minor bump (`0.2.0`) happens only for a large milestone, by owner decision.
 - `1.0.0` is released by owner decision.
 - Consumers pin exact versions (`--save-exact`).
 

@@ -15,7 +15,7 @@
       "url": "/fixtures/wide.svg",
       "alt": "Synthetic venue banner"
     },
-    "gtmId": "GTM-SYNTH01",
+    "tagManager": { "containerId": "SYNTH01" },
     "jsonLd": [
       {
         "@context": "https://schema.org",

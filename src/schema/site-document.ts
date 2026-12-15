@@ -105,6 +105,9 @@ export const ThemeSchema = z
 
 export type Theme = z.infer<typeof ThemeSchema>;
 
+/** A generic safe token: it is placed in an inline script and in a URL query, so only these characters are allowed. */
+export const TAG_CONTAINER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+
 export const SiteSettingsSchema = z.object({
   /** `lang` of the document and the locale used for dates. */
   locale: z.string().default("en"),
@@ -127,11 +130,17 @@ export const SiteSettingsSchema = z.object({
   keywords: z.array(z.string()).default([]),
   /** Default Open Graph image. */
   image: z.object({ url: z.string().min(1), alt: z.string().default("") }).optional(),
-  /** Google Tag Manager container id; the loader runs only with `SITE_TRACKING=on`. */
-  gtmId: z
-    .string()
-    .regex(/^GTM-[A-Z0-9]+$/)
+  /**
+   * Tag manager settings. `containerId` is an opaque short token the server stores; the container loader renders only
+   * when the platform passes `tracking` and a loader URL, and the provider's own id format is checked server-side.
+   * shortcut: only the container id lives here; add fields when a second tag manager setting exists.
+   */
+  tagManager: z
+    .object({ containerId: z.string().regex(TAG_CONTAINER_ID_PATTERN) })
+    .strict()
     .optional(),
+  /** Removed key, kept only to refuse a document that still sets it with an explicit message (no compatibility shim). */
+  gtmId: z.never({ error: "`site.gtmId` was removed; use `site.tagManager.containerId`" }).optional(),
   /** Site-wide structured data (organisation, business) rendered on every page. */
   jsonLd: z.array(z.record(z.string(), z.unknown())).default([]),
   /** Extra paths kept out of crawlers besides `noindex` pages. */

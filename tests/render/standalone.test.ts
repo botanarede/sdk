@@ -19,7 +19,8 @@ describe("renderRelease standalone option", () => {
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
       // Theme change: new digest, taken after the inline body font stack became `var(--cms-font-body, <stack>)`;
       // theme.test.ts proves the only change from the previous digest (d60baafa...) is that stack.
-      "1fe63319c18515006f77fbad4755f91abba72fee07d0e89129bc96a23c97000c",
+      // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
+      "7653137b79e10b1c3f8ed32abf52dd58ef5470984675c7e6536f905a96bf23c6",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",

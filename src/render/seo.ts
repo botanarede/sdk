@@ -129,17 +129,24 @@ export function robotsTxt(document: SiteDocument): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Consent defaults pushed before any container starts: the four storage keys (analytics_storage, ad_storage, ad_user_data, ad_personalization) are denied. */
+const CONSENT_DEFAULT =
+  '"ad_personalization":"denied","ad_storage":"denied","ad_user_data":"denied","analytics_storage":"denied"';
+
 /**
- * Inline tag manager bootstrap. `dataLayer` always exists (the site pushes its own events there); the container script
- * loads only when the caller gives its `loaderUrl` (the container id is appended URL-encoded), so previews and tests
- * send no tracking traffic. The engine names no loader origin.
+ * Inline tag manager bootstrap. `dataLayer` always exists (the site pushes its own events there). With a container id
+ * it first pushes the consent default (denied), then the container start, then loads the container script only when
+ * the caller gives its `loaderUrl` (the container id is appended URL-encoded), so previews and tests send no tracking
+ * traffic. The engine names no loader origin. The consent push is an `arguments` object, the form the container reads.
+ * shortcut: the start event keys are those the container loader expects; move them to a provider adapter when the consent contract lands.
  */
-export function gtmBootstrap(gtmId: string | undefined, loaderUrl?: string): string {
+export function tagBootstrap(containerId: string | undefined, loaderUrl?: string): string {
   const init = "window.dataLayer=window.dataLayer||[];";
-  if (!gtmId) return init;
-  const start = `window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:${JSON.stringify(gtmId)}});`;
+  if (!containerId) return init;
+  const consent = `(function(){window.dataLayer.push(arguments);})("consent","default",{${CONSENT_DEFAULT}});`;
+  const start = `window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:${JSON.stringify(containerId)}});`;
   const loader = loaderUrl
-    ? `(function(){var s=document.createElement("script");s.async=true;s.src=${JSON.stringify(loaderUrl)}+${JSON.stringify(encodeURIComponent(gtmId))};document.head.appendChild(s);})();`
+    ? `(function(){var s=document.createElement("script");s.async=true;s.src=${JSON.stringify(loaderUrl)}+${JSON.stringify(encodeURIComponent(containerId))};document.head.appendChild(s);})();`
     : "";
-  return init + start + loader;
+  return init + consent + start + loader;
 }

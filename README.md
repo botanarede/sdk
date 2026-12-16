@@ -45,6 +45,15 @@ second accent), the optional `site.theme` holds `fontFaces` and `fonts` (heading
 A section picks a surface with `surface`; it is wrapped in `data-cms-surface="<name>"`. Nothing is emitted for a field
 that is not set.
 
+`site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
+entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
+the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,
+carries the site `background` or none, byte for byte as before. There is no "no background" value: a page that should
+show no image gets none by not being listed while the site sets no `background`. A key that is not a page `id` of the
+document is an `invalid_document` render problem (path `site.theme.pageBackgrounds.<key>`), and an image that is an
+asset path and was not supplied in `assets` is `theme_asset_missing` (path `site.theme.pageBackgrounds.<pageId>.image`).
+The engine checks that the document is consistent; who may set a page background is decided by the platform.
+
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The
 engine checks the path, hash and type so a release stays consistent; it does not authorize or validate the files, and

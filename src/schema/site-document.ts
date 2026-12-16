@@ -69,6 +69,9 @@ const BackgroundSchema = z
   })
   .strict();
 
+/** Cap on `pageBackgrounds` entries (owner decision 2026-12-16). */
+const MAX_PAGE_BACKGROUNDS = 32;
+
 /** The colours one surface sets, keyed like the SDK colour tokens. Omitted keys keep the page's value. */
 export const SURFACE_COLOR_KEYS = [
   "bg",
@@ -98,6 +101,16 @@ export const ThemeSchema = z
     fonts: z.object({ heading: FontStackSchema.optional(), body: FontStackSchema.optional() }).strict().optional(),
     /** Page background image; `colors.bg` stays the fallback colour. */
     background: BackgroundSchema.optional(),
+    /**
+     * Background per page, keyed by page `id` (the engine checks each key against the document's pages). A page with
+     * an entry uses it instead of `background`; there is no "no background" value. At most 32 entries.
+     */
+    pageBackgrounds: z
+      .record(z.string().min(1), BackgroundSchema)
+      .refine((entries) => Object.keys(entries).length <= MAX_PAGE_BACKGROUNDS, {
+        message: `At most ${MAX_PAGE_BACKGROUNDS} page backgrounds`,
+      })
+      .optional(),
     /** Colours per surface name; a section's `surface` picks one. */
     surfaces: z.partialRecord(z.enum(SURFACE_NAMES), SurfaceColorsSchema).optional(),
   })

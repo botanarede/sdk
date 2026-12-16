@@ -248,7 +248,11 @@ function assetProblems(assets: unknown): RenderProblem[] {
 }
 
 /** The theme's references to assets, font families and surfaces must all resolve: a miss is a problem, never a fallback. */
-function themeProblems(site: SiteSettings, assetPaths: ReadonlySet<string>): RenderProblem[] {
+function themeProblems(
+  site: SiteSettings,
+  assetPaths: ReadonlySet<string>,
+  pageIds: ReadonlySet<string>,
+): RenderProblem[] {
   const theme = site.theme;
   if (!theme) return [];
   const found: RenderProblem[] = [];
@@ -259,6 +263,18 @@ function themeProblems(site: SiteSettings, assetPaths: ReadonlySet<string>): Ren
   });
   if (theme.background?.image.startsWith("/") && !assetPaths.has(theme.background.image))
     missing("site.theme.background.image");
+  for (const [pageId, background] of Object.entries(theme.pageBackgrounds ?? {})) {
+    if (!pageIds.has(pageId))
+      found.push(
+        problem(
+          "invalid_document",
+          "The theme sets a page background for an id that is not a page of the document",
+          `site.theme.pageBackgrounds.${pageId}`,
+        ),
+      );
+    else if (background.image.startsWith("/") && !assetPaths.has(background.image))
+      missing(`site.theme.pageBackgrounds.${pageId}.image`);
+  }
   const known = new Set<string>([...GENERIC_FONT_FAMILIES, ...(theme.fontFaces ?? []).map((face) => face.family)]);
   for (const role of ["heading", "body"] as const)
     theme.fonts?.[role]?.forEach((name, index) => {
@@ -344,6 +360,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
             )
           : [],
       ),
+      new Set(document.tenant.pages.map((page) => page.id)),
     ),
   );
 
@@ -422,9 +439,10 @@ function fontStack(stack: readonly string[]): string {
 /**
  * The page's `<style>`: the colour tokens as CSS variables, then, only for the theme fields the site sets, the
  * `@font-face` rules, font, second-accent and background tokens and one scoped rule per used surface. A site without
- * those fields gets the same text as before they existed.
+ * those fields gets the same text as before they existed. With `pageId`, a `theme.pageBackgrounds` entry for that
+ * page replaces the site background in the page's `body` rule.
  */
-function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[]): string {
+function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?: string): string {
   const { colors, theme } = site;
   const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
     const value = colors[key] ?? lightColors[key];
@@ -444,7 +462,10 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[]): string 
     (face) =>
       `@font-face{font-family:"${face.family}";src:url("${face.src}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
   );
-  const background = theme?.background;
+  // A page entry replaces the site background in that page's own rule, so no property of the site one leaks in.
+  const pageEntries = theme?.pageBackgrounds;
+  const background =
+    pageId !== undefined && pageEntries && Object.hasOwn(pageEntries, pageId) ? pageEntries[pageId] : theme?.background;
   // shortcut: the plain `background` shorthand stays when no image is set (byte-identical output); drop it once a release may change bytes.
   const backgroundCss = background
     ? `background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${background.image}")` +
@@ -541,7 +562,13 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
   }));
 }
 
-function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string, jsonLd: readonly unknown[]): string {
+function documentHtml(
+  prepared: Prepared,
+  payload: SitePayload,
+  headTags: string,
+  jsonLd: readonly unknown[],
+  pageId?: string,
+): string {
   const { document, input } = prepared;
   const releaseMeta = `${input.identity.tenantId} ${releaseIdOf(input)} ${input.identity.kind} ${input.identity.revision} ${input.identity.configRevision}`;
   const tag = tagScript(prepared);
@@ -549,7 +576,7 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
-    `<style>${themeCss(document.site, prepared.surfaces)}</style>` +
+    `<style>${themeCss(document.site, prepared.surfaces, pageId)}</style>` +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
@@ -593,7 +620,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     bindings: payloadBindings(bound),
     ...apiHeadersOf(input),
   };
-  return documentHtml(prepared, payload, pageHeadTags(document, page), jsonLdBlocks(document, page));
+  return documentHtml(prepared, payload, pageHeadTags(document, page), jsonLdBlocks(document, page), page.id);
 }
 
 function notFoundHtml(prepared: Prepared): string {

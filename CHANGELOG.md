@@ -4,6 +4,19 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## Unreleased
+
+Per-page background in the site theme.
+
+- New optional `site.theme.pageBackgrounds`: a record from a page `id` to the existing `background` shape (same
+  closed syntax and image-path rule), at most 32 entries. A page with an entry renders that background in its own
+  HTML, with `colors.bg` as the fallback colour; every other page renders exactly as before. There is no "no
+  background" value.
+- A key that is not a page `id` is an `invalid_document` render problem; an asset-path image that was not supplied in
+  `assets` is a `theme_asset_missing` problem at `site.theme.pageBackgrounds.<pageId>.image`.
+- A document without `pageBackgrounds` renders byte for byte as in 0.1.2, and the Content-Security-Policy is
+  unchanged. The SDK adds no security control: who may set a page background is decided by the platform.
+
 ## 0.1.2 - 2026-12-15
 
 Neutral tag manager field and a consent default of denied.

@@ -31,7 +31,7 @@ As an SDK consumer, I want pure generator functions in the `./deploy` subpath so
 - Returns a `GitHubPagesArtifact` object (metadata only), not a workflow file.
 - `GitHubPagesArtifact` shape (from `src/deploy/index.ts`):
   - `outputDir: string` — the directory to upload (defaults to `"out"` when omitted)
-  - `gaps: readonly DeployGap[]` — requirements the host cannot fulfill (headers, redirects, proxy, cleanUrls, notFound)
+  - `gaps: readonly DeployGap[]` — one per `manifest.requires` entry GitHub Pages cannot fulfil. GitHub Pages gaps are `headers`, `redirects` and `proxy` only: it serves `404.html` and extension-less `.html` URLs, so `notFound` and `cleanUrls` are supported, not gaps.
   - `environment: "github-pages"`
   - `permissions: { readonly pages: "write"; readonly idToken: "write" }`
 - Deterministic: byte-for-byte identical output for the same input (stable ordering of gaps).
@@ -45,6 +45,10 @@ As an SDK consumer, I want pure generator functions in the `./deploy` subpath so
   - `capabilities: DeployCapabilities` — per-requirement boolean matrix for the target
   - `files: readonly DeployConfigFiles[]` — config files to write (each with `path` and `content`)
   - `gaps: readonly DeployGap[]` — a `DeployGap` for each entry of `manifest.requires` the target cannot fulfil; no other error signalling and no new error codes
+  - Per-target `DeployCapabilities` (the implementation's matrix):
+    - `github-pages`: `headers: false`, `redirects: false`, `proxy: false`, `cleanUrls: true`, `notFound: true`
+    - `cloudflare-pages`: `headers: true`, `redirects: true`, `proxy: false`, `cleanUrls: true`, `notFound: true`
+    - `netlify`: `headers: true`, `redirects: true`, `proxy: true`, `cleanUrls: true`, `notFound: true`
 - Deterministic: byte-for-byte identical output for the same input (stable ordering of files and gaps).
 - Gap reporting is part of the plan and the artifact; no side effects. For a valid `ReleaseManifest`, the function never throws.
 
@@ -62,7 +66,7 @@ As an SDK consumer, I want pure generator functions in the `./deploy` subpath so
 
 ## Dev Notes
 
-- The `./deploy` subpath imports only `contracts` (Zod schemas and types from `src/contracts` and `src/schema`).
+- The `./deploy` subpath imports only `zod`, types from `src/contracts` and its own modules under `src/deploy` (the deploy leaf rule in `scripts/verify-boundaries.mjs`); `src/schema` is not reachable from `deploy`.
 - No new runtime dependencies.
 - No new `dist/deploy` files and no new tsdown entry: the four generators are bundled into the existing `dist/deploy/index.mjs` entry; the allow-list line in `scripts/verify-package.mjs` remains `/^dist\/deploy\/index\.(?:mjs|d\.ts)$/`.
 - CLI `deploy` command, host CLI adapters, and the adapter `plan()` method are out of scope.
@@ -84,7 +88,7 @@ As an SDK consumer, I want pure generator functions in the `./deploy` subpath so
 
 The `dist/deploy` bundle must remain a pure leaf:
 
-- **verify-boundaries.mjs** enforces that `deploy` imports only `contracts`, no `fetch`, no `node:` built-ins, no environment reads, no credentials in `dist/deploy`.
+- **verify-boundaries.mjs** enforces that `deploy` imports only `zod`, `src/contracts` and `src/deploy`, and scans `src/deploy` for `fetch`, `node:` built-ins and environment reads. Credential patterns are covered by **verify-neutrality.mjs**.
 - **verify-package.mjs** forbids `node:child_process` and `process.env` in `dist/deploy` and keeps the single allow-list line `/^dist\/deploy\/index\.(?:mjs|d\.ts)$/` unchanged.
 - New `src/deploy/generators.ts` is bundled into `dist/deploy/index.mjs` via the existing tsdown entry; no new emitted file.
 

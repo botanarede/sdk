@@ -9,6 +9,12 @@
  * No process spawn, no network, no environment read in this subpath.
  */
 import type { ReleaseManifest, ReleaseRequirement } from "../contracts/index.js";
+import {
+  computeDeployPlan as computeDeployPlanGenerator,
+  generateGitHubPagesArtifact as generateGitHubPagesArtifactGenerator,
+  generateHeadersFile as generateHeadersFileGenerator,
+  generateRedirectsFile as generateRedirectsFileGenerator,
+} from "./generators.js";
 
 // -----------------------------------------------------------------------------
 // Host Targets
@@ -165,3 +171,19 @@ export type GenerateGitHubPagesArtifact = (manifest: ReleaseManifest, outputDir?
  * Pure function, no I/O.
  */
 export type ComputeDeployPlan = (manifest: ReleaseManifest, hostTarget: HostTarget) => DeployPlan;
+
+// -----------------------------------------------------------------------------
+// Pure Generator Implementations
+// -----------------------------------------------------------------------------
+
+/** Generate a Cloudflare/Netlify `_headers` file from the release manifest. */
+export const generateHeadersFile: GenerateHeadersFile = generateHeadersFileGenerator;
+
+/** Generate a Cloudflare/Netlify `_redirects` file from the release manifest. */
+export const generateRedirectsFile: GenerateRedirectsFile = generateRedirectsFileGenerator;
+
+/** Generate the GitHub Pages artifact metadata from the release manifest. */
+export const generateGitHubPagesArtifact: GenerateGitHubPagesArtifact = generateGitHubPagesArtifactGenerator;
+
+/** Compute a deploy plan for a given target and manifest. */
+export const computeDeployPlan: ComputeDeployPlan = computeDeployPlanGenerator;

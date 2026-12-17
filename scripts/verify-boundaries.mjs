@@ -6,6 +6,7 @@ import ts from "typescript";
 export const ENTRY_PATHS = {
   root: "src/core/index.ts",
   contracts: "src/contracts/index.ts",
+  deploy: "src/deploy/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
   components: "src/components/index.ts",
@@ -18,6 +19,7 @@ export const ENTRY_PATHS = {
 const SDK_SUBPATHS = {
   "@botanarede/sdk": "root",
   "@botanarede/sdk/contracts": "contracts",
+  "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
   "@botanarede/sdk/components": "components",
@@ -228,6 +230,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   const entryDirectories = Object.fromEntries(Object.entries(entryFiles).map(([name, path]) => [name, dirname(path)]));
   // Contracts are a leaf every entry may import (checked separately below).
   // The render engine composes root, react, theme and components; no other entry reaches it.
+  // Deploy is a leaf that may import only contracts; no other entry may import deploy.
   const rules = [
     ["root", ["react", "theme", "components", "operations", "cli", "render"]],
     ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render"]],
@@ -237,6 +240,17 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["operations", ["react", "theme", "components", "cli", "render"]],
     ["cli", ["react", "theme", "components", "render"]],
     ["render", ["operations", "cli"]],
+    // Deploy isolation: no other entry may import deploy.
+    ["root", ["deploy"]],
+    ["contracts", ["deploy"]],
+    ["react", ["deploy"]],
+    ["theme", ["deploy"]],
+    ["components", ["deploy"]],
+    ["operations", ["deploy"]],
+    ["cli", ["deploy"]],
+    ["render", ["deploy"]],
+    // Deploy is a leaf that may import only contracts; no other entry may import deploy.
+    ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -274,6 +288,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   }
 
   errors.push(...(await verifyContractsLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
   return [...new Set(errors)].sort();
@@ -302,6 +317,34 @@ async function verifyContractsLeaf(projectRoot, files) {
     if (/\bfetch\s*\(/.test(code)) errors.push(`contracts leaf rule: ${label} calls fetch`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`contracts leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Deploy leaf rule: `src/deploy` imports only `zod`, `src/contracts` and itself, and holds no
+ * I/O: no `fetch`, no `node:` built-in, no environment read.
+ */
+async function verifyDeployLeaf(projectRoot, files) {
+  const errors = [];
+  const deployRoot = resolve(projectRoot, "src/deploy");
+  const contractsRoot = resolve(projectRoot, "src/contracts");
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(deployRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !(isInside(deployRoot, target) || isInside(contractsRoot, target))) {
+        errors.push(`deploy leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`deploy leaf rule: ${label} calls fetch`);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`deploy leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`deploy leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

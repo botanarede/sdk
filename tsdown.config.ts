@@ -23,6 +23,17 @@ export default defineConfig([
     },
   },
   {
+    // Self-host static deploy contracts. Types and generator contracts only.
+    // Imports only from contracts. See ADR 0001.
+    entry: { "deploy/index": "src/deploy/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     entry: { "react/index": "src/react/index.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),

@@ -40,6 +40,7 @@
     "dist/*-*.mjs",
     "dist/*-*.d.ts",
     "dist/contracts",
+    "dist/deploy",
     "dist/react",
     "dist/components",
     "dist/theme",
@@ -58,6 +59,10 @@
     "./contracts": {
       "types": "./dist/contracts/index.d.ts",
       "import": "./dist/contracts/index.mjs"
+    },
+    "./deploy": {
+      "types": "./dist/deploy/index.d.ts",
+      "import": "./dist/deploy/index.mjs"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",

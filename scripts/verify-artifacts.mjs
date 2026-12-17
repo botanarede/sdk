@@ -6,6 +6,7 @@ import ts from "typescript";
 const EXPECTED_EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.mjs" },
   "./contracts": { types: "./dist/contracts/index.d.ts", import: "./dist/contracts/index.mjs" },
+  "./deploy": { types: "./dist/deploy/index.d.ts", import: "./dist/deploy/index.mjs" },
   "./react": { types: "./dist/react/index.d.ts", import: "./dist/react/index.mjs" },
   "./theme": { types: "./dist/theme/index.d.ts", import: "./dist/theme/index.mjs" },
   "./components": { types: "./dist/components/index.d.ts", import: "./dist/components/index.mjs" },

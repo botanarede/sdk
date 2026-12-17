@@ -4,6 +4,17 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## Unreleased
+
+Self-host static deploy contracts.
+
+- New subpath `@botanarede/sdk/deploy` with types (`DeployAdapter`, `DeployPlan`, `DeployResult`, `DeployCapabilities`,
+  `HostTarget`) and generator contracts (`GenerateHeadersFile`, `GenerateRedirectsFile`, `GenerateGitHubPagesArtifact`,
+  `ComputeDeployPlan`) for self-host static deploy to GitHub Pages, Cloudflare Pages, and Netlify. No process spawn, no
+  network, no environment read, no credentials. The managed platform never imports this subpath.
+- ADR 0001 narrows the SDK API rule: self-host static deploy contracts under `./deploy` only are allowed; everything
+  else in the API rule stands.
+
 ## 0.1.3 - 2026-12-16
 
 Per-page background in the site theme.

@@ -29,7 +29,7 @@ path.
 
 The SDK API rule is narrowed, not removed, as follows:
 
-**Self-host static deploy contracts that are never used by the managed platform, under `./deploy` only, are allowed in the SDK. Everything else in the API rule stands.**
+**Self-host static deploy contracts and pure generators that are never used by the managed platform, under `./deploy` only, are allowed in the SDK. Everything else in the API rule stands.**
 
 Specifically:
 
@@ -39,12 +39,17 @@ Specifically:
   - Types (`DeployAdapter`, `DeployPlan`, `DeployResult`, `DeployCapabilities`, `HostTarget`)
   - Interfaces for deploy adapters (pure contracts, no implementation)
   - Two `as const` arrays: `DEPLOY_TARGETS` and `DEPLOY_ERROR_CODES`
-- Pure generators that translate `cms-release.json` to host-specific files (`_headers`, `_redirects`, GitHub Actions
-  workflow artifacts) are a later story.
+  - **Pure generator functions** — take a parsed `ReleaseManifest` value (not the `cms-release.json` file), perform no I/O, no process spawn, no environment reads:
+    - `generateHeadersFile` — produces the text content of a Netlify/Cloudflare `_headers` file from a parsed `ReleaseManifest` value
+    - `generateRedirectsFile` — produces the text content of a Netlify/Cloudflare `_redirects` file from a parsed `ReleaseManifest` value
+    - `generateGitHubPagesArtifact` — produces the GitHub Actions workflow text and the artifact directory layout for GitHub Pages from a parsed `ReleaseManifest` value
+    - `computeDeployPlan` — computes a `DeployPlan` (target, files to write, artifact layout) from a parsed `ReleaseManifest` value and a `HostTarget`
+  - A GitHub Pages adapter that only returns a plan and generated text stays pure; only spawn-based adapters (Cloudflare, Netlify) need the separate amendment
 - Adapters that drive host CLIs (Cloudflare `wrangler`, Netlify `netlify-cli`, GitHub Pages via Actions artifacts) are a later story.
 - **The `./deploy` subpath is never imported by the managed platform.**
 - **The CLI command `botanarede deploy` is NOT in the first release; the library subpath comes first.**
 - **`node:child_process` is FORBIDDEN in `dist/deploy`. Spawn is allowed only in a later story, after an owner decision and its own ADR amendment.**
+- **No network I/O, no filesystem writes, no environment reads, no new runtime dependency, and SDK code never reads credentials in `dist/deploy`.**
 
 ## Gate Enforcement
 
@@ -55,6 +60,16 @@ The boundary is enforced by machine, not by review:
   - `node:child_process` is allowed in `dist/operations` and `dist/cli` only. It is FORBIDDEN in `dist/deploy`.
   - `process.env` reads remain forbidden in `dist/deploy` (execution and credentials are defined by a later amendment).
   - `PACK_ALLOW_LIST` accepts only the exact `dist/deploy` files, not a wildcard.
+
+### Package allow-list for `dist/deploy`
+
+Generators ship inside the existing `dist/deploy` bundle (the single entry `dist/deploy/index.mjs` and its types). The allow-list line on `main` remains unchanged:
+
+```
+/^dist\/deploy\/index\.(?:mjs|d\.ts)$/
+```
+
+No new `dist/deploy` files are added. No new tsdown entry is added. The explicit allow-list stays as it is on `main`; no generate-* or compute-* file lines are added.
 
 ## Consequences
 

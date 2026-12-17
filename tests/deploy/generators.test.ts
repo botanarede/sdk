@@ -11,6 +11,7 @@ import {
   generateGitHubPagesArtifact,
   generateHeadersFile,
   generateRedirectsFile,
+  githubPagesAdapter,
 } from "../../src/deploy/index.js";
 
 const HEX64 = "a".repeat(64);
@@ -105,6 +106,97 @@ describe("generateHeadersFile", () => {
       ],
     });
     expect(generateHeadersFile(m)).toBe(generateHeadersFile(m));
+  });
+
+  it("skips headers whose name contains CR (\\r)", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad\r-Name": "value", "X-Good-Name": "good" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    const result = generateHeadersFile(m);
+    expect(result).toBe("/**\n  X-Good-Name: good\n");
+  });
+
+  it("skips headers whose name contains LF (\\n)", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad\n-Name": "value", "X-Good-Name": "good" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    const result = generateHeadersFile(m);
+    expect(result).toBe("/**\n  X-Good-Name: good\n");
+  });
+
+  it("skips headers whose value contains CR (\\r)", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad-Value": "bad\rvalue", "X-Good-Name": "good" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    const result = generateHeadersFile(m);
+    expect(result).toBe("/**\n  X-Good-Name: good\n");
+  });
+
+  it("skips headers whose value contains LF (\\n)", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad-Value": "bad\nvalue", "X-Good-Name": "good" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    const result = generateHeadersFile(m);
+    expect(result).toBe("/**\n  X-Good-Name: good\n");
+  });
+
+  it("skips headers whose value contains CRLF (\\r\\n)", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad-Value": "bad\r\nvalue", "X-Good-Name": "good" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    const result = generateHeadersFile(m);
+    expect(result).toBe("/**\n  X-Good-Name: good\n");
+  });
+
+  it("returns undefined when all headers are skipped due to CR/LF", () => {
+    const m = manifest({
+      headerSets: {
+        tainted: { "X-Bad\r-Name": "value", "X-Bad-Value": "bad\nvalue" },
+      },
+      headerRules: [{ match: "/**", set: "tainted" }],
+    });
+
+    expect(generateHeadersFile(m)).toBeUndefined();
+  });
+
+  it("produces byte-for-byte stable output with mixed valid and CR/LF-tainted headers", () => {
+    const m = manifest({
+      headerSets: {
+        mixed: {
+          "X-Frame-Options": "DENY",
+          "X-Bad\r-Name": "tainted",
+          "X-Content-Type-Options": "nosniff",
+          "X-Bad-Value": "also\ntainted",
+        },
+      },
+      headerRules: [{ match: "/**", set: "mixed" }],
+    });
+
+    const result = generateHeadersFile(m);
+    // Only the valid headers remain, skipping tainted ones
+    expect(result).toBe("/**\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n");
+    // Deterministic
+    expect(generateHeadersFile(m)).toBe(result);
   });
 });
 
@@ -375,6 +467,173 @@ describe("computeDeployPlan", () => {
   it("two calls stringify identically (deterministic)", () => {
     const plan1 = computeDeployPlan(fullManifest, { target: "netlify", projectName: "synthetic-site" });
     const plan2 = computeDeployPlan(fullManifest, { target: "netlify", projectName: "synthetic-site" });
+    expect(JSON.stringify(plan1)).toBe(JSON.stringify(plan2));
+  });
+});
+
+// -----------------------------------------------------------------------------
+// githubPagesAdapter
+// -----------------------------------------------------------------------------
+
+describe("githubPagesAdapter", () => {
+  const minimalManifest = manifest({
+    headerSets: {},
+    headerRules: [],
+    redirects: [],
+    proxies: [],
+    requires: [],
+  });
+
+  const fullRequiresManifest = manifest({
+    headerSets: { security: { "X-Frame-Options": "DENY" } },
+    headerRules: [{ match: "/**", set: "security" }],
+    redirects: [{ from: "/old", to: "/new", status: 301 }],
+    proxies: [{ pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true }],
+    requires: ["headers", "redirects", "proxy"],
+  });
+
+  const cleanUrlsOnlyManifest = manifest({
+    requires: ["cleanUrls", "notFound"],
+  });
+
+  const mixedManifest = manifest({
+    requires: ["headers", "cleanUrls", "notFound"],
+  });
+
+  describe("golden adapter plans", () => {
+    it("minimal manifest: no requirements, empty files and gaps", () => {
+      const plan = githubPagesAdapter.plan(minimalManifest, { target: "github-pages", projectName: "synthetic-site" });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.capabilities).toEqual({
+        headers: false,
+        redirects: false,
+        proxy: false,
+        cleanUrls: true,
+        notFound: true,
+      });
+      expect(plan.files).toEqual([]);
+      expect(plan.gaps).toEqual([]);
+    });
+
+    it("manifest requiring headers/redirects/proxy: three gaps with exact effects, files empty", () => {
+      const plan = githubPagesAdapter.plan(fullRequiresManifest, {
+        target: "github-pages",
+        projectName: "synthetic-site",
+      });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.files).toEqual([]);
+      expect(plan.gaps).toHaveLength(3);
+      expect(plan.gaps[0]).toEqual({
+        requirement: "headers",
+        effect: "The github-pages target cannot serve custom response headers.",
+      });
+      expect(plan.gaps[1]).toEqual({
+        requirement: "redirects",
+        effect: "The github-pages target cannot serve the release's redirects.",
+      });
+      expect(plan.gaps[2]).toEqual({
+        requirement: "proxy",
+        effect: "The github-pages target cannot serve the release's proxy upstreams.",
+      });
+    });
+
+    it("manifest requiring only cleanUrls/notFound: no gaps", () => {
+      const plan = githubPagesAdapter.plan(cleanUrlsOnlyManifest, {
+        target: "github-pages",
+        projectName: "synthetic-site",
+      });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.files).toEqual([]);
+      expect(plan.gaps).toEqual([]);
+    });
+
+    it("mixed manifest: gaps only for unsupported requirements", () => {
+      const plan = githubPagesAdapter.plan(mixedManifest, { target: "github-pages", projectName: "synthetic-site" });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.files).toEqual([]);
+      expect(plan.gaps).toHaveLength(1);
+      expect(plan.gaps[0]).toEqual({
+        requirement: "headers",
+        effect: "The github-pages target cannot serve custom response headers.",
+      });
+    });
+  });
+
+  describe("target pinning", () => {
+    it("plan with target cloudflare-pages returns github-pages with github-pages capabilities and gaps", () => {
+      const plan = githubPagesAdapter.plan(fullRequiresManifest, {
+        target: "cloudflare-pages",
+        projectName: "synthetic-site",
+      });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.capabilities).toEqual({
+        headers: false,
+        redirects: false,
+        proxy: false,
+        cleanUrls: true,
+        notFound: true,
+      });
+      expect(plan.gaps).toHaveLength(3);
+      expect(plan.gaps[0].requirement).toBe("headers");
+      expect(plan.gaps[1].requirement).toBe("redirects");
+      expect(plan.gaps[2].requirement).toBe("proxy");
+    });
+
+    it("plan with target netlify returns github-pages with github-pages capabilities and gaps", () => {
+      const plan = githubPagesAdapter.plan(fullRequiresManifest, { target: "netlify", projectName: "synthetic-site" });
+
+      expect(plan.target).toBe("github-pages");
+      expect(plan.capabilities).toEqual({
+        headers: false,
+        redirects: false,
+        proxy: false,
+        cleanUrls: true,
+        notFound: true,
+      });
+      expect(plan.gaps).toHaveLength(3);
+      expect(plan.gaps[0].requirement).toBe("headers");
+      expect(plan.gaps[1].requirement).toBe("redirects");
+      expect(plan.gaps[2].requirement).toBe("proxy");
+    });
+  });
+
+  describe("capabilities equality", () => {
+    it("githubPagesAdapter.capabilities deep-equals computeDeployPlan capabilities for github-pages", () => {
+      const plan = computeDeployPlan(minimalManifest, { target: "github-pages", projectName: "synthetic-site" });
+      expect(githubPagesAdapter.capabilities).toEqual(plan.capabilities);
+    });
+  });
+
+  describe("negative cases", () => {
+    it("empty manifest produces exactly files [] and gaps []", () => {
+      const emptyManifest = manifest({
+        headerSets: {},
+        headerRules: [],
+        redirects: [],
+        proxies: [],
+        requires: [],
+      });
+
+      const plan = githubPagesAdapter.plan(emptyManifest, { target: "github-pages", projectName: "synthetic-site" });
+      expect(plan.files).toEqual([]);
+      expect(plan.gaps).toEqual([]);
+    });
+  });
+
+  it("two calls stringify identically (deterministic)", () => {
+    const plan1 = githubPagesAdapter.plan(fullRequiresManifest, {
+      target: "github-pages",
+      projectName: "synthetic-site",
+    });
+    const plan2 = githubPagesAdapter.plan(fullRequiresManifest, {
+      target: "github-pages",
+      projectName: "synthetic-site",
+    });
     expect(JSON.stringify(plan1)).toBe(JSON.stringify(plan2));
   });
 });

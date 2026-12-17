@@ -187,3 +187,14 @@ export const generateGitHubPagesArtifact: GenerateGitHubPagesArtifact = generate
 
 /** Compute a deploy plan for a given target and manifest. */
 export const computeDeployPlan: ComputeDeployPlan = computeDeployPlanGenerator;
+
+// -----------------------------------------------------------------------------
+// GitHub Pages Adapter
+// -----------------------------------------------------------------------------
+
+/** The GitHub Pages deploy adapter. */
+export const githubPagesAdapter: DeployAdapter = {
+  target: "github-pages",
+  capabilities: { headers: false, redirects: false, proxy: false, cleanUrls: true, notFound: true },
+  plan: (manifest, hostTarget) => computeDeployPlan(manifest, { ...hostTarget, target: "github-pages" }),
+};

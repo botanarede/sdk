@@ -1,13 +1,20 @@
 /**
  * The deploy subpath must stay pure: no node: imports, no fetch, no environment, no randomness.
  * Synthetic data only.
+ *
+ * This test globs every src/deploy/*.ts file (not a hard-coded list) and checks:
+ * 1. Import specifiers in all four syntactic forms are not forbidden
+ * 2. Forbidden code tokens are absent
+ * 3. Deploy imports only contracts and src/deploy
  */
 import { describe, expect, it } from "vitest";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const GENERATORS_PATH = join(import.meta.dirname, "../../src/deploy/generators.ts");
-const INDEX_PATH = join(import.meta.dirname, "../../src/deploy/index.ts");
+const DEPLOY_DIR = join(import.meta.dirname, "../../src/deploy");
+
+/** Bare module names forbidden as imports (not node: prefixed). */
+const FORBIDDEN_BARE_MODULES = new Set(["fs", "path", "net", "http", "https", "crypto", "os", "child_process"]);
 
 /**
  * Strip comments from source code while preserving string literal contents.
@@ -76,102 +83,119 @@ function stripComments(source: string): string {
   return result.join("");
 }
 
-describe("generators.ts purity", () => {
-  let stripped: string;
+/**
+ * Extract import specifiers in all four syntactic forms:
+ * 1. Static import ... from "x"
+ * 2. Side-effect import "x"
+ * 3. Dynamic import("x")
+ * 4. require("x")
+ */
+function extractImportSpecifiers(stripped: string): string[] {
+  const specifiers: string[] = [];
 
-  it("loads and strips comments", async () => {
-    const raw = await readFile(GENERATORS_PATH, "utf8");
-    stripped = stripComments(raw);
-    expect(stripped.length).toBeGreaterThan(0);
+  // Static: import ... from "x" or import "x" (side-effect)
+  const staticRegex =
+    /\bimport\s+(?:(?:type\s+)?(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)(?:\s*,\s*(?:\{[^}]*\}|\*\s+as\s+\w+))?\s+from\s+)?["']([^"']+)["']/g;
+  let match: RegExpExecArray | null;
+  while ((match = staticRegex.exec(stripped)) !== null) {
+    specifiers.push(match[1]);
+  }
+
+  // Dynamic: import("x")
+  const dynamicRegex = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+  while ((match = dynamicRegex.exec(stripped)) !== null) {
+    specifiers.push(match[1]);
+  }
+
+  // require("x")
+  const requireRegex = /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g;
+  while ((match = requireRegex.exec(stripped)) !== null) {
+    specifiers.push(match[1]);
+  }
+
+  return [...new Set(specifiers)];
+}
+
+/**
+ * Check if a specifier is forbidden.
+ * Forbidden: node:* or one of the bare module names.
+ */
+function isForbiddenSpecifier(specifier: string): boolean {
+  if (specifier === "node:" || specifier.startsWith("node:")) return true;
+  if (FORBIDDEN_BARE_MODULES.has(specifier)) return true;
+  return false;
+}
+
+/**
+ * Check if a specifier is a valid deploy import.
+ * Deploy may only import from ../contracts/ or ./ (src/deploy itself).
+ */
+function isValidDeployImport(specifier: string): boolean {
+  return specifier.startsWith("../contracts/") || specifier.startsWith("./");
+}
+
+describe("deploy purity", () => {
+  let deployFiles: string[] = [];
+  const fileContents = new Map<string, string>();
+
+  it("globs every src/deploy/*.ts file", async () => {
+    const entries = await readdir(DEPLOY_DIR);
+    deployFiles = entries.filter((f) => f.endsWith(".ts") && !f.endsWith(".d.ts")).map((f) => join(DEPLOY_DIR, f));
+    expect(deployFiles.length).toBeGreaterThan(0);
+
+    for (const file of deployFiles) {
+      const raw = await readFile(file, "utf8");
+      fileContents.set(file, stripComments(raw));
+    }
   });
 
-  it("does not import node: modules", () => {
-    expect(stripped).not.toMatch(/["']node:/);
+  it("does not import node: modules or forbidden bare modules", () => {
+    const violations: string[] = [];
+    for (const [file, stripped] of fileContents) {
+      const specifiers = extractImportSpecifiers(stripped);
+      for (const spec of specifiers) {
+        if (isForbiddenSpecifier(spec)) {
+          violations.push(`${file}: ${spec}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
   });
 
-  it("does not use fetch()", () => {
-    expect(stripped).not.toMatch(/\bfetch\(/);
+  it("does not use fetch(", () => {
+    for (const [file, stripped] of fileContents) {
+      expect(stripped, `${file} uses fetch(`).not.toMatch(/\bfetch\s*\(/);
+    }
   });
 
   it("does not read process.env", () => {
-    expect(stripped).not.toMatch(/process\.env/);
+    for (const [file, stripped] of fileContents) {
+      expect(stripped, `${file} reads process.env`).not.toMatch(/\bprocess\.env\b/);
+    }
   });
 
-  it("does not use child_process", () => {
-    expect(stripped).not.toMatch(/child_process/);
-  });
-
-  it("does not use Date", () => {
-    expect(stripped).not.toMatch(/\bDate\b/);
+  it("does not use Date (whole word)", () => {
+    for (const [file, stripped] of fileContents) {
+      expect(stripped, `${file} uses Date`).not.toMatch(/\bDate\b/);
+    }
   });
 
   it("does not use Math.random", () => {
-    expect(stripped).not.toMatch(/Math\.random/);
-  });
-});
-
-describe("index.ts purity", () => {
-  let stripped: string;
-
-  it("loads and strips comments", async () => {
-    const raw = await readFile(INDEX_PATH, "utf8");
-    stripped = stripComments(raw);
-    expect(stripped.length).toBeGreaterThan(0);
-  });
-
-  it("does not import node: modules", () => {
-    expect(stripped).not.toMatch(/["']node:/);
-  });
-
-  it("does not use fetch()", () => {
-    expect(stripped).not.toMatch(/\bfetch\(/);
-  });
-
-  it("does not read process.env", () => {
-    expect(stripped).not.toMatch(/process\.env/);
-  });
-
-  it("does not use child_process", () => {
-    expect(stripped).not.toMatch(/child_process/);
-  });
-
-  it("does not use Date", () => {
-    expect(stripped).not.toMatch(/\bDate\b/);
-  });
-
-  it("does not use Math.random", () => {
-    expect(stripped).not.toMatch(/Math\.random/);
-  });
-});
-
-describe("import purity", () => {
-  it("generators.ts imports only from ../contracts/ or ./", async () => {
-    const raw = await readFile(GENERATORS_PATH, "utf8");
-    const stripped = stripComments(raw);
-    const specifiers: string[] = [];
-    const regex = /from\s*["']([^"']+)["']/g;
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(stripped)) !== null) {
-      specifiers.push(match[1]);
-    }
-    expect(specifiers.length).toBeGreaterThan(0);
-    for (const spec of specifiers) {
-      expect(spec.startsWith("../contracts/") || spec.startsWith("./")).toBe(true);
+    for (const [file, stripped] of fileContents) {
+      expect(stripped, `${file} uses Math.random`).not.toMatch(/\bMath\.random\b/);
     }
   });
 
-  it("index.ts imports only from ../contracts/ or ./", async () => {
-    const raw = await readFile(INDEX_PATH, "utf8");
-    const stripped = stripComments(raw);
-    const specifiers: string[] = [];
-    const regex = /from\s*["']([^"']+)["']/g;
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(stripped)) !== null) {
-      specifiers.push(match[1]);
+  it("imports only from ../contracts/ or ./", () => {
+    const violations: string[] = [];
+    for (const [file, stripped] of fileContents) {
+      const specifiers = extractImportSpecifiers(stripped);
+      for (const spec of specifiers) {
+        if (!isValidDeployImport(spec)) {
+          violations.push(`${file}: ${spec}`);
+        }
+      }
     }
-    expect(specifiers.length).toBeGreaterThan(0);
-    for (const spec of specifiers) {
-      expect(spec.startsWith("../contracts/") || spec.startsWith("./")).toBe(true);
-    }
+    expect(violations).toEqual([]);
   });
 });

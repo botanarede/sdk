@@ -159,7 +159,7 @@ GitHub Pages serves `404.html` as the not-found page and extension-less `.html` 
 
 - The purity test globs every `src/deploy/*.ts` file (not a hard-coded list of two files).
 - Import specifiers are checked in all four syntactic forms — static `import ... from "x"`, side-effect `import "x"`, dynamic `import("x")` and `require("x")` — against the forbidden specifier list: `node:*`, `fs`, `path`, `net`, `http`, `https`, `crypto`, `os`, `child_process`.
-- Forbidden code tokens: `fetch(`, `process.env`, `Date`, `Math.random`.
+- Forbidden code tokens: `fetch(`, `process.env`, `Date` (whole word `/\bDate\b/`), `Math.random`.
 - Patterns are matched as specifiers or code tokens after stripping comments; no bare-word prose matching.
 
 ### AC6: Newline Guard for Header Values
@@ -194,30 +194,31 @@ GitHub Pages serves `404.html` as the not-found page and extension-less `.html` 
   - Manifest with header names or values containing CR (`\r`), LF (`\n`) and CRLF (`\r\n`): affected headers are skipped, output byte-for-byte stable
 - Output compared byte-for-byte against golden files with stable ordering.
 - Adapter target pinning: `githubPagesAdapter.plan()` called with a `hostTarget` whose `target` is `cloudflare-pages` or `netlify` still returns `target: "github-pages"` with the GitHub Pages capability matrix.
+- Capabilities equality: `githubPagesAdapter.capabilities` deep-equals the github-pages values in `generators.ts` `CAPABILITIES`.
 
 ### Negative Cases
 
-| Case                                                | Expected Outcome                                                            |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| Empty manifest (no files, no redirects, no headers) | Valid `DeployPlan` with empty `files` and `gaps` proportional to `requires` |
-| Manifest requiring `headers` on GitHub Pages        | Gap reported for `headers`; no error thrown                                 |
-| Manifest requiring `redirects` on GitHub Pages      | Gap reported for `redirects`; no error thrown                               |
-| Manifest requiring `proxy` on GitHub Pages          | Gap reported for `proxy`; no error thrown                                   |
-| `hostTarget.target` not `github-pages`              | Plan is still for `github-pages` (target pinned); no error thrown           |
-| Header name with CR (`\r`)                          | Header skipped per AC6; no error thrown                                     |
-| Header value with LF (`\n`)                         | Header skipped per AC6; no error thrown                                     |
-| Header value with CRLF (`\r\n`)                     | Header skipped per AC6; no error thrown                                     |
+| Case                                                | Expected Outcome                                                  |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| Empty manifest (no files, no redirects, no headers) | Valid `DeployPlan` with `files: []` and `gaps: []`                |
+| Manifest requiring `headers` on GitHub Pages        | Gap reported for `headers`; no error thrown                       |
+| Manifest requiring `redirects` on GitHub Pages      | Gap reported for `redirects`; no error thrown                     |
+| Manifest requiring `proxy` on GitHub Pages          | Gap reported for `proxy`; no error thrown                         |
+| `hostTarget.target` not `github-pages`              | Plan is still for `github-pages` (target pinned); no error thrown |
+| Header name with CR (`\r`)                          | Header skipped per AC6; no error thrown                           |
+| Header value with LF (`\n`)                         | Header skipped per AC6; no error thrown                           |
+| Header value with CRLF (`\r\n`)                     | Header skipped per AC6; no error thrown                           |
 
 ### Purity Checks
 
 - Glob every `src/deploy/*.ts` file and scan each after stripping comments.
 - Import specifiers in all four forms — static `import ... from "x"`, side-effect `import "x"`, dynamic `import("x")`, `require("x")` — must not match the forbidden list: `node:*`, `fs`, `path`, `net`, `http`, `https`, `crypto`, `os`, `child_process`.
-- Code tokens must not appear: `fetch(`, `process.env`, `Date`, `Math.random`.
+- Code tokens must not appear: `fetch(`, `process.env`, `Date` (whole word `/\bDate\b/`), `Math.random`.
 - Fail if any forbidden pattern is detected.
 
 ## Implementation Constraints (from ADR)
 
-1. **Import boundary**: `deploy` imports only `zod`, `src/contracts` and `src/deploy`. No other SDK entry may import `deploy`.
+1. **Import boundary**: `deploy` imports only `src/contracts` and `src/deploy`. No other SDK entry may import `deploy`.
 2. **No new runtime dependency**: The adapter adds no dependency to `package.json`.
 3. **No new `dist/deploy` files**: Generators and adapter ship inside the existing `dist/deploy/index.mjs` bundle. The allow-list line `/^dist\\/deploy\\/index\\.(?:mjs|d\\.ts)$/` remains unchanged.
 4. **No new tsdown entry**: Unless the ADR allow-list is amended with owner approval first.
@@ -230,7 +231,7 @@ GitHub Pages serves `404.html` as the not-found page and extension-less `.html` 
 - `src/deploy/generators.ts` (newline guard: skip CR/LF header names and values)
 - `src/deploy/index.ts` (the one new export: `githubPagesAdapter`)
 - `tests/deploy/generators.test.ts` (new golden and negative tests, including adapter target pinning)
-- `tests/deploy/purity.test.ts` (extended coverage: every `src/deploy/*.ts` file, all four specifier forms)
+- `tests/deploy/deploy-purity.test.ts` (extended coverage: every `src/deploy/*.ts` file, all four specifier forms)
 
 ## Gates to Run
 

@@ -84,6 +84,14 @@ const CAPABILITIES: Record<DeployTarget, DeployCapabilities> = {
 // Header Expansion
 // -----------------------------------------------------------------------------
 
+/**
+ * Check if a header name or value contains a newline character (CR or LF).
+ * Headers with newlines are skipped per AC6.
+ */
+function containsNewline(value: string): boolean {
+  return value.includes("\r") || value.includes("\n");
+}
+
 function expandHeaders(
   rule: { set?: string; cache?: string; noindex?: boolean },
   headerSets: Record<string, Record<string, string>>,
@@ -95,20 +103,22 @@ function expandHeaders(
     const set = headerSets[rule.set];
     if (set !== undefined) {
       for (const [name, value] of Object.entries(set)) {
+        // AC6: skip headers whose name or value contains CR or LF
+        if (containsNewline(name) || containsNewline(value)) continue;
         headers.set(name, value);
       }
     }
   }
 
-  // 2. Cache-Control from cache class
+  // 2. Cache-Control from cache class (name is constant, only check value)
   if (rule.cache !== undefined) {
     const cacheValue = CACHE_HEADERS[rule.cache];
-    if (cacheValue !== undefined) {
+    if (cacheValue !== undefined && !containsNewline(cacheValue)) {
       headers.set("Cache-Control", cacheValue);
     }
   }
 
-  // 3. X-Robots-Tag when noindex
+  // 3. X-Robots-Tag when noindex (name and value are constant, no newlines)
   if (rule.noindex === true) {
     headers.set("X-Robots-Tag", "noindex");
   }

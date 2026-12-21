@@ -233,6 +233,8 @@ export const HeroCarouselContract: ComponentContract = freeze({
     overlay: HeroCarouselOverlaySchema.optional(),
     height: z.string().optional(),
     arrows: z.boolean().optional(),
+    /** Slide dots; shown (the default) with two or more slides, `false` hides them. */
+    dots: z.boolean().optional(),
     prevLabel: z.string().optional(),
     nextLabel: z.string().optional(),
   }),

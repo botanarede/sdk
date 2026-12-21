@@ -110,6 +110,18 @@ const HeaderSchema = z
   })
   .strict();
 
+/** The hero carousel's title colour and size and its arrow style: closed sizes and styles, the colour is a plain CSS value. */
+const HeroSchema = z
+  .object({
+    /** The overlay title's colour. The title keeps white without it. */
+    titleColor: CSS_VALUE.optional(),
+    /** Title size: `md` 2.5rem (the default), `lg` 3.25rem, `xl` 4rem. */
+    titleSize: z.enum(["md", "lg", "xl"]).optional(),
+    /** Previous and next buttons: `dark` circles with a white chevron (the default) or `light` circles with a dark one. */
+    arrows: z.enum(["dark", "light"]).optional(),
+  })
+  .strict();
+
 export const ThemeSchema = z
   .object({
     /** `@font-face` rules for supplied WOFF2 assets. */
@@ -134,6 +146,8 @@ export const ThemeSchema = z
     header: HeaderSchema.optional(),
     /** The site footer's surface (one of the surfaces the theme defines). */
     footer: ChromeSurfaceSchema.optional(),
+    /** The hero carousel's title colour and size and arrow style. Absent: the carousel looks as before. */
+    hero: HeroSchema.optional(),
   })
   .strict();
 

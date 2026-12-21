@@ -62,6 +62,7 @@ export function HeroCarousel(props: CmsComponentProps) {
   const overlay = props.overlay as HeroOverlay | undefined;
   const height = (props.height as string) ?? "60vh";
   const arrows = (props.arrows as boolean | undefined) ?? false;
+  const dots = (props.dots as boolean | undefined) ?? true;
   const prevLabel = (props.prevLabel as string | undefined) ?? "Previous slide";
   const nextLabel = (props.nextLabel as string | undefined) ?? "Next slide";
 
@@ -175,6 +176,7 @@ export function HeroCarousel(props: CmsComponentProps) {
     height: "2.5rem",
     border: "none",
     borderRadius: "50%",
+    // The theme's `hero.arrows: "light"` overrides these from the page style (the inline style stays byte-identical).
     background: "rgba(0,0,0,0.4)",
     color: "#ffffff",
     cursor: "pointer",
@@ -289,6 +291,7 @@ export function HeroCarousel(props: CmsComponentProps) {
           overlay.title
             ? createElement(
                 "h1",
+                // The theme's `hero.titleColor` and `hero.titleSize` override colour and size from the page style.
                 { style: { fontSize: "2.5rem", fontWeight: 700, marginBottom: "0.5rem" } },
                 overlay.title,
               )
@@ -352,7 +355,7 @@ export function HeroCarousel(props: CmsComponentProps) {
         )
       : null,
     // Navigation dots
-    slides.length > 1
+    dots && slides.length > 1
       ? createElement(
           "div",
           { style: dotContainerStyle, role: "tablist", "aria-label": "Slide navigation" },

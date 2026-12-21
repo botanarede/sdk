@@ -6,6 +6,19 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Hero title, arrow and dot tokens.
+
+- New optional `site.theme.hero`: `titleColor` (a plain CSS colour value), `titleSize` (`md`, `lg`, `xl`: 2.5rem,
+  3.25rem, 4rem) and `arrows` (`dark`, the default, or `light`). The engine emits `--cms-hero-title-color`,
+  `--cms-hero-title-size` and, for `light`, `--cms-hero-arrow-bg` and `--cms-hero-arrow-color`, plus a page rule on the
+  carousel title or buttons that reads them, only for the keys that are set; the component's inline style is
+  unchanged. The light arrows are `#e5e7eb` circles with a `#111827` chevron.
+- New optional `HeroCarousel` prop `dots` (boolean, default `true`): `false` hides the slide dots; the arrows and the
+  keyboard keep working. The slide change still respects `prefers-reduced-motion`.
+- A document without the new keys renders the same files and manifest as before, a page with an overlay title, arrows
+  and several slides included (a committed byte golden). The SDK adds no security control: colour values are
+  validated by the platform.
+
 Current page in the site menu.
 
 - The menu link whose `href` equals the page's route has `aria-current="page"`, in the inline menu and in the menu

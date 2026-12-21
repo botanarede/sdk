@@ -65,6 +65,15 @@ menu links' `href`, the match gets `aria-current="page"` and bold text, and the 
 and in the sheet. A chrome surface (`site.theme.surfaces.<name>.navActive`) can set its own. Without the key the link
 keeps its colour and is only bold; a page that no menu link points at renders as before.
 
+`site.theme.hero` (optional) styles the hero carousel's overlay title and buttons: `titleColor` (a plain CSS colour
+value, like the surface colours), `titleSize` (`md`, `lg` or `xl`: 2.5rem, 3.25rem or 4rem; `md` is the default) and
+`arrows` (`dark`, the default, or `light`: light-grey circles with a dark chevron). The engine emits
+`--cms-hero-title-color`, `--cms-hero-title-size` and, for `light`, `--cms-hero-arrow-bg` and `--cms-hero-arrow-color`,
+plus one page rule on the carousel title or buttons that reads them, only for the keys that are set; the component's
+own inline style is unchanged, so a page without the keys renders as before. The `HeroCarousel` section
+also takes an optional boolean `dots` (default `true`): `false` hides the slide dots, and the arrows and the keyboard
+keep working. The slide change still respects `prefers-reduced-motion`.
+
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
 the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,

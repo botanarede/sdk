@@ -442,6 +442,12 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
 
 const cssName = (token: string): string => token.replace(/^var\((.*)\)$/, "$1");
 const stripCss = (value: string): string => value.replace(/[;{}<>]/g, "");
+/** The hero title sizes the theme names (`md` is the component's own default). */
+const HERO_TITLE_SIZES = { md: "2.5rem", lg: "3.25rem", xl: "4rem" } as const;
+/** Light arrows: a light-grey circle and a dark chevron (contrast above 3:1); `dark` is the component default. */
+const HERO_LIGHT_ARROWS = ["--cms-hero-arrow-bg:#e5e7eb", "--cms-hero-arrow-color:#111827"];
+/** The hero carousel's root; its previous and next buttons are its direct `button` children (the dots sit in a list). */
+const HERO_SELECTOR = '[aria-roledescription="carousel"]';
 const GENERIC_FAMILIES: ReadonlySet<string> = new Set(GENERIC_FONT_FAMILIES);
 
 /** A font stack as a CSS value: quoted family names, a generic family last (`sans-serif` is appended when missing). */
@@ -471,6 +477,10 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
   }
   if (colors.navActive !== undefined)
     declarations.push(`${cssName(colorTokens.navActive)}:${stripCss(colors.navActive)}`);
+  const hero = theme?.hero;
+  if (hero?.titleColor !== undefined) declarations.push(`--cms-hero-title-color:${stripCss(hero.titleColor)}`);
+  if (hero?.titleSize !== undefined) declarations.push(`--cms-hero-title-size:${HERO_TITLE_SIZES[hero.titleSize]}`);
+  if (hero?.arrows === "light") declarations.push(...HERO_LIGHT_ARROWS);
   if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
   if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
 
@@ -491,6 +501,17 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
       (background.position ? `;background-position:${background.position}` : "")
     : "background:var(--cms-color-bg);color:var(--cms-color-text)";
   const headings = theme?.fonts?.heading ? "h1,h2,h3,h4,h5,h6{font-family:var(--cms-font-heading)}" : "";
+  // The carousel keeps its inline style unchanged (pages without these keys stay byte-identical), so the rules exist
+  // only for the keys that are set, and `!important` is what lets a page rule win over an inline style.
+  const heroTitle = [
+    hero?.titleColor !== undefined ? "color:var(--cms-hero-title-color)!important" : "",
+    hero?.titleSize !== undefined ? "font-size:var(--cms-hero-title-size)!important" : "",
+  ].filter(Boolean);
+  const heroRules =
+    (heroTitle.length > 0 ? `${HERO_SELECTOR} h1{${heroTitle.join(";")}}` : "") +
+    (hero?.arrows === "light"
+      ? `${HERO_SELECTOR}>button{background:var(--cms-hero-arrow-bg)!important;color:var(--cms-hero-arrow-color)!important}`
+      : "");
   const surfaceRules = surfaces.map((name) => {
     const set = theme?.surfaces?.[name] ?? {};
     const variables = SURFACE_COLOR_KEYS.filter((key) => set[key] !== undefined).map(
@@ -500,7 +521,7 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
   });
   // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
   const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${surfaceRules.join("")}`;
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}`;
 }
 
 const escapeAttribute = (value: string): string =>

@@ -12,7 +12,7 @@ import {
   renderRelease,
   type RenderInput,
 } from "../../src/render/index.js";
-import { danglingEngineUrls } from "../../src/render/base-path.js";
+import { danglingEngineUrls, prefixHtmlUrls } from "../../src/render/base-path.js";
 import { refreshBindings } from "../../src/render/browser/data-refresh.js";
 import type { SitePayload } from "../../src/render/site-app.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
@@ -73,6 +73,14 @@ function htmlOf(result: ReturnType<typeof renderRelease>, path = "/index.html"):
   if (!result.ok) throw new Error(JSON.stringify(result.problems));
   return new TextDecoder().decode(result.files.find((file) => file.path === path)!.content);
 }
+
+describe("prefixHtmlUrls", () => {
+  it("prefixes srcSet candidates case-insensitively", () => {
+    expect(prefixHtmlUrls("/sub/", `<img srcSet="/a.png 1x, /b.png 2x">`)).toBe(
+      `<img srcSet="/sub/a.png 1x, /sub/b.png 2x">`,
+    );
+  });
+});
 
 describe("renderRelease with a base path", () => {
   it("prefixes the runtime, the icon, chrome links and section links exactly once", () => {
@@ -203,6 +211,24 @@ describe("danglingEngineUrls", () => {
         `<script src="/sub${runtime}?v=1#a"></script>`,
     );
     expect(danglingEngineUrls("/sub/", [html], files)).toEqual([]);
+  });
+
+  it("names an unprefixed or doubly prefixed engine URL under the prefix", () => {
+    const html = page(
+      `<script src="${runtime}"></script><script src="/sub/sub${runtime}"></script><link href="/icon.svg">` +
+        `<link href="/sub/sub/icon.svg"><a href="/lunch">x</a>`,
+    );
+    expect(danglingEngineUrls("/sub/", [html], files)).toEqual([
+      "/_cms/static/runtime.0123456789abcdef.js",
+      "/icon.svg",
+      "/sub/sub/_cms/static/runtime.0123456789abcdef.js",
+      "/sub/sub/icon.svg",
+    ]);
+  });
+
+  it("resolves srcSet written in camel case", () => {
+    const html = page(`<img srcSet="/sub/_cms/data/missing.json 1x, /sub/icon.svg 2x">`);
+    expect(danglingEngineUrls("/sub/", [html], files)).toEqual(["/sub/_cms/data/missing.json"]);
   });
 
   it("resolves against the root when no prefix is set", () => {

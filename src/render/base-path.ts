@@ -91,7 +91,7 @@ export function prefixHtmlUrls(basePath: string, html: string): string {
         isRootRelative(url) ? `${before}${prefixUrl(basePath, url)}${after}` : match,
     );
   out = out.replace(
-    /(\ssrcset=")([^"]*)(")/g,
+    /(\ssrcset=")([^"]*)(")/gi,
     (_match, before: string, value: string, after: string) => `${before}${prefixSrcset(basePath, value)}${after}`,
   );
   return prefixCssUrls(basePath, out);
@@ -123,7 +123,7 @@ export function emittedUrls(html: string): string[] {
   const urls: string[] = [];
   for (const attribute of URL_ATTRIBUTES)
     for (const match of html.matchAll(new RegExp(`\\s${attribute}="([^"]*)"`, "g"))) urls.push(match[1]!);
-  for (const match of html.matchAll(/\ssrcset="([^"]*)"/g))
+  for (const match of html.matchAll(/\ssrcset="([^"]*)"/gi))
     for (const candidate of match[1]!.split(",")) {
       const url = candidate.trim().split(/\s+/)[0];
       if (url) urls.push(url);
@@ -154,8 +154,19 @@ export function danglingEngineUrls(
     for (const url of emittedUrls(html)) {
       if (!isRootRelative(url)) continue;
       const path = url.split(/[?#]/)[0]!;
-      const releasePath = basePath !== "/" && path.startsWith(basePath) ? `/${path.slice(basePath.length)}` : path;
-      if (isEnginePath(releasePath) && !filePaths.has(releasePath)) dangling.add(url);
+      if (basePath === "/") {
+        if (isEnginePath(path) && !filePaths.has(path)) dangling.add(url);
+        continue;
+      }
+      // Under a prefix the browser resolves the URL as written: an engine-owned path must start with the base path
+      // exactly once, or it points outside the release (unprefixed) or at a doubled prefix.
+      if (!path.startsWith(basePath)) {
+        if (isEnginePath(path)) dangling.add(url);
+        continue;
+      }
+      const releasePath = `/${path.slice(basePath.length)}`;
+      const doubled = releasePath.startsWith(basePath) && isEnginePath(`/${releasePath.slice(basePath.length)}`);
+      if (doubled || (isEnginePath(releasePath) && !filePaths.has(releasePath))) dangling.add(url);
     }
   return [...dangling].sort();
 }

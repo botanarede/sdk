@@ -51,6 +51,13 @@ surface's background, text, border and link hover colours. A surface the theme d
 `theme_surface_undefined` render problem (path `site.theme.header.surface` or `site.theme.footer.surface`). Without the
 fields the header and footer render as before.
 
+`site.theme.header` also takes three optional layout choices: `logoSize` (`sm`, `md` or `lg`: a logo 3rem, 5rem or 8rem
+high; 3rem without it), `nav` (`end`, or `center` to centre the menu) and `navAlign` (`center`, or `bottom` to put the
+menu on the header's bottom line). Each key that is set adds a `data-logo`, `data-nav` or `data-nav-align` attribute on
+the header and the SDK's own CSS rule for it; no free CSS value is accepted. The menu stays inside the viewport (links
+wrap to a second line) and below 769 px the menu button replaces it as before. Without the keys the header renders as
+before.
+
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
 the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,

@@ -12,6 +12,13 @@ export interface NavLink {
   readonly href: string;
 }
 
+/** The header's closed layout choices (`site.theme.header`); each set key becomes a `data-*` attribute. */
+export interface HeaderLayout {
+  readonly logoSize?: "sm" | "md" | "lg";
+  readonly nav?: "end" | "center";
+  readonly navAlign?: "center" | "bottom";
+}
+
 export interface SiteHeaderProps {
   readonly title: string;
   readonly logo?: { readonly url: string; readonly alt: string };
@@ -21,9 +28,11 @@ export interface SiteHeaderProps {
   readonly closeLabel: string;
   /** A theme surface: the header and its sheet carry `data-cms-surface`. Absent: the markup is unchanged. */
   readonly surface?: SurfaceName;
+  /** Logo size and menu position: the header carries `data-logo`, `data-nav`, `data-nav-align` for the keys set. */
+  readonly layout?: HeaderLayout;
 }
 
-export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel, surface }: SiteHeaderProps) {
+export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel, surface, layout }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +48,13 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel,
 
   return createElement(
     "header",
-    { className: "site-header", ...(surface ? { "data-cms-surface": surface } : {}) },
+    {
+      className: "site-header",
+      ...(surface ? { "data-cms-surface": surface } : {}),
+      ...(layout?.logoSize ? { "data-logo": layout.logoSize } : {}),
+      ...(layout?.nav ? { "data-nav": layout.nav } : {}),
+      ...(layout?.navAlign ? { "data-nav-align": layout.navAlign } : {}),
+    },
     createElement(
       "a",
       { href: "/", className: "site-brand", "aria-label": title },
@@ -143,3 +158,25 @@ export const SITE_CHROME_CSS = [
 /** Added only when the theme gives the header a surface: its background and the sheet's come from the surface's `bg`. */
 export const SITE_CHROME_SURFACE_CSS =
   ".site-header[data-cms-surface],.site-sheet[data-cms-surface]{background:var(--cms-color-bg);color:var(--cms-color-text)}";
+
+/**
+ * Added only when the theme sets a header layout key. The guard keeps the menu inside the viewport (links wrap to
+ * another line, never run off); the attribute rules are closed values the SDK owns. Wide screens only: below 769 px the
+ * menu button replaces the inline menu as before. Centred menu: three columns, so it is centred in the header when it
+ * fits between the logo and the free side; when it does not, the middle column narrows and the links wrap.
+ * shortcut: the menu is exactly centred only while the logo is not wider than its share of the row; upgrade with a
+ * measured logo width if a tenant needs a centred menu beside a very wide logo.
+ */
+export const SITE_CHROME_LAYOUT_CSS = [
+  ".site-brand{flex-shrink:0}",
+  ".site-nav{min-width:0}",
+  ".site-nav a{white-space:nowrap}",
+  '.site-header[data-logo="sm"] .site-brand img{height:3rem}',
+  '.site-header[data-logo="md"] .site-brand img{height:5rem}',
+  '.site-header[data-logo="lg"] .site-brand img{height:8rem}',
+  '.site-header[data-nav-align="bottom"] .site-nav{align-self:flex-end}',
+  "@media (min-width:769px){",
+  '.site-header[data-nav="center"]{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}',
+  '.site-header[data-nav="center"] .site-nav{justify-content:center}',
+  "}",
+].join("");

@@ -96,6 +96,19 @@ const SurfaceColorsSchema = z
 /** A chrome element (header or footer) picks one of the theme's surfaces, like a section does. */
 const ChromeSurfaceSchema = z.object({ surface: z.enum(SURFACE_NAMES).optional() }).strict();
 
+/** The header adds a closed logo size and menu position to the surface; the SDK emits the CSS, never a document value. */
+const HeaderSchema = z
+  .object({
+    surface: z.enum(SURFACE_NAMES).optional(),
+    /** Logo height: `sm` 3rem (the default), `md` 5rem, `lg` 8rem. */
+    logoSize: z.enum(["sm", "md", "lg"]).optional(),
+    /** The menu at the `end` of the header (the default) or `center`d. */
+    nav: z.enum(["end", "center"]).optional(),
+    /** The menu vertically `center`ed (the default) or on the header's `bottom` line. */
+    navAlign: z.enum(["center", "bottom"]).optional(),
+  })
+  .strict();
+
 export const ThemeSchema = z
   .object({
     /** `@font-face` rules for supplied WOFF2 assets. */
@@ -116,8 +129,8 @@ export const ThemeSchema = z
       .optional(),
     /** Colours per surface name; a section's `surface` picks one. */
     surfaces: z.partialRecord(z.enum(SURFACE_NAMES), SurfaceColorsSchema).optional(),
-    /** The site header's surface (one of the surfaces the theme defines). */
-    header: ChromeSurfaceSchema.optional(),
+    /** The site header's surface (one of the surfaces the theme defines) and its layout (closed choices, no CSS value). */
+    header: HeaderSchema.optional(),
     /** The site footer's surface (one of the surfaces the theme defines). */
     footer: ChromeSurfaceSchema.optional(),
   })

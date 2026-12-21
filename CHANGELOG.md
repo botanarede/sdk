@@ -6,6 +6,17 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Header layout in the site theme.
+
+- New optional `site.theme.header.logoSize` (`sm`, `md`, `lg`: 3rem, 5rem, 8rem; 3rem stays the default), `nav`
+  (`end` or `center`) and `navAlign` (`center` or `bottom`, the menu on the header's bottom line). The header carries
+  `data-logo`, `data-nav` and `data-nav-align` for the keys that are set, and the engine adds the SDK's own CSS for
+  them: closed values, never a value from the document. A centred menu is a three-column grid from 769 px; the menu
+  never overflows (`min-width:0` on the nav, `white-space:nowrap` per link, links wrap to a second line), and below
+  769 px the menu button replaces the inline menu as before.
+- A document without these keys renders byte for byte as in 0.1.3, and the Content-Security-Policy is unchanged. The
+  SDK adds no security control: who may set the header layout is decided by the platform.
+
 Header and footer surfaces in the site theme.
 
 - New optional `site.theme.header.surface` and `site.theme.footer.surface`, each one of the existing surface names

@@ -18,7 +18,15 @@ import { CmsProvider } from "../react/cms-provider.js";
 import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
 import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
 import Markdown from "react-markdown";
-import { SITE_CHROME_CSS, SITE_CHROME_SURFACE_CSS, SiteFooterBlock, SiteHeader, type NavLink } from "./site-chrome.js";
+import {
+  SITE_CHROME_CSS,
+  SITE_CHROME_LAYOUT_CSS,
+  SITE_CHROME_SURFACE_CSS,
+  SiteFooterBlock,
+  SiteHeader,
+  type HeaderLayout,
+  type NavLink,
+} from "./site-chrome.js";
 
 /** One bound data file of a page and the sections it feeds. */
 export interface PayloadBinding {
@@ -46,6 +54,8 @@ export interface SitePayload {
     /** Theme surface of the header (and its menu sheet) and of the footer; absent: the chrome is unchanged. */
     readonly headerSurface?: SurfaceName;
     readonly footerSurface?: SurfaceName;
+    /** Header logo size and menu position; absent: the header layout is unchanged. */
+    readonly headerLayout?: HeaderLayout;
   };
   /** Set on the not-found page only. */
   readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };
@@ -176,11 +186,15 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
     null,
     createElement("style", {
       dangerouslySetInnerHTML: {
-        __html: chrome.headerSurface ? SITE_CHROME_CSS + SITE_CHROME_SURFACE_CSS : SITE_CHROME_CSS,
+        __html:
+          SITE_CHROME_CSS +
+          (chrome.headerSurface ? SITE_CHROME_SURFACE_CSS : "") +
+          (chrome.headerLayout ? SITE_CHROME_LAYOUT_CSS : ""),
       },
     }),
     createElement(SiteHeader, {
       surface: chrome.headerSurface,
+      layout: chrome.headerLayout,
       title: chrome.title,
       logo: chrome.logo,
       nav: chrome.nav,

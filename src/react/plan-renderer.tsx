@@ -9,6 +9,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { ResolutionPlan, ResolvedInstance } from "../resolution/index.js";
 import type { CmsComponentProps } from "../core/component-props.js";
 import { useCmsContext } from "./cms-context.js";
+import { SectionErrorBoundary } from "./section-error-boundary.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -111,7 +112,11 @@ export function PlanRenderer({ plan, components, renderError = defaultRenderErro
             ),
           );
         }
-        return createElement(Component, { ...nestedProps, key: sectionId, sectionId, dispatch, renderSections });
+        return createElement(
+          SectionErrorBoundary,
+          { key: sectionId, sectionId, componentType },
+          createElement(Component, { ...nestedProps, sectionId, dispatch, renderSections }),
+        );
       }),
     );
   };
@@ -136,13 +141,16 @@ export function PlanRenderer({ plan, components, renderError = defaultRenderErro
         continue;
       }
 
-      const element = createElement(Component, {
-        ...instance.props,
-        key: instance.sectionId,
-        sectionId: instance.sectionId,
-        dispatch,
-        renderSections,
-      });
+      const element = createElement(
+        SectionErrorBoundary,
+        { key: instance.sectionId, sectionId: instance.sectionId, componentType: instance.componentType },
+        createElement(Component, {
+          ...instance.props,
+          sectionId: instance.sectionId,
+          dispatch,
+          renderSections,
+        }),
+      );
       // A section with a surface sits in a wrapper whose variables the theme defines; without one the tree is unchanged.
       elements.push(
         instance.surface

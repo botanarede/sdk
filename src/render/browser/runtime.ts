@@ -21,5 +21,8 @@ if (node?.textContent) {
   const onReady = (update: (data: SectionData) => void) => {
     void refreshBindings(payload, update, { read: readDataFile, now: () => new Date() });
   };
-  hydrateRoot(document, createElement(SiteDocument, { lang: document.documentElement.lang, payload, api, onReady }));
+  hydrateRoot(document, createElement(SiteDocument, { lang: document.documentElement.lang, payload, api, onReady }), {
+    onRecoverableError: (error) => console.error("CMS_HYDRATION_MISMATCH", error),
+    onUncaughtError: (error) => console.error("CMS_UNCAUGHT", error),
+  });
 }

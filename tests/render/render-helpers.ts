@@ -70,6 +70,23 @@ export function inputFor(name: "tenant-a" | "tenant-b", overrides: Partial<Rende
   };
 }
 
+/** Tenant A with a full hero: overlay title and tagline, arrows, three slides. */
+export function heroDocument(): Record<string, any> {
+  const doc = fixture("tenant-a");
+  const hero = doc.tenant.pages[0].sections.find((section: { id: string }) => section.id === "hero");
+  hero.props = {
+    ...hero.props,
+    slides: [
+      { desktopImage: "/fixtures/wide.svg", mobileImage: "/fixtures/tall.svg", alt: "Synthetic slide one" },
+      { desktopImage: "/fixtures/tall.svg", mobileImage: "/fixtures/wide.svg", alt: "Synthetic slide two" },
+      { desktopImage: "/fixtures/wide.svg", alt: "Synthetic slide three", caption: "A synthetic caption" },
+    ],
+    overlay: { title: "Synthetic Venue A", tagline: "A synthetic place", ctaLabel: "Book", ctaHref: "/lunch" },
+    arrows: true,
+  };
+  return doc;
+}
+
 /** Tenant A with two bound pages: upcoming events (`"@today"` filter, limit 2) and albums (no filter). */
 export function boundDocument(): Record<string, any> {
   const doc = fixture("tenant-a");

@@ -444,6 +444,10 @@ const cssName = (token: string): string => token.replace(/^var\((.*)\)$/, "$1");
 const stripCss = (value: string): string => value.replace(/[;{}<>]/g, "");
 /** The hero title sizes the theme names (`md` is the component's own default). */
 const HERO_TITLE_SIZES = { md: "2.5rem", lg: "3.25rem", xl: "4rem" } as const;
+/** The contained hero's corner radii (`sm` is the default). */
+const HERO_RADII = { none: "0", sm: "0.5rem", md: "1rem" } as const;
+/** The contained hero's width in px when the theme sets none. */
+const HERO_DEFAULT_WIDTH = 1200;
 /** Light arrows: a light-grey circle and a dark chevron (contrast above 3:1); `dark` is the component default. */
 const HERO_LIGHT_ARROWS = ["--cms-hero-arrow-bg:#e5e7eb", "--cms-hero-arrow-color:#111827"];
 /** The hero carousel's root; its previous and next buttons are its direct `button` children (the dots sit in a list). */
@@ -481,6 +485,10 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
   if (hero?.titleColor !== undefined) declarations.push(`--cms-hero-title-color:${stripCss(hero.titleColor)}`);
   if (hero?.titleSize !== undefined) declarations.push(`--cms-hero-title-size:${HERO_TITLE_SIZES[hero.titleSize]}`);
   if (hero?.arrows === "light") declarations.push(...HERO_LIGHT_ARROWS);
+  if (hero?.layout === "contained") {
+    declarations.push(`--cms-hero-width:${hero.width ?? HERO_DEFAULT_WIDTH}px`);
+    declarations.push(`--cms-hero-radius:${HERO_RADII[hero.radius ?? "sm"]}`);
+  }
   if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
   if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
 
@@ -507,7 +515,14 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
     hero?.titleColor !== undefined ? "color:var(--cms-hero-title-color)!important" : "",
     hero?.titleSize !== undefined ? "font-size:var(--cms-hero-title-size)!important" : "",
   ].filter(Boolean);
+  // The box is a page rule too (the carousel's inline style stays unchanged); its absolutely placed arrows, dots and
+  // overlay sit inside it and its `overflow:hidden` clips the slides to the radius.
+  const heroBox =
+    hero?.layout === "contained"
+      ? `${HERO_SELECTOR}{width:min(var(--cms-hero-width),100% - 2rem)!important;margin:2rem auto!important;border-radius:var(--cms-hero-radius)!important}`
+      : "";
   const heroRules =
+    heroBox +
     (heroTitle.length > 0 ? `${HERO_SELECTOR} h1{${heroTitle.join(";")}}` : "") +
     (hero?.arrows === "light"
       ? `${HERO_SELECTOR}>button{background:var(--cms-hero-arrow-bg)!important;color:var(--cms-hero-arrow-color)!important}`

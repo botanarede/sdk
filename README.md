@@ -74,6 +74,14 @@ own inline style is unchanged, so a page without the keys renders as before. The
 also takes an optional boolean `dots` (default `true`): `false` hides the slide dots, and the arrows and the keyboard
 keep working. The slide change still respects `prefers-reduced-motion`.
 
+`site.theme.hero.layout` (`full`, the default, or `contained`) puts the carousel in a centred box with rounded corners
+and 2rem above and below. With `contained`, `width` (an integer in px, 960 to 1600; 1200 when unset) is the box's
+width, kept 1rem from each screen edge (`min(width, 100% - 2rem)`, so 358 px at 390 px), and `radius` (`none`, `sm` or
+`md`: 0, 0.5rem or 1rem; `sm` when unset) rounds the corners. The engine emits `--cms-hero-width` and `--cms-hero-radius`
+plus one page rule on the carousel, only for `contained`; `width` and `radius` do nothing without it. The slides are
+clipped to the radius and the arrows, dots and overlay stay inside the box. The carousel's height stays its own
+`height` prop. The slide change and the mobile image are unchanged.
+
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
 the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,

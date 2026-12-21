@@ -110,7 +110,7 @@ const HeaderSchema = z
   })
   .strict();
 
-/** The hero carousel's title colour and size and its arrow style: closed sizes and styles, the colour is a plain CSS value. */
+/** The hero carousel's title colour and size, arrow style and box: closed sizes and styles, the colour is a plain CSS value. */
 const HeroSchema = z
   .object({
     /** The overlay title's colour. The title keeps white without it. */
@@ -119,6 +119,12 @@ const HeroSchema = z
     titleSize: z.enum(["md", "lg", "xl"]).optional(),
     /** Previous and next buttons: `dark` circles with a white chevron (the default) or `light` circles with a dark one. */
     arrows: z.enum(["dark", "light"]).optional(),
+    /** `full` (the default) is the full-width carousel; `contained` centres it in a box with rounded corners and space around it. */
+    layout: z.enum(["full", "contained"]).optional(),
+    /** The contained box's width in px (960 to 1600), kept 1rem from each screen edge. Read only with `layout: "contained"`; 1200 without it. */
+    width: z.number().int().min(960).max(1600).optional(),
+    /** The contained box's corner radius: `none` 0, `sm` 0.5rem, `md` 1rem. Read only with `layout: "contained"`; `sm` without it. */
+    radius: z.enum(["none", "sm", "md"]).optional(),
   })
   .strict();
 

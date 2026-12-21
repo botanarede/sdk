@@ -6,6 +6,18 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Contained hero with rounded corners.
+
+- New optional `site.theme.hero.layout` (`full`, the default, or `contained`), `width` (integer px, 960 to 1600; 1200
+  when unset) and `radius` (`none`, `sm`, `md`: 0, 0.5rem, 1rem; `sm` when unset). With `contained` the engine emits
+  `--cms-hero-width` and `--cms-hero-radius` and one page rule that centres the carousel at `min(width, 100% - 2rem)`
+  with the radius and 2rem above and below; the slides are clipped to the radius and the arrows, dots and overlay stay
+  inside the box. `width` and `radius` are read only with `contained`. The component, the crossfade and reduced motion
+  are unchanged.
+- A document without `layout` or with `full` renders the same files and manifest as before, a page with an overlay
+  title, arrows and several slides included (the committed byte golden). The SDK adds no security control: the
+  platform validates the bounds.
+
 Hero title, arrow and dot tokens.
 
 - New optional `site.theme.hero`: `titleColor` (a plain CSS colour value), `titleSize` (`md`, `lg`, `xl`: 2.5rem,

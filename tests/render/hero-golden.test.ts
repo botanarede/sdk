@@ -9,24 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../../src/render/hash.js";
 import { renderRelease } from "../../src/render/index.js";
-import { FIXTURES, fixture, inputFor } from "./render-helpers.js";
-
-/** Tenant A with a full hero: overlay title and tagline, arrows, three slides. */
-export function heroDocument(): Record<string, any> {
-  const doc = fixture("tenant-a");
-  const hero = doc.tenant.pages[0].sections.find((section: { id: string }) => section.id === "hero");
-  hero.props = {
-    ...hero.props,
-    slides: [
-      { desktopImage: "/fixtures/wide.svg", mobileImage: "/fixtures/tall.svg", alt: "Synthetic slide one" },
-      { desktopImage: "/fixtures/tall.svg", mobileImage: "/fixtures/wide.svg", alt: "Synthetic slide two" },
-      { desktopImage: "/fixtures/wide.svg", alt: "Synthetic slide three", caption: "A synthetic caption" },
-    ],
-    overlay: { title: "Synthetic Venue A", tagline: "A synthetic place", ctaLabel: "Book", ctaHref: "/lunch" },
-    arrows: true,
-  };
-  return doc;
-}
+import { FIXTURES, heroDocument, inputFor } from "./render-helpers.js";
 
 /** Every file's sha256 and the manifest, the release's whole output. */
 export function releaseDigest(document: Record<string, any>) {

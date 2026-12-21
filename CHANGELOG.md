@@ -6,6 +6,13 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Base-path-safe release URLs (0.1.4).
+
+- New optional engine input `basePath` and CLI option `botanarede build --base-path <path>`: a release served
+  under a path prefix (for example a project site) prefixes every same-origin URL it emits exactly once, so the
+  browser runtime loads and the menu sheet opens there. Unset, the release is byte-identical to before.
+- A release whose engine-owned URLs would answer 404 under the prefix is refused with a `dangling_url` problem.
+
 Contained hero with rounded corners.
 
 - New optional `site.theme.hero.layout` (`full`, the default, or `contained`), `width` (integer px, 960 to 1600; 1200

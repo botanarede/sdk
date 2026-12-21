@@ -10,6 +10,7 @@
 import { PublishedDataSchema } from "../../contracts/render/published-data.js";
 import { applyDeferred, todayIn } from "../binding.js";
 import type { SectionData, SitePayload } from "../site-app.js";
+import { prefixUrl } from "../base-path.js";
 
 export interface RefreshDeps {
   readonly read: (path: string) => Promise<unknown>;
@@ -26,7 +27,7 @@ export async function refreshBindings(
   for (const binding of payload.bindings) {
     let raw: unknown;
     try {
-      raw = await deps.read(binding.path);
+      raw = await deps.read(prefixUrl(payload.basePath ?? "/", binding.path));
     } catch {
       continue;
     }

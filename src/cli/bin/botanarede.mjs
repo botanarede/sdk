@@ -9,7 +9,7 @@
  *   init [--template <name>] [--name <project-name>]  — write site.json, package.json, .gitignore
  *   dev [--port <number>]                             — build, serve out/ on 127.0.0.1, rebuild on change
  *   stop                                              — stop the local server
- *   build [--output <dir>]                            — render site.json into a static folder (out/)
+ *   build [--output <dir>] [--base-path <path>]       — render site.json into a static folder (out/)
  *   (serve is internal: the detached process `dev` starts)
  *
  * The CLI does not deploy; docs/deploy-static.md explains how to host the folder.
@@ -39,7 +39,7 @@ function error(stage, message) {
 }
 
 /** Options that require a value (not boolean flags). */
-const VALUE_OPTIONS = new Set(["template", "name", "port", "output", "target", "project"]);
+const VALUE_OPTIONS = new Set(["template", "name", "port", "output", "target", "project", "base-path"]);
 
 /** Parse CLI arguments into a command and options object. */
 function parseArgs(argv) {
@@ -114,10 +114,10 @@ async function loadEngine() {
 }
 
 /** Build the project's site document into `outputPath`; prints the engine's problems on failure. */
-async function runBuild(stage, projectDir, outputPath, report = (line) => console.error(line)) {
+async function runBuild(stage, projectDir, outputPath, report = (line) => console.error(line), basePath = undefined) {
   const { buildSite, NodeFilesystem, NodeReleaseOutput } = await import("../../operations/index.mjs");
   const result = await buildSite(
-    { projectPath: projectDir, outputPath },
+    { projectPath: projectDir, outputPath, ...(basePath !== undefined ? { basePath } : {}) },
     { filesystem: new NodeFilesystem(), output: new NodeReleaseOutput(), engine: await loadEngine() },
   );
   if (!result.ok) {
@@ -319,7 +319,7 @@ async function handleBuild(options) {
   const outputPath = options.output ? pathResolve(projectDir, options.output) : pathResolve(projectDir, "out");
 
   log("build", `Building ${SITE_FILE} with the SDK engine`);
-  const result = await runBuild("build", projectDir, outputPath);
+  const result = await runBuild("build", projectDir, outputPath, undefined, options["base-path"]);
   if (!result.ok) {
     process.exitCode = 1;
     return;
@@ -335,7 +335,7 @@ Commands:
   init [dir] [--template <name>] [--name <name>]  Scaffold a new project
   dev [--port <number>]                            Build, then serve out/ on 127.0.0.1 and rebuild on change
   stop                                             Stop the local server
-  build [--output <dir>]                           Build site.json into a static folder (default out/)
+  build [--output <dir>] [--base-path <path>]      Build site.json into a static folder (default out/);\n                                                   --base-path prefixes every emitted URL (project sites)
 
 Templates:
   hello-world     The Bota na Rede logo, centred (default)

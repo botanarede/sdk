@@ -6,7 +6,8 @@
  * path of the fixed shape), sends no credentials, no tenant header and no attestation, refuses redirects, and
  * revalidates with the host cache (`no-cache`). Any failure answers `null`, and the caller keeps the inlined snapshot.
  */
-const DATA_PATH = /^\/_cms\/data\/[a-f0-9]{16}\.json$/;
+/** A data-file path, optionally under the release base path (`/sub/_cms/data/<key>.json`). */
+const DATA_PATH = /^(?:\/[A-Za-z0-9._~-]+)*\/_cms\/data\/[a-f0-9]{16}\.json$/;
 
 export async function readDataFile(path: string): Promise<unknown> {
   if (!DATA_PATH.test(path)) return null;

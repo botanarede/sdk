@@ -16,6 +16,8 @@ export type {
   RenderPageResult,
   RenderReleaseResult,
 } from "./render-release.js";
+export { normalizeBasePath, prefixUrl, prefixSrcset, prefixCssUrls } from "./base-path.js";
+export type { BasePathResult } from "./base-path.js";
 export { planBinding, applyDeferred, todayIn } from "./binding.js";
 export type { BindingPlan, BindingPlanResult, SupersetQuery } from "./binding.js";
 export { checkExportConfig, checkRedirects, logoOnlyProblems, SAFE_ROUTE_PATTERN } from "./export-checks.js";

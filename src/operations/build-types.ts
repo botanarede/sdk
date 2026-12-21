@@ -30,6 +30,8 @@ export interface SiteRenderInput {
   };
   readonly engine: unknown;
   readonly standalone: true;
+  /** Path prefix the release is served under; absent at `/`. */
+  readonly basePath?: string;
 }
 
 export type SiteRenderResult =
@@ -61,6 +63,8 @@ export interface BuildConfig {
   readonly outputPath: string;
   /** ISO UTC time of the release (default: now). A fixed value gives byte-identical output. */
   readonly builtAt?: string;
+  /** Path prefix the release is served under (for example `/<repo>/`); absent at `/`. */
+  readonly basePath?: string;
 }
 
 export type BuildFailureCode =

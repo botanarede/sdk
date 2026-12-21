@@ -26,6 +26,8 @@ export const RENDER_PROBLEM_CODES = [
   "theme_asset_missing",
   "theme_surface_undefined",
   "theme_font_undefined",
+  "invalid_base_path",
+  "dangling_url",
 ] as const;
 
 export type RenderProblemCode = (typeof RENDER_PROBLEM_CODES)[number];

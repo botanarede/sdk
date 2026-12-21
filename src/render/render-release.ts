@@ -40,6 +40,7 @@ import {
   tagBootstrap,
 } from "./seo.js";
 import { INERT_API } from "./inert-api.js";
+import { danglingEngineUrls, normalizeBasePath, prefixHtmlUrls, prefixPayloadUrls, prefixUrl } from "./base-path.js";
 import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
@@ -128,6 +129,13 @@ export interface RenderInput {
    * control. Where the bytes come from, and who may supply them, is the platform's concern.
    */
   readonly assets?: readonly EngineFile[];
+  /**
+   * Path prefix the release is served under (for example `/<repo>/` on a project site). Normalised to start and
+   * end with `/`; a scheme, `//`, `..`, a query or a fragment is a render problem. Default `/`, and then every
+   * byte is as before. With a prefix, every same-origin URL the engine emits carries it exactly once and the
+   * payload names it once, so the server and the browser read the same value.
+   */
+  readonly basePath?: string;
 }
 
 export type RenderReleaseResult =
@@ -159,6 +167,8 @@ interface BoundSection {
 
 interface Prepared {
   readonly input: RenderInput;
+  /** The validated base path (`/` when unset): the one value every emitted URL and the payload share. */
+  readonly basePath: string;
   readonly document: SiteDocument;
   readonly origin: string;
   readonly runtimePath: string;
@@ -340,6 +350,8 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   if (input.tagLoader !== undefined && (typeof input.tagLoader !== "string" || !TAG_LOADER.test(input.tagLoader)))
     problems.push(problem("invalid_tag_loader", "tagLoader is not an https URL"));
   for (const message of apiHeaderProblems(input.apiHeaders)) problems.push(problem("invalid_api_headers", message));
+  const basePath = normalizeBasePath(input.basePath);
+  if (!basePath.ok) problems.push(problem("invalid_base_path", basePath.message));
   problems.push(...assetProblems(input.assets));
 
   const parsed = SiteDocumentSchema.safeParse(input.document);
@@ -431,6 +443,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
     ok: true,
     prepared: {
       input,
+      basePath: basePath.ok ? basePath.basePath : "/",
       document,
       origin: originOf(document),
       runtimePath: runtimes[0]!.path,
@@ -466,7 +479,7 @@ function fontStack(stack: readonly string[]): string {
  * those fields gets the same text as before they existed. With `pageId`, a `theme.pageBackgrounds` entry for that
  * page replaces the site background in the page's `body` rule.
  */
-function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?: string): string {
+function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?: string, basePath = "/"): string {
   const { colors, theme } = site;
   const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
     const value = colors[key] ?? lightColors[key];
@@ -494,7 +507,7 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
 
   const faces = (theme?.fontFaces ?? []).map(
     (face) =>
-      `@font-face{font-family:"${face.family}";src:url("${face.src}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
+      `@font-face{font-family:"${face.family}";src:url("${prefixUrl(basePath, face.src)}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
   );
   // A page entry replaces the site background in that page's own rule, so no property of the site one leaks in.
   const pageEntries = theme?.pageBackgrounds;
@@ -502,7 +515,7 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
     pageId !== undefined && pageEntries && Object.hasOwn(pageEntries, pageId) ? pageEntries[pageId] : theme?.background;
   // shortcut: the plain `background` shorthand stays when no image is set (byte-identical output); drop it once a release may change bytes.
   const backgroundCss = background
-    ? `background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${background.image}")` +
+    ? `background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${prefixUrl(basePath, background.image)}")` +
       (background.size ? `;background-size:${background.size}` : "") +
       (background.repeat ? `;background-repeat:${background.repeat}` : "") +
       (background.attachment ? `;background-attachment:${background.attachment}` : "") +
@@ -627,6 +640,11 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
   }));
 }
 
+/** The payload's `basePath` field, or nothing: at `/` the key is absent, so the bytes stay as before. */
+function basePathOf(prepared: Prepared): Pick<SitePayload, "basePath"> {
+  return prepared.basePath === "/" ? {} : { basePath: prepared.basePath };
+}
+
 function documentHtml(
   prepared: Prepared,
   payload: SitePayload,
@@ -641,17 +659,19 @@ function documentHtml(
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
-    `<style>${themeCss(document.site, prepared.surfaces, pageId)}</style>` +
+    `<style>${themeCss(document.site, prepared.surfaces, pageId, prepared.basePath)}</style>` +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
-  const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prepared.runtimePath}"></script>`;
+  const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prefixUrl(prepared.basePath, prepared.runtimePath)}"></script>`;
   // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
   const headAt = tree.indexOf("<head>");
   const bodyAt = tree.lastIndexOf("</body>");
   if (headAt < 0 || bodyAt < 0) throw new Error("The document tree did not render a head and a body");
   const afterHead = headAt + "<head>".length;
-  return `<!DOCTYPE html>${tree.slice(0, afterHead)}${head}${tree.slice(afterHead, bodyAt)}${tail}${tree.slice(bodyAt)}`;
+  const html = `<!DOCTYPE html>${tree.slice(0, afterHead)}${head}${tree.slice(afterHead, bodyAt)}${tail}${tree.slice(bodyAt)}`;
+  // Last line for URLs a component builds itself; payload URLs are already prefixed and never twice.
+  return prefixHtmlUrls(prepared.basePath, html);
 }
 
 function pageHtml(prepared: Prepared, page: Page): string {
@@ -676,16 +696,23 @@ function pageHtml(prepared: Prepared, page: Page): string {
     kind: input.identity.kind,
     locale: document.site.locale,
     timeZone: document.site.timeZone,
-    chrome: chromeOf(document),
-    plan: withData,
+    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document)),
+    plan: prefixPayloadUrls(prepared.basePath, withData),
     // The browser only needs the current page, not the whole site configuration.
     tenant: { ...document.tenant, pages: [page] },
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: payloadBindings(bound),
     ...apiHeadersOf(input),
+    ...basePathOf(prepared),
   };
-  return documentHtml(prepared, payload, pageHeadTags(document, page), jsonLdBlocks(document, page), page.id);
+  return documentHtml(
+    prepared,
+    payload,
+    pageHeadTags(document, page, prepared.basePath),
+    jsonLdBlocks(document, page),
+    page.id,
+  );
 }
 
 function notFoundHtml(prepared: Prepared): string {
@@ -695,14 +722,15 @@ function notFoundHtml(prepared: Prepared): string {
     kind: input.identity.kind,
     locale: document.site.locale,
     timeZone: document.site.timeZone,
-    chrome: chromeOf(document),
+    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document)),
     notFound: document.site.notFound ?? DEFAULT_NOT_FOUND,
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: [],
     ...apiHeadersOf(input),
+    ...basePathOf(prepared),
   };
-  return documentHtml(prepared, payload, notFoundHeadTags(), []);
+  return documentHtml(prepared, payload, notFoundHeadTags(prepared.basePath), []);
 }
 
 /** Release path of a route: `/` → `/index.html`, `/a/b` → `/a/b.html`. */
@@ -803,6 +831,19 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   const data = dataFiles(prepared);
   files.push(...data.files);
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  // Self-check: an engine-owned URL (runtime, data, assets, icon) with no file in the release would answer 404
+  // under the prefix, so the release is refused instead of shipped broken.
+  const dangling = danglingEngineUrls(
+    prepared.basePath,
+    files.filter((f) => f.type === HTML).map((f) => new TextDecoder().decode(f.content)),
+    new Set(files.map((f) => f.path)),
+  );
+  if (dangling.length > 0)
+    return {
+      ok: false,
+      problems: dangling.map((url) => problem("dangling_url", `The release emits ${url} but holds no such file`)),
+    };
 
   const inlineScriptHashes = [cspHash(tagScript(prepared))];
   const manifest: ReleaseManifest = {

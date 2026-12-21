@@ -26,7 +26,12 @@ const TRIAL_BUILT_AT = "2000-01-01T00:00:00.000Z";
  * The identity of a local release: tenant from the document, revision 1, the configuration revision as the SHA-256
  * of the canonical document, kind `logo-only` when the document meets the logo-only rules, otherwise `full`.
  */
-export function localRenderInput(document: unknown, builtAt: string, engine: SiteEngine): SiteRenderInput {
+export function localRenderInput(
+  document: unknown,
+  builtAt: string,
+  engine: SiteEngine,
+  basePath?: string,
+): SiteRenderInput {
   const tenantId = (document as { tenant?: { tenantId?: unknown } } | null)?.tenant?.tenantId;
   return {
     document,
@@ -40,6 +45,7 @@ export function localRenderInput(document: unknown, builtAt: string, engine: Sit
     data: { dataRevision: 0, publicTables: [], bindings: {} },
     engine: engine.assets,
     standalone: true,
+    ...(basePath !== undefined ? { basePath } : {}),
   };
 }
 
@@ -84,7 +90,7 @@ export async function buildSite(config: BuildConfig, deps: BuildDependencies): P
   }
 
   const builtAt = config.builtAt ?? new Date().toISOString();
-  const input = localRenderInput(document, builtAt, deps.engine);
+  const input = localRenderInput(document, builtAt, deps.engine, config.basePath);
   const result = deps.engine.render(input);
   if (!result.ok) {
     return {

@@ -45,8 +45,9 @@ jobs:
 
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      # The build comes first: the packed-tarball test installs what `npm pack` produces from dist.
       - run: pnpm build
+      - run: pnpm test
       - run: pnpm verify
 
       - name: Pack listing
@@ -64,3 +65,30 @@ jobs:
 
       - run: pnpm exec publint --strict
       - run: pnpm exec attw --pack . --profile esm-only
+
+  # Serves the built release and drives it in the Chrome preinstalled on the hosted runner image. Hosted runners
+  # are free for public repositories only, so the job is skipped while the repository is private.
+  browser:
+    name: browser
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Menu sheet in headless Chrome
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: pnpm test:browser

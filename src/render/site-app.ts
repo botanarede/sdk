@@ -69,6 +69,8 @@ export interface SitePayload {
   readonly bindings: readonly PayloadBinding[];
   /** The API's header names (`RenderInput.apiHeaders`); absent when not given, and then the page makes no API call. */
   readonly apiHeaders?: ApiHeaderNames;
+  /** Path prefix the release is served under; absent at `/`, so the payload bytes stay as before. */
+  readonly basePath?: string;
 }
 
 /** Bound data a refresh replaces, by section id. */
@@ -116,14 +118,24 @@ function withData(plan: ResolutionPlan, data: SectionData): ResolutionPlan {
   };
 }
 
-function NotFoundSection({ texts }: { readonly texts: NonNullable<SitePayload["notFound"]> }) {
+function NotFoundSection({
+  texts,
+  basePath,
+}: {
+  readonly texts: NonNullable<SitePayload["notFound"]>;
+  readonly basePath?: string;
+}) {
   return createElement(
     "section",
     { style: { padding: "4rem 1.5rem", textAlign: "center" } },
     createElement("p", { style: { fontSize: "3rem", fontWeight: 700, margin: 0 } }, "404"),
     createElement("h1", { style: { fontSize: "1.5rem" } }, texts.title),
     createElement("p", null, texts.message),
-    createElement("a", { href: "/", style: { color: "var(--cms-color-accent)", fontWeight: 600 } }, texts.homeLabel),
+    createElement(
+      "a",
+      { href: basePath ?? "/", style: { color: "var(--cms-color-accent)", fontWeight: 600 } },
+      texts.homeLabel,
+    ),
   );
 }
 
@@ -137,7 +149,7 @@ function PageContent({
   readonly data: SectionData;
 }) {
   const components = useMemo(() => componentMap(payload.locale, api), [payload.locale, api]);
-  if (payload.notFound) return createElement(NotFoundSection, { texts: payload.notFound });
+  if (payload.notFound) return createElement(NotFoundSection, { texts: payload.notFound, basePath: payload.basePath });
   if (!payload.plan || !payload.tenant) return null;
   const children = createElement(PlanRenderer, { plan: withData(payload.plan, data), components });
   return createElement(CmsProvider, {

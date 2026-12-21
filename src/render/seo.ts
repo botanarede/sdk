@@ -7,6 +7,7 @@ import { createElement, Fragment, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Page } from "../schema/tenant-config.js";
 import type { SiteDocument } from "../schema/site-document.js";
+import { prefixUrl } from "./base-path.js";
 
 /** The public origin, without a trailing slash. */
 export function originOf(document: SiteDocument): string {
@@ -21,10 +22,11 @@ const BASE_TAGS = (): ReactElement[] => [
   createElement("meta", { key: "viewport", name: "viewport", content: "width=device-width, initial-scale=1" }),
 ];
 
-const ICON = (): ReactElement => createElement("link", { key: "icon", rel: "icon", href: "/icon.svg" });
+const ICON = (basePath = "/"): ReactElement =>
+  createElement("link", { key: "icon", rel: "icon", href: prefixUrl(basePath, "/icon.svg") });
 
 /** The metadata tags of `page`: page values first, site defaults otherwise. */
-export function pageHeadTags(document: SiteDocument, page: Page): string {
+export function pageHeadTags(document: SiteDocument, page: Page, basePath = "/"): string {
   const { site } = document;
   const origin = originOf(document);
   const seo = page.seo;
@@ -57,20 +59,20 @@ export function pageHeadTags(document: SiteDocument, page: Page): string {
       : null,
     imageUrl ? meta("twitter:image", { name: "twitter:image", content: imageUrl }) : null,
     image && image.alt ? meta("twitter:image:alt", { name: "twitter:image:alt", content: image.alt }) : null,
-    ICON(),
+    ICON(basePath),
   ];
   return renderToStaticMarkup(createElement(Fragment, null, ...tags.filter((tag) => tag !== null)));
 }
 
 /** The metadata tags of the not-found page. */
-export function notFoundHeadTags(): string {
+export function notFoundHeadTags(basePath = "/"): string {
   return renderToStaticMarkup(
     createElement(
       Fragment,
       null,
       ...BASE_TAGS(),
       createElement("meta", { key: "robots", name: "robots", content: "noindex, nofollow" }),
-      ICON(),
+      ICON(basePath),
     ),
   );
 }

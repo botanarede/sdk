@@ -155,3 +155,16 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm verify
 ## License
 
 [MIT](LICENSE)
+
+## Static hosting under a path
+
+A release can be served under a path prefix, for example a project site at `/<repo>/`. Build with the prefix
+and every same-origin URL the engine emits carries it exactly once:
+
+```bash
+botanarede build --base-path /<repo>/
+```
+
+The value is normalised to start and end with `/`; a scheme, `//`, `..`, a query or a fragment is refused.
+External, `mailto:`, `tel:` and `#hash` links stay as written. Without the option the release is byte-identical
+to a root-hosted one.

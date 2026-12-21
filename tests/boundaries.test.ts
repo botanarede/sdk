@@ -10,6 +10,7 @@ const defaultEntries: Record<string, string> = {
   "src/react/index.ts": "export {};\n",
   "src/theme/index.ts": "export {};\n",
   "src/contracts/index.ts": "export {};\n",
+  "src/behaviors/index.ts": "export {};\n",
   "src/deploy/index.ts": "export {};\n",
   "src/components/index.ts": "export {};\n",
   "src/operations/index.ts": "export {};\n",
@@ -108,6 +109,33 @@ describe("public entry dependency boundaries", () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Dependency cycle: src/core/cycle.ts -> src/core/index.ts -> src/core/cycle.ts");
+  });
+});
+
+describe("behaviors entry boundary", () => {
+  it("accepts behaviours reaching the root registry types and contracts", async () => {
+    const result = await runFixture({
+      "src/behaviors/index.ts": 'export * from "./handlers.js";\n',
+      "src/behaviors/handlers.ts": 'import type { value } from "../registry/index.js";\nexport const handlers = 1;\n',
+      "src/registry/index.ts": "export const value = true;\n",
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it("rejects a framework import from behaviours", async () => {
+    const result = await runFixture({
+      "src/behaviors/index.ts": 'import { useState } from "react";\nexport const value = useState;\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("behaviors leaf rule: src/behaviors/index.ts imports react");
+  });
+
+  it("rejects a node: built-in from behaviours", async () => {
+    const result = await runFixture({
+      "src/behaviors/index.ts": 'import { readFileSync } from "node:fs";\nexport const value = readFileSync;\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("behaviors leaf rule: src/behaviors/index.ts imports a node: built-in");
   });
 });
 

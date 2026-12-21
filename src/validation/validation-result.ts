@@ -32,7 +32,7 @@ export type SemanticErrorCode =
 /**
  * Warning codes for non-fatal issues.
  */
-export type WarningCode = "UNUSED_LAYOUT" | "UNUSED_FEATURE";
+export type WarningCode = "UNUSED_LAYOUT" | "UNUSED_FEATURE" | "MISSING_BEHAVIOR_HANDLER";
 
 /**
  * A single validation error with stable path, machine-readable code, and message.

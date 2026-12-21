@@ -6,6 +6,28 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Typed static behaviour handlers, a capability manifest and a conformance gate.
+
+- New `@botanarede/sdk/behaviors` entry: the framework-free core with `STATIC_BEHAVIOR_HANDLERS`,
+  `extendBehaviorHandlers` (duplicate kinds collide), the capability-manifest helpers, the conformance check and
+  the default handlers written against `NavigationPort`, `ScrollPort` and `EventPort` with swappable DOM
+  adapters. It imports only the root graph, `/contracts` and `zod`; the package `exports` and pack allow-list gain
+  `dist/behaviors/index.mjs` and `dist/behaviors/index.d.ts`.
+- The static engine and `CmsProvider` (whose `environment` prop is now optional) build their environment from the
+  registry instead of an empty one, so `route-navigate`, `hash-navigate`, `external-link`, `tab-sync` and `toast`
+  do their job in a static site. Rule-breaking payloads are `INVALID_PAYLOAD`; a failed dispatch logs one
+  `console.warn` with the section id, kind and code. `RouteNavigatePayload` gains an optional `basePath`.
+- Contracts gain optional `interactions` and `motion` manifest fields (absent reads as `[]`); every stateful
+  built-in declares its interactions. CI fails when a declared kind has no handler or a declared interaction has
+  no browser case. Validation warns `MISSING_BEHAVIOR_HANDLER` for a section whose component declares a kind
+  nobody handles; registration is never refused.
+- `RadarSection` cards are real links to `<basePath>radar/<slug-or-id>` (works without JavaScript, crawlable);
+  dispatch only enhances the click and the link navigates itself when dispatch fails. Articles may also arrive
+  through an `items` prop. A document without `RadarSection` renders the same markup as before; the browser
+  runtime bundle changes because the handlers now ship in it.
+- `ContactTabsAdvanced` sections in one tab group stay in sync through the `cms:tab-sync` document event without
+  dispatching again.
+
 Base-path-safe release URLs (0.1.4).
 
 - New optional engine input `basePath` and CLI option `botanarede build --base-path <path>`: a release served

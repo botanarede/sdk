@@ -15,6 +15,7 @@ import type { SurfaceName, TenantConfiguration } from "../schema/tenant-config.j
 import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import { CmsProvider } from "../react/cms-provider.js";
+import { useStaticBehaviorEnvironment } from "../react/use-static-behavior-environment.js";
 import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
 import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
 import Markdown from "react-markdown";
@@ -85,11 +86,10 @@ export interface SiteDocumentProps {
 }
 
 const EMPTY_SERVICES = Object.freeze({}) as never;
-const ENVIRONMENT = Object.freeze({});
 
 const renderMarkdown = (markdown: string): ReactNode => createElement(Markdown, { children: markdown });
 
-function componentMap(locale: string, api: CmsApiClient): ComponentMap {
+function componentMap(locale: string, api: CmsApiClient, basePath: string | undefined): ComponentMap {
   const map: Record<string, ComponentType<CmsComponentProps>> = {};
   for (const [name, value] of Object.entries(Components)) {
     if (typeof value === "function" && /^[A-Z]/.test(name)) map[name] = value as ComponentType<CmsComponentProps>;
@@ -100,6 +100,12 @@ function componentMap(locale: string, api: CmsApiClient): ComponentMap {
     createElement(MarkdownPage, { ...props, renderMarkdown: renderMarkdown } as CmsComponentProps);
   map.DeclaredForm = (props: CmsComponentProps) =>
     createElement(DeclaredForm, { locale, ...(props as unknown as Omit<DeclaredFormProps, "api">), api });
+  // Card links carry the release base path, so they are right without JavaScript too.
+  const RadarSection = map.RadarSection;
+  if (RadarSection) {
+    map.RadarSection = (props: CmsComponentProps) =>
+      createElement(RadarSection, { basePath, ...props } as CmsComponentProps);
+  }
   return map;
 }
 
@@ -148,14 +154,19 @@ function PageContent({
   readonly api: CmsApiClient;
   readonly data: SectionData;
 }) {
-  const components = useMemo(() => componentMap(payload.locale, api), [payload.locale, api]);
+  const components = useMemo(
+    () => componentMap(payload.locale, api, payload.basePath),
+    [payload.locale, payload.basePath, api],
+  );
+  // The static engine builds its environment from the handler registry, never an empty one.
+  const environment = useStaticBehaviorEnvironment();
   if (payload.notFound) return createElement(NotFoundSection, { texts: payload.notFound, basePath: payload.basePath });
   if (!payload.plan || !payload.tenant) return null;
   const children = createElement(PlanRenderer, { plan: withData(payload.plan, data), components });
   return createElement(CmsProvider, {
     tenant: payload.tenant,
     services: EMPTY_SERVICES,
-    environment: ENVIRONMENT,
+    environment,
     children,
   });
 }

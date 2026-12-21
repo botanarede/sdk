@@ -7,6 +7,7 @@
  */
 import type { CSSProperties } from "react";
 import type { CmsComponentProps } from "../core/component-props.js";
+import type { BehaviorDispatchResult, BehaviorPayload } from "../behaviors/dispatch.js";
 
 // Re-export CmsComponentProps for component files
 export type { CmsComponentProps } from "../core/component-props.js";
@@ -146,3 +147,27 @@ export const linkStyle: CSSProperties = {
   color: css.accent,
   textDecoration: "none",
 };
+
+// ---------------------------------------------------------------------------
+// Behaviour Dispatch
+// ---------------------------------------------------------------------------
+
+/**
+ * Dispatch a behaviour and never drop the result: a failed dispatch logs one
+ * `console.warn` naming the section, the kind and the code, so a behaviour that
+ * did not happen is visible instead of silent. Returns the result for callers
+ * that fall back (a real link navigates itself when dispatch fails).
+ */
+export async function dispatchWithWarning(
+  sectionId: string,
+  dispatch: CmsComponentProps["dispatch"],
+  payload: BehaviorPayload,
+): Promise<BehaviorDispatchResult> {
+  const result = await dispatch(payload);
+  if (!result.ok) {
+    console.warn(
+      `[botanarede] behavior dispatch failed section=${sectionId} kind=${result.error.kind} code=${result.error.code}`,
+    );
+  }
+  return result;
+}

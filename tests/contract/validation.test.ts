@@ -603,3 +603,39 @@ describe("validate — semantic validation", () => {
     expect(slotErrors).toHaveLength(0);
   });
 });
+
+describe("validate — missing behaviour handler warnings", () => {
+  const configWith = (type: string) =>
+    validConfig({
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          route: "/",
+          sections: [{ id: "hero", type, slot: "main", props: {} }],
+        },
+      ],
+    });
+
+  it("warns when a section declares a kind with no static handler, without refusing it", () => {
+    const registry = createRegistry({
+      DialogSection: makeContract({ declaredBehaviors: ["dialog-open"] }),
+    });
+    const result = validate(configWith("DialogSection"), { registry });
+    expect(result.valid).toBe(true);
+    expect(result.warnings).toContainEqual(
+      expect.objectContaining({ path: "pages[0].sections[0].type", code: "MISSING_BEHAVIOR_HANDLER" }),
+    );
+  });
+
+  it("does not warn for a statically handled kind or a host-supplied kind", () => {
+    const registry = createRegistry({
+      ToastSection: makeContract({ declaredBehaviors: ["toast"] }),
+      DialogSection: makeContract({ declaredBehaviors: ["dialog-open"] }),
+    });
+    const handled = validate(configWith("ToastSection"), { registry });
+    expect(handled.warnings.filter((warning) => warning.code === "MISSING_BEHAVIOR_HANDLER")).toEqual([]);
+    const hostSupplied = validate(configWith("DialogSection"), { registry, hostBehaviorKinds: ["dialog-open"] });
+    expect(hostSupplied.warnings.filter((warning) => warning.code === "MISSING_BEHAVIOR_HANDLER")).toEqual([]);
+  });
+});

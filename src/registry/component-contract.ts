@@ -56,6 +56,25 @@ export const ComponentCategorySchema = z.enum(["section", "connected", "content"
 export type ComponentCategory = z.infer<typeof ComponentCategorySchema>;
 
 // ---------------------------------------------------------------------------
+// Capability Manifest: Interactions and Motion
+// ---------------------------------------------------------------------------
+
+/**
+ * The closed list of client interactions a component may declare. Together with
+ * `declaredBehaviors` and `motion` this forms the component capability manifest:
+ * every component with client state declares its interactions here, and the
+ * conformance gate requires a browser case for each declared interaction.
+ */
+export const InteractionTypeSchema = z.enum(["menu", "disclosure", "tabs", "dialog", "carousel", "gallery", "form"]);
+
+export type InteractionType = z.infer<typeof InteractionTypeSchema>;
+
+/** The closed list of motion a component may declare in its capability manifest. */
+export const MotionTypeSchema = z.enum(["transition", "reveal"]);
+
+export type MotionType = z.infer<typeof MotionTypeSchema>;
+
+// ---------------------------------------------------------------------------
 // Component Contract
 // ---------------------------------------------------------------------------
 
@@ -93,4 +112,17 @@ export interface ComponentContract {
    * Used for compatibility checks — does not enforce at runtime.
    */
   readonly declaredBehaviors: readonly BehaviorType[];
+
+  /**
+   * Client interactions this component holds state for (capability manifest).
+   * Optional: an absent field reads as `[]`, so existing contracts and registry
+   * extensions stay valid.
+   */
+  readonly interactions?: readonly InteractionType[];
+
+  /**
+   * Motion this component performs (capability manifest). Optional: an absent
+   * field reads as `[]`.
+   */
+  readonly motion?: readonly MotionType[];
 }

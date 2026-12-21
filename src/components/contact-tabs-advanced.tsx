@@ -4,12 +4,14 @@
  * Similar to ContactTabs but dispatches tab-sync behaviors for
  * cross-component synchronization.
  */
-import { createElement, useState, useCallback } from "react";
+import { createElement, useState, useCallback, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { TAB_SYNC_EVENT } from "../behaviors/dispatch.js";
 import {
   isLoading,
   isError,
+  dispatchWithWarning,
   getErrorMessage,
   css,
   sectionStyle,
@@ -37,14 +39,25 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
     (tabId: string) => {
       setActiveTab(tabId);
       // Dispatch tab-sync behavior for cross-component synchronization
-      void dispatch({
+      void dispatchWithWarning(sectionId, dispatch, {
         kind: "tab-sync",
         tabGroupId,
         tabId,
       });
     },
-    [dispatch, tabGroupId],
+    [dispatch, sectionId, tabGroupId],
   );
+
+  // Another instance in the same group selected a tab: follow it without dispatching again.
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ tabGroupId?: unknown; tabId?: unknown }>).detail;
+      if (detail?.tabGroupId !== tabGroupId || typeof detail.tabId !== "string") return;
+      if (tabs.some((tab) => tab.id === detail.tabId)) setActiveTab(detail.tabId);
+    };
+    document.addEventListener(TAB_SYNC_EVENT, listener);
+    return () => document.removeEventListener(TAB_SYNC_EVENT, listener);
+  }, [tabGroupId, tabs]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>) => {

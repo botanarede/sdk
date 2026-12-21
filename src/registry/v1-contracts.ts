@@ -20,6 +20,8 @@ import type { ComponentContract } from "./component-contract.js";
 function freeze(contract: ComponentContract): ComponentContract {
   Object.freeze(contract.slots);
   Object.freeze(contract.declaredBehaviors);
+  if (contract.interactions) Object.freeze(contract.interactions);
+  if (contract.motion) Object.freeze(contract.motion);
   return Object.freeze(contract);
 }
 
@@ -173,6 +175,7 @@ export const ContactSectionContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["form"],
 });
 
 /**
@@ -190,6 +193,7 @@ export const ContactTabsContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["tabs"],
 });
 
 /**
@@ -241,6 +245,8 @@ export const HeroCarouselContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["carousel"],
+  motion: ["transition"],
 });
 
 /**
@@ -296,6 +302,7 @@ export const MediaGalleryContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["gallery"],
 });
 
 /**
@@ -332,6 +339,7 @@ export const MenuDisplayContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["gallery", "dialog"],
 });
 
 /**
@@ -350,6 +358,7 @@ export const PhotoGalleryContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: [],
+  interactions: ["gallery", "disclosure"],
 });
 
 /**
@@ -434,6 +443,7 @@ export const ContactSectionConnectedContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: ["toast"],
+  interactions: ["form"],
 });
 
 /**
@@ -454,6 +464,7 @@ export const ContactTabsAdvancedContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: ["tab-sync"],
+  interactions: ["tabs"],
 });
 
 /**
@@ -471,6 +482,21 @@ export const RadarSectionContract: ComponentContract = freeze({
     limit: z.number().optional(),
     columns: z.string().optional(),
     emptyMessage: z.string().optional(),
+    /** Path prefix the site is served under; card links are prefixed with it exactly once. */
+    basePath: z.string().optional(),
+    /** Articles as a direct prop, when no collection binding feeds the section. */
+    items: z
+      .array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          excerpt: z.string().optional(),
+          image: z.string().optional(),
+          slug: z.string().optional(),
+          date: z.string().optional(),
+        }),
+      )
+      .optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
@@ -491,6 +517,7 @@ export const FaqAccordionContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: [],
+  interactions: ["disclosure"],
 });
 
 /**
@@ -520,6 +547,7 @@ export const AlbumGridContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: [],
+  interactions: ["gallery", "dialog"],
 });
 
 /**
@@ -544,6 +572,7 @@ export const DeclaredFormContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["form"],
 });
 
 // ---------------------------------------------------------------------------
@@ -568,6 +597,7 @@ export const SectionDialogContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  interactions: ["dialog"],
 });
 
 /**
@@ -613,6 +643,7 @@ export const MenuListContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: [],
+  interactions: ["tabs"],
 });
 
 /**

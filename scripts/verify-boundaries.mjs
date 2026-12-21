@@ -6,6 +6,7 @@ import ts from "typescript";
 export const ENTRY_PATHS = {
   root: "src/core/index.ts",
   contracts: "src/contracts/index.ts",
+  behaviors: "src/behaviors/index.ts",
   deploy: "src/deploy/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
@@ -19,6 +20,7 @@ export const ENTRY_PATHS = {
 const SDK_SUBPATHS = {
   "@botanarede/sdk": "root",
   "@botanarede/sdk/contracts": "contracts",
+  "@botanarede/sdk/behaviors": "behaviors",
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
@@ -251,6 +253,11 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["render", ["deploy"]],
     // Deploy is a leaf that may import only contracts; no other entry may import deploy.
     ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render"]],
+    // Behaviours is the framework-free core: it may reach the root graph and contracts
+    // (checked as a leaf below), never a framework adapter or local tooling.
+    ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
+    ["contracts", ["behaviors"]],
+    ["deploy", ["behaviors"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -288,6 +295,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   }
 
   errors.push(...(await verifyContractsLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyBehaviorsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
@@ -317,6 +325,37 @@ async function verifyContractsLeaf(projectRoot, files) {
     if (/\bfetch\s*\(/.test(code)) errors.push(`contracts leaf rule: ${label} calls fetch`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`contracts leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Behaviours leaf rule: `src/behaviors` imports only `zod`, itself, the root
+ * registry types and `src/contracts` — no framework, no `node:` built-in, no
+ * environment read — so `/behaviors` loads with no framework installed and a
+ * future framework adapter stays a thin layer over it.
+ */
+async function verifyBehaviorsLeaf(projectRoot, files) {
+  const errors = [];
+  const behaviorsRoot = resolve(projectRoot, "src/behaviors");
+  const allowedRoots = ["src/behaviors", "src/registry", "src/contracts", "src/schema"].map((path) =>
+    resolve(projectRoot, path),
+  );
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(behaviorsRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !allowedRoots.some((root) => isInside(root, target))) {
+        errors.push(`behaviors leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`behaviors leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`behaviors leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

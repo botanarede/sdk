@@ -62,6 +62,8 @@ export {
   DataBindingSupportSchema,
   BehaviorTypeSchema,
   ComponentCategorySchema,
+  InteractionTypeSchema,
+  MotionTypeSchema,
   createRegistry,
   extendRegistry,
   RegistryCollisionError,
@@ -92,6 +94,8 @@ export type {
   DataBindingSupport,
   BehaviorType,
   ComponentCategory,
+  InteractionType,
+  MotionType,
   ContractMap,
   ComponentRegistry,
 } from "../registry/index.js";
@@ -163,6 +167,10 @@ export type {
 
 export {
   dispatchBehavior,
+  InvalidBehaviorPayloadError,
+  STATIC_BEHAVIOR_KINDS,
+  TAB_SYNC_EVENT,
+  TOAST_EVENT,
   RouteNavigatePayloadSchema,
   HashNavigatePayloadSchema,
   ExternalLinkPayloadSchema,
@@ -171,7 +179,7 @@ export {
   TabSyncPayloadSchema,
   ToastPayloadSchema,
   FullscreenMediaPayloadSchema,
-} from "../behaviors/index.js";
+} from "../behaviors/dispatch.js";
 
 export type {
   RouteNavigatePayload,
@@ -189,7 +197,8 @@ export type {
   BehaviorDispatchFailure,
   BehaviorDispatchResult,
   BehaviorEnvironment,
-} from "../behaviors/index.js";
+  BehaviorHandler,
+} from "../behaviors/dispatch.js";
 
 export { projectPublic, projectAdmin } from "../dto/index.js";
 

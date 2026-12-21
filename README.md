@@ -18,6 +18,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `@botanarede/sdk`                      | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO |
 | `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors   |
+| `@botanarede/sdk/behaviors`            | Framework-free behaviours core: dispatch, static handlers, manifest, gate    |
 | `@botanarede/sdk/react`                | Provider and hooks                                                           |
 | `@botanarede/sdk/components`           | Props-driven React presentation blocks                                       |
 | `@botanarede/sdk/theme`                | Design tokens and presets                                                    |
@@ -35,6 +36,35 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `react-dom`      | `>=19`     | `/react`, `/components`, `/render` (optional)        |
 | `react-markdown` | `>=10`     | Markdown blocks in `/components` (optional)          |
 | `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional) |
+
+## Behaviours
+
+Every behaviour a registered component declares does its job in a static site. The static engine builds its
+environment from the typed handler registry in `@botanarede/sdk/behaviors` (`STATIC_BEHAVIOR_HANDLERS`), never an
+empty one: `route-navigate` assigns a same-origin path prefixed with the payload `basePath`, `hash-navigate`
+scrolls, pushes the hash and focuses the target, `external-link` opens `http:`/`https:` URLs with
+`noopener,noreferrer`, `tab-sync` emits a document `cms:tab-sync` event that same-group tab sections follow, and
+`toast` emits `cms:toast` and renders an accessible live region. A payload that breaks those rules (a
+cross-origin path, a `javascript:` URL) is an `INVALID_PAYLOAD` result, and a failed dispatch logs one
+`console.warn` naming the section, kind and code instead of being dropped.
+
+The handlers are written against ports (`NavigationPort`, `ScrollPort`, `EventPort`) with DOM adapters
+(`createDomNavigation`, `createDomScroll`, `createDomEvents`), so each adapter can be swapped through
+`createStaticBehaviorHandlers(ports)`. The registry is partial on purpose: kinds no built-in contract declares
+(`dialog-open`, `dialog-close`, `fullscreen-media`) have no static handler. A host that registers a component
+declaring one supplies the handler with `extendBehaviorHandlers` (a duplicate kind is a collision error) or
+injects its own environment through `CmsProvider`'s `environment` prop; without that prop the provider uses the
+static handlers (`useStaticBehaviorEnvironment()` from `/react`). Validation warns
+(`MISSING_BEHAVIOR_HANDLER`) when a section declares a kind nobody handles, and registration is never refused.
+
+Each contract also carries a capability manifest: `declaredBehaviors`, plus the optional `interactions`
+(`menu`, `disclosure`, `tabs`, `dialog`, `carousel`, `gallery`, `form`) and `motion` (`transition`, `reveal`)
+fields, read with `getCapabilityManifest`. The conformance check (`checkBehaviorConformance`) fails CI when a
+declared kind has no handler or a declared interaction has no browser case.
+
+`/behaviors` imports only the root graph, `/contracts` and `zod` — no framework and no `node:` built-in — and a
+consumer that never imports it is unaffected. The extension points `@botanarede/sdk/vue` and
+`@botanarede/sdk/angular` are future adapters over this same core; no code for them is built yet.
 
 ## Theme
 

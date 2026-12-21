@@ -698,7 +698,7 @@ describe("RadarSection", () => {
     });
   });
 
-  it("supports keyboard activation with Enter", () => {
+  it("is a real link, so keyboard activation is the browser's own", () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
     render(
       createElement(
@@ -709,8 +709,9 @@ describe("RadarSection", () => {
         }),
       ),
     );
-    const article = screen.getByText("Article 2").closest("[role='link']")!;
-    fireEvent.keyDown(article, { key: "Enter" });
+    const link = screen.getByText("Article 2").closest("a")!;
+    expect(link.getAttribute("href")).toBe("/radar/2");
+    fireEvent.click(link);
     expect(dispatch).toHaveBeenCalledWith({
       kind: "route-navigate",
       path: "/radar/2",

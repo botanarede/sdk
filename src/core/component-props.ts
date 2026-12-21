@@ -4,7 +4,7 @@
  * Defined at root level so that both /react and /components can import it
  * without boundary violations (components import from root only).
  */
-import type { BehaviorPayload, BehaviorDispatchResult } from "../behaviors/index.js";
+import type { BehaviorPayload, BehaviorDispatchResult } from "../behaviors/dispatch.js";
 import type { ImageLoader } from "./image.js";
 
 /**
@@ -22,6 +22,8 @@ export interface CmsComponentProps {
   readonly dispatch: (payload: BehaviorPayload) => Promise<BehaviorDispatchResult>;
   /** Image optimizer supplied by the host app; absent = original URLs */
   readonly imageLoader?: ImageLoader;
+  /** Path prefix the site is served under (`/preview/`); absent at the root. */
+  readonly basePath?: string;
   /** All other resolved props from the resolution plan */
   readonly [key: string]: unknown;
 }

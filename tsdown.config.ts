@@ -34,6 +34,16 @@ export default defineConfig([
     },
   },
   {
+    // Framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance.
+    entry: { "behaviors/index": "src/behaviors/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     entry: { "react/index": "src/react/index.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),

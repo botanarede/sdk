@@ -12,6 +12,9 @@ export type { CmsProviderProps } from "./cms-provider.js";
 // Context (type only — consumers use hooks)
 export type { CmsContextValue } from "./cms-context.js";
 
+// Static behaviour environment (the React adapter over /behaviors)
+export { useStaticBehaviorEnvironment } from "./use-static-behavior-environment.js";
+
 // Hooks
 export { useTenant, useServices, useBehavior, useBehaviorEnvironment, useBinding, useWriteDocument } from "./hooks.js";
 export type { BindingState, MutationState, UseWriteDocumentResult } from "./hooks.js";

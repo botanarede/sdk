@@ -1,6 +1,6 @@
 /**
  * The framework-neutral core: the packed tarball, installed in a temporary project with no react, react-dom or
- * react-markdown, imports the root entry and /contracts under plain Node and loads no framework module. Every
+ * react-markdown, imports the root entry, /contracts and /behaviors under plain Node and loads no framework module. Every
  * later adapter extends the subpath list with its own entry.
  */
 import { execFileSync } from "node:child_process";
@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const CORE_SUBPATHS = ["@botanarede/sdk", "@botanarede/sdk/contracts"] as const;
+const CORE_SUBPATHS = ["@botanarede/sdk", "@botanarede/sdk/contracts", "@botanarede/sdk/behaviors"] as const;
 
 describe("core without a framework", () => {
-  it("imports the root entry and /contracts with no framework installed", () => {
+  it("imports the root entry, /contracts and /behaviors with no framework installed", () => {
     const root = join(__dirname, "..", "..");
     const project = mkdtempSync(join(tmpdir(), "sdk-core-"));
     const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", project], {

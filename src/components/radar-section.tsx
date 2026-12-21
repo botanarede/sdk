@@ -1,16 +1,21 @@
 /**
  * RadarSection — promoted app-local section component.
  *
- * Renders radar articles in a responsive grid. Uses collection binding
- * and dispatches route-navigate behavior on article click.
+ * Renders radar articles in a responsive grid. Uses collection binding (or an
+ * `items` prop) and each card is a real link to `<basePath>radar/<slug-or-id>`,
+ * so it works without JavaScript and is crawlable; the route-navigate dispatch
+ * only enhances the click.
  */
 import { createElement, useCallback } from "react";
+import type { MouseEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { prefixBasePath } from "../behaviors/dispatch.js";
 import {
   isLoading,
   isError,
   getErrorMessage,
+  dispatchWithWarning,
   css,
   sectionStyle,
   headingStyle,
@@ -32,6 +37,33 @@ interface RadarArticle {
 
 export function RadarSection(props: CmsComponentProps) {
   const { sectionId, dispatch } = props;
+  const basePath = typeof props.basePath === "string" ? props.basePath : undefined;
+
+  const handleArticleClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>, article: RadarArticle, href: string) => {
+      // Let modified clicks, middle clicks and new-tab targets behave as plain links.
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void dispatchWithWarning(sectionId, dispatch, {
+        kind: "route-navigate",
+        path: `/radar/${article.slug ?? article.id}`,
+        ...(basePath !== undefined ? { basePath } : {}),
+      }).then((result) => {
+        // Dispatch only enhances the link: when it fails, the link itself navigates.
+        if (!result.ok && typeof window !== "undefined") window.location.assign(href);
+      });
+    },
+    [basePath, dispatch, sectionId],
+  );
 
   if (isLoading(props)) {
     return createElement(
@@ -52,24 +84,13 @@ export function RadarSection(props: CmsComponentProps) {
   const heading = props.heading as string | undefined;
   const emptyMessage = (props.emptyMessage as string) ?? "No articles available.";
   const limit = props.limit as number | undefined;
-  // Collection binding: items from __data or direct prop
-  const allItems = (props.__data as RadarArticle[] | undefined) ?? [];
+  // Collection binding: items from __data, or the direct `items` prop.
+  const allItems = (props.__data as RadarArticle[] | undefined) ?? (props.items as RadarArticle[] | undefined) ?? [];
   const items = limit ? allItems.slice(0, limit) : allItems;
 
   if (items.length === 0) {
     return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, emptyMessage);
   }
-
-  const handleArticleClick = useCallback(
-    (article: RadarArticle) => {
-      const path = article.slug ? `/radar/${article.slug}` : `/radar/${article.id}`;
-      void dispatch({
-        kind: "route-navigate",
-        path,
-      });
-    },
-    [dispatch],
-  );
 
   return createElement(
     "section",
@@ -78,56 +99,58 @@ export function RadarSection(props: CmsComponentProps) {
     createElement(
       "div",
       { style: gridStyle("300px") },
-      ...items.map((article) =>
-        createElement(
+      ...items.map((article) => {
+        const path = `/radar/${article.slug ?? article.id}`;
+        let href = path;
+        try {
+          href = prefixBasePath(basePath, path);
+        } catch {
+          // An invalid basePath leaves the plain path; dispatch reports the refusal on click.
+        }
+        return createElement(
           "article",
-          {
-            key: article.id,
-            style: { ...cardStyle, cursor: "pointer" },
-            role: "link",
-            tabIndex: 0,
-            onClick: () => handleArticleClick(article),
-            onKeyDown: (e: { key: string; preventDefault: () => void }) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleArticleClick(article);
-              }
-            },
-            "aria-label": article.title,
-          },
-          article.image
-            ? createElement("img", {
-                ...imageAttributes(article.image, {
-                  width: 640,
-                  height: 360,
-                  sizes: "(max-width: 768px) 100vw, 33vw",
-                  loader: props.imageLoader,
-                }),
-                alt: article.title,
-                style: { width: "100%", height: "10rem", objectFit: "cover" as const },
-              })
-            : null,
+          { key: article.id, style: cardStyle },
           createElement(
-            "div",
-            { style: { padding: "1rem" } },
+            "a",
+            {
+              href,
+              onClick: (event: MouseEvent<HTMLAnchorElement>) => handleArticleClick(event, article, href),
+              style: { display: "block", color: "inherit", textDecoration: "none" },
+            },
+            article.image
+              ? createElement("img", {
+                  ...imageAttributes(article.image, {
+                    width: 640,
+                    height: 360,
+                    sizes: "(max-width: 768px) 100vw, 33vw",
+                    loader: props.imageLoader,
+                  }),
+                  alt: article.title,
+                  style: { width: "100%", height: "10rem", objectFit: "cover" as const },
+                })
+              : null,
             createElement(
-              "h3",
-              { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.5rem", color: css.text } },
-              article.title,
+              "div",
+              { style: { padding: "1rem" } },
+              createElement(
+                "h3",
+                { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.5rem", color: css.text } },
+                article.title,
+              ),
+              article.date
+                ? createElement(
+                    "p",
+                    { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+                    article.date,
+                  )
+                : null,
+              article.excerpt
+                ? createElement("p", { style: { fontSize: "0.875rem", color: css.textMuted } }, article.excerpt)
+                : null,
             ),
-            article.date
-              ? createElement(
-                  "p",
-                  { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
-                  article.date,
-                )
-              : null,
-            article.excerpt
-              ? createElement("p", { style: { fontSize: "0.875rem", color: css.textMuted } }, article.excerpt)
-              : null,
           ),
-        ),
-      ),
+        );
+      }),
     ),
   );
 }

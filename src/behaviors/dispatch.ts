@@ -8,7 +8,7 @@
  * No behavior-level error ever escapes as a thrown exception.
  */
 import { z } from "zod";
-import type { BehaviorType } from "../registry/index.js";
+import type { BehaviorType } from "../registry/component-contract.js";
 
 // ---------------------------------------------------------------------------
 // Per-Kind Behavior Payloads
@@ -18,6 +18,8 @@ import type { BehaviorType } from "../registry/index.js";
 export interface RouteNavigatePayload {
   readonly kind: "route-navigate";
   readonly path: string;
+  /** Path prefix the site is served under (for example `/preview/`); the handler prefixes `path` with it exactly once. */
+  readonly basePath?: string;
 }
 
 /** Navigate to a hash anchor on the current page */
@@ -95,6 +97,7 @@ export type BehaviorPayload =
 export const RouteNavigatePayloadSchema = z.object({
   kind: z.literal("route-navigate"),
   path: z.string(),
+  basePath: z.string().optional(),
 });
 
 /** @internal Zod schema for hash-navigate payload */
@@ -226,6 +229,72 @@ export interface BehaviorEnvironment {
   readonly "tab-sync"?: (payload: TabSyncPayload) => void | Promise<void>;
   readonly toast?: (payload: ToastPayload) => void | Promise<void>;
   readonly "fullscreen-media"?: (payload: FullscreenMediaPayload) => void | Promise<void>;
+}
+
+/**
+ * One behaviour handler: it receives the payload of its own kind and may be sync
+ * or async. A handler that refuses a payload on its merits (a cross-origin path,
+ * a `javascript:` URL) throws `InvalidBehaviorPayloadError`; dispatch turns that
+ * into an `INVALID_PAYLOAD` result instead of an environment failure.
+ */
+export type BehaviorHandler = {
+  [K in BehaviorType]: (payload: Extract<BehaviorPayload, { kind: K }>) => void | Promise<void>;
+}[BehaviorType];
+
+/** Thrown by a handler to refuse a payload; dispatch maps it to `INVALID_PAYLOAD`. */
+export class InvalidBehaviorPayloadError extends Error {
+  readonly code = "INVALID_PAYLOAD" as const;
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidBehaviorPayloadError";
+  }
+}
+
+/**
+ * The kinds the static handlers (`@botanarede/sdk/behaviors`) implement. Every
+ * kind a built-in contract declares is in this list; the remaining kinds
+ * (`dialog-open`, `dialog-close`, `fullscreen-media`) have no static handler and
+ * a host that declares one supplies its own. Kept here, in the root graph, so
+ * validation can warn about a missing handler without importing the handlers.
+ */
+export const STATIC_BEHAVIOR_KINDS = [
+  "route-navigate",
+  "hash-navigate",
+  "external-link",
+  "tab-sync",
+  "toast",
+] as const satisfies readonly BehaviorType[];
+
+/** Document event the `tab-sync` handler emits, with detail `{ tabGroupId, tabId }`. */
+export const TAB_SYNC_EVENT = "cms:tab-sync";
+
+/** Document event the `toast` handler emits, with detail `{ message, severity, duration }`. */
+export const TOAST_EVENT = "cms:toast";
+
+// The control range is the intended match: control characters are refused in a path.
+// eslint-disable-next-line no-control-regex
+const CONTROL_OR_SPACE = /[\s\u0000-\u001f\u007f]/;
+
+/** A same-origin root-relative path: `/about`, never `//host`, a scheme or a backslash. */
+export function isSameOriginPath(path: string): boolean {
+  return path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") && !CONTROL_OR_SPACE.test(path);
+}
+
+/**
+ * Prefix a root-relative path with the base path exactly once. The base path is
+ * normalised to `/` or `/sub/`; anything that is not a plain path prefix is
+ * refused with `InvalidBehaviorPayloadError`.
+ */
+export function prefixBasePath(basePath: string | undefined, path: string): string {
+  let base = "/";
+  if (basePath !== undefined && basePath !== "" && basePath !== "/") {
+    if (!isSameOriginPath(basePath) || basePath.includes("?") || basePath.includes("#") || basePath.includes("..")) {
+      throw new InvalidBehaviorPayloadError(`Invalid basePath: '${basePath}'.`);
+    }
+    base = `${basePath.replace(/\/+$/, "")}/`;
+  }
+  if (base === "/" || path === base.slice(0, -1) || path.startsWith(base)) return path;
+  return base + path.slice(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -362,7 +431,14 @@ export async function dispatchBehavior(
     const payloadCopy = structuredClone(payload);
 
     // --- Step 6: Invoke the handler, catching any thrown errors ---
-    await (handler as (p: BehaviorPayload) => void | Promise<void>)(payloadCopy);
+    try {
+      await (handler as (p: BehaviorPayload) => void | Promise<void>)(payloadCopy);
+    } catch (cause: unknown) {
+      if (cause instanceof InvalidBehaviorPayloadError) {
+        return { ok: false, error: { kind, code: "INVALID_PAYLOAD", message: cause.message } };
+      }
+      throw cause;
+    }
     return {
       ok: true,
       kind: kind as BehaviorType,

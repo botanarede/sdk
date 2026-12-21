@@ -8,7 +8,7 @@
 import { createContext, useContext } from "react";
 import type { TenantConfiguration } from "../schema/index.js";
 import type { ClientServices } from "../client/client-services.js";
-import type { BehaviorPayload, BehaviorDispatchResult, BehaviorEnvironment } from "../behaviors/index.js";
+import type { BehaviorPayload, BehaviorDispatchResult, BehaviorEnvironment } from "../behaviors/dispatch.js";
 
 // ---------------------------------------------------------------------------
 // Context Value

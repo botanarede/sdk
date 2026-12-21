@@ -10,6 +10,7 @@ import type { CmsComponentProps } from "./helpers.js";
 import {
   isLoading,
   isError,
+  dispatchWithWarning,
   getErrorMessage,
   css,
   sectionStyle,
@@ -47,13 +48,13 @@ export function ContactSectionConnected(props: CmsComponentProps) {
       if (submitting) return;
       setSubmitting(true);
       try {
-        await dispatch({
+        await dispatchWithWarning(sectionId, dispatch, {
           kind: "toast",
           message: "Message sent successfully!",
           severity: "success",
         });
       } catch {
-        await dispatch({
+        await dispatchWithWarning(sectionId, dispatch, {
           kind: "toast",
           message: "Failed to send message. Please try again.",
           severity: "error",
@@ -62,7 +63,7 @@ export function ContactSectionConnected(props: CmsComponentProps) {
         setSubmitting(false);
       }
     },
-    [dispatch, submitting],
+    [dispatch, sectionId, submitting],
   );
 
   if (isLoading(props)) {

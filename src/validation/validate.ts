@@ -16,7 +16,8 @@
  */
 import { TenantConfigurationSchema } from "../schema/index.js";
 import type { TenantConfiguration } from "../schema/index.js";
-import type { ComponentRegistry } from "../registry/index.js";
+import type { BehaviorType, ComponentRegistry } from "../registry/index.js";
+import { STATIC_BEHAVIOR_KINDS } from "../behaviors/dispatch.js";
 import type { ValidationResult, ValidationError, ValidationWarning } from "./validation-result.js";
 
 // ---------------------------------------------------------------------------
@@ -95,7 +96,10 @@ function validateStructural(input: unknown): {
 function validateSemantic(
   config: TenantConfiguration,
   registry?: ComponentRegistry,
+  hostBehaviorKinds: readonly BehaviorType[] = [],
 ): { errors: ValidationError[]; warnings: ValidationWarning[] } {
+  // Kinds a static site can dispatch: the static handlers plus any the host supplies itself.
+  const handledKinds = new Set<string>([...STATIC_BEHAVIOR_KINDS, ...hostBehaviorKinds]);
   const errors: ValidationError[] = [];
   const warnings: ValidationWarning[] = [];
 
@@ -246,6 +250,19 @@ function validateSemantic(
               }
             }
 
+            // A declared behaviour with no handler would be a silent no-op: warn, never refuse.
+            for (const kind of contract.declaredBehaviors) {
+              if (!handledKinds.has(kind)) {
+                warnings.push({
+                  path: `${sectionPath}.type`,
+                  code: "MISSING_BEHAVIOR_HANDLER",
+                  message:
+                    `Component "${section.type}" in section "${section.id}" declares behavior "${kind}" ` +
+                    "with no static handler; supply one through extendBehaviorHandlers or a host environment",
+                });
+              }
+            }
+
             // Check data binding compatibility
             if (section.binding) {
               const bindingType = section.binding.type;
@@ -347,7 +364,11 @@ function validateSemantic(
  * @param registry - Optional Component Registry for semantic compatibility checks
  * @returns A ValidationResult with valid, errors, and warnings
  */
-export function validateTenantConfig(input: unknown, registry?: ComponentRegistry): ValidationResult {
+export function validateTenantConfig(
+  input: unknown,
+  registry?: ComponentRegistry,
+  options: { readonly hostBehaviorKinds?: readonly BehaviorType[] } = {},
+): ValidationResult {
   // Stage 1: Structural
   const { parsed, errors: structuralErrors } = validateStructural(input);
 
@@ -361,7 +382,7 @@ export function validateTenantConfig(input: unknown, registry?: ComponentRegistr
   }
 
   // Stage 2: Semantic (only when structural passes)
-  const { errors: semanticErrors, warnings } = validateSemantic(parsed, registry);
+  const { errors: semanticErrors, warnings } = validateSemantic(parsed, registry, options.hostBehaviorKinds);
 
   const allErrors = [...structuralErrors, ...semanticErrors];
   return Object.freeze({
@@ -382,6 +403,8 @@ export interface ValidateOptions {
    * are validated against the registry.
    */
   readonly registry?: ComponentRegistry;
+  /** Behaviour kinds the host handles itself, beyond the static handlers. */
+  readonly hostBehaviorKinds?: readonly BehaviorType[];
 }
 
 /**
@@ -394,5 +417,5 @@ export interface ValidateOptions {
  * @returns A ValidationResult with valid, errors, and warnings
  */
 export function validate(input: unknown, options: ValidateOptions = {}): ValidationResult {
-  return validateTenantConfig(input, options.registry);
+  return validateTenantConfig(input, options.registry, { hostBehaviorKinds: options.hostBehaviorKinds });
 }

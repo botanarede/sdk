@@ -11,7 +11,7 @@ import type { SitePayload } from "../../src/render/site-app.js";
 import { pageApi } from "../../src/render/browser/page-api.js";
 import { INERT_API } from "../../src/render/inert-api.js";
 import type { ApiHeaderNames } from "../../src/contracts/index.js";
-import { CSP_ORIGINS_300A07E, inputFor } from "./render-helpers.js";
+import { CSP_ORIGINS_PRE_SPLIT, inputFor } from "./render-helpers.js";
 
 const NAMES: ApiHeaderNames = { attestation: "x-test-attestation", tenantHost: "x-test-tenant" };
 
@@ -78,8 +78,8 @@ describe("API header names as an engine input", () => {
     expect(named.manifest.headerSets).toEqual(plain.manifest.headerSets);
   });
 
-  it("pinned release digest of a render with apiHeaders (and the 300a07e CSP origins)", () => {
-    expect(releaseDigest(inputFor("tenant-a", { cspOrigins: CSP_ORIGINS_300A07E, apiHeaders: NAMES }))).toBe(
+  it("pinned release digest of a render with apiHeaders (and the pre-split CSP origins)", () => {
+    expect(releaseDigest(inputFor("tenant-a", { cspOrigins: CSP_ORIGINS_PRE_SPLIT, apiHeaders: NAMES }))).toBe(
       // Theme change: re-taken after the inline body font stack became `var(--cms-font-body, <stack>)` (was 7146825a...).
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
       "9db55fcd33bd683ba90b3ba97f33516e1650d1f39af5d122f40ec77087ac735b",

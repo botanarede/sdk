@@ -11,7 +11,7 @@ import { sha256Hex } from "../../src/render/hash.js";
 import {
   BACKGROUND_IMAGE,
   CONFIG_REVISION,
-  CSP_ORIGINS_300A07E,
+  CSP_ORIGINS_PRE_SPLIT,
   DISPLAY_FONT,
   FREE_FONT,
   THEME_ASSETS,
@@ -310,7 +310,7 @@ describe("AC6: documents without the new fields", () => {
   }
 
   it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack", () => {
-    const csp = CSP_ORIGINS_300A07E;
+    const csp = CSP_ORIGINS_PRE_SPLIT;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
       "e75fa80960b3225db3cbf5312817c1965b87eded6524262d1ad68d6fe0c50aa1",

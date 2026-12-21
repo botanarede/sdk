@@ -32,10 +32,10 @@ export const ENGINE: EngineAssets = {
 };
 
 /**
- * Test fixture only: the CSP origins the engine had hard-coded up to `the pre-split engine`, same order. The
+ * Test fixture only: the CSP origins the engine had hard-coded before the platform split, same order. The
  * platform supplies its own list; the SDK source names none.
  */
-export const CSP_ORIGINS_300A07E: CspOrigins = {
+export const CSP_ORIGINS_PRE_SPLIT: CspOrigins = {
   script: [
     "https://www.googletagmanager.com",
     "https://www.google.com/recaptcha/",

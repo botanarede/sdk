@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { renderRelease } from "../../src/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
-import { CSP_ORIGINS_300A07E, inputFor } from "./render-helpers.js";
+import { CSP_ORIGINS_PRE_SPLIT, inputFor } from "./render-helpers.js";
 
 /** One digest over every release file (path, then content hash), manifest included. */
 function releaseDigest(result: ReturnType<typeof renderRelease>): string {
@@ -14,8 +14,8 @@ function releaseDigest(result: ReturnType<typeof renderRelease>): string {
 }
 
 describe("renderRelease standalone option", () => {
-  it("default render bytes are unchanged (byte regression, digests taken at main 43f8987, with the 300a07e CSP origins)", () => {
-    const cspOrigins = CSP_ORIGINS_300A07E;
+  it("default render bytes are unchanged (byte regression, digests taken before the platform split, with the pre-split CSP origins)", () => {
+    const cspOrigins = CSP_ORIGINS_PRE_SPLIT;
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
       // Theme change: new digest, taken after the inline body font stack became `var(--cms-font-body, <stack>)`;
       // theme.test.ts proves the only change from the previous digest (d60baafa...) is that stack.

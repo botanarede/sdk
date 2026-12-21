@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderPage, renderRelease, type CspOrigins } from "../../src/render/index.js";
-import { CSP_ORIGINS_300A07E, inputFor } from "./render-helpers.js";
+import { CSP_ORIGINS_PRE_SPLIT, inputFor } from "./render-helpers.js";
 
 function csp(cspOrigins?: CspOrigins): string {
   const result = renderRelease(inputFor("tenant-a", cspOrigins === undefined ? {} : { cspOrigins }));
@@ -19,8 +19,8 @@ function directive(policy: string, name: string): string {
 }
 
 describe("CSP origins as an engine input", () => {
-  it("with the 300a07e list the header equals the one the engine hard-coded, byte for byte", () => {
-    const policy = csp(CSP_ORIGINS_300A07E);
+  it("with the pre-split list the header equals the one the engine hard-coded, byte for byte", () => {
+    const policy = csp(CSP_ORIGINS_PRE_SPLIT);
     const result = renderRelease(inputFor("tenant-a"));
     if (!result.ok) throw new Error("render failed");
     const hash = result.manifest.inlineScriptHashes[0];
@@ -104,6 +104,6 @@ describe("CSP origins as an engine input", () => {
   it("the engine source names no CSP provider origin", () => {
     const source = readFileSync(join(__dirname, "..", "..", "src", "render", "render-release.ts"), "utf8");
     expect(source).not.toMatch(/["'`]https:\/\//);
-    for (const origin of new Set(Object.values(CSP_ORIGINS_300A07E).flat())) expect(source).not.toContain(origin);
+    for (const origin of new Set(Object.values(CSP_ORIGINS_PRE_SPLIT).flat())) expect(source).not.toContain(origin);
   });
 });

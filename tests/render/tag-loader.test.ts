@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import { renderPage, renderRelease, type RenderInput } from "../../src/render/index.js";
 import { inputFor } from "./render-helpers.js";
 
-/** Test fixture only: the loader URL the engine had hard-coded up to `the pre-split engine`. */
-const TAG_LOADER_300A07E = "https://www.googletagmanager.com/gtm.js?id=";
+/** Test fixture only: the loader URL the engine had hard-coded before the platform split. */
+const TAG_LOADER_PRE_SPLIT = "https://www.googletagmanager.com/gtm.js?id=";
 
 function inlineScript(overrides: Partial<RenderInput>): string {
   const page = renderPage(inputFor("tenant-a", overrides), "/");
@@ -25,8 +25,8 @@ const BASE =
   'window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js",container:"SYNTH01"});';
 
 describe("tag manager loader URL as an engine input", () => {
-  it("with the 300a07e URL and tracking on, the inline script equals the one the engine hard-coded, byte for byte", () => {
-    expect(inlineScript({ tracking: true, tagLoader: TAG_LOADER_300A07E })).toBe(
+  it("with the pre-split URL and tracking on, the inline script equals the one the engine hard-coded, byte for byte", () => {
+    expect(inlineScript({ tracking: true, tagLoader: TAG_LOADER_PRE_SPLIT })).toBe(
       BASE +
         '(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id="+"SYNTH01";document.head.appendChild(s);})();',
     );
@@ -35,7 +35,7 @@ describe("tag manager loader URL as an engine input", () => {
   it("no loader without the URL, and none without tracking", () => {
     expect(inlineScript({})).toBe(BASE);
     expect(inlineScript({ tracking: true })).toBe(BASE);
-    expect(inlineScript({ tagLoader: TAG_LOADER_300A07E })).toBe(BASE);
+    expect(inlineScript({ tagLoader: TAG_LOADER_PRE_SPLIT })).toBe(BASE);
   });
 
   it.each([
@@ -61,7 +61,7 @@ describe("tag manager loader URL as an engine input", () => {
       const source = readFileSync(join(__dirname, "..", "..", "src", "render", file), "utf8");
       const literals = source.match(/["'`]https:\/\/[^"'`]*/g) ?? [];
       expect(literals.filter((literal) => literal.slice(1) !== "https://schema.org")).toEqual([]);
-      expect(source).not.toContain(new URL(TAG_LOADER_300A07E).host);
+      expect(source).not.toContain(new URL(TAG_LOADER_PRE_SPLIT).host);
     }
   });
 });

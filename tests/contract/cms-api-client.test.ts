@@ -78,7 +78,11 @@ describe("CmsApiClient header names", () => {
     const src = join(__dirname, "..", "..", "src");
     const hits = readdirSync(src, { recursive: true, encoding: "utf8" })
       .map((path) => join(src, path))
-      .filter((path) => statSync(path).isFile() && /x-api-|x-client-/.test(readFileSync(path, "utf8")));
+      .filter(
+        (path) =>
+          statSync(path).isFile() &&
+          /x-client-|x-[a-z]+-(tenant|attestation|preview)/i.test(readFileSync(path, "utf8")),
+      );
     expect(hits).toEqual([]);
   });
 });

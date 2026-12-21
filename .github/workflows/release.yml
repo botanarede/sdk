@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
 
@@ -74,12 +76,13 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" "${{ steps.pack.outputs.tarball }}" \
             "${{ steps.pack.outputs.tarball }}.sha256" --title "${GITHUB_REF_NAME}" --verify-tag
 
-      # The same tarball is published; npm only once the repository is public, a dry run before that.
+      # The same tarball is published; npm only once the repository is public and trusted publishing is configured
+      # (the first publish is manual), a dry run before that so the run stays green.
       - name: npm publish
         # npm trusted publishing (OIDC through id-token: write); no npm token is stored.
-        if: ${{ github.event.repository.private == false }}
+        if: ${{ github.event.repository.private == false && vars.NPM_TRUSTED_PUBLISHING == 'true' }}
         run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --provenance --ignore-scripts
 
-      - name: npm publish (dry run, repository is private)
-        if: ${{ github.event.repository.private != false }}
+      - name: npm publish (dry run, repository is private or trusted publishing is not set)
+        if: ${{ github.event.repository.private != false || vars.NPM_TRUSTED_PUBLISHING != 'true' }}
         run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --dry-run --ignore-scripts

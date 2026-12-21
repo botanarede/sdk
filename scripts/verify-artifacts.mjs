@@ -15,6 +15,8 @@ const EXPECTED_EXPORTS = {
   // The server engine with the runtime's React pair inlined, and the generated engine assets.
   "./render/engine": { types: "./dist/render/index.d.ts", import: "./dist/render/engine/index.mjs" },
   "./render/engine-assets": { types: "./dist/render/engine/assets.d.ts", import: "./dist/render/engine/assets.mjs" },
+  "./dock": { types: "./dist/dock/index.d.ts", import: "./dist/dock/index.mjs" },
+  "./dock/react": { types: "./dist/dock/react/index.d.ts", import: "./dist/dock/react/index.mjs" },
 };
 
 // API implementation entries are not package entries; API implementations live outside the SDK.

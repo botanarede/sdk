@@ -84,4 +84,24 @@ export default defineConfig([
       neverBundle: ["zod", "react", "react-markdown"],
     },
   },
+  {
+    // Framework-free dock core: state, keyboard map and static markup.
+    entry: { "dock/index": "src/dock/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react"],
+    },
+  },
+  {
+    // Thin React adapter; React stays an optional peer.
+    entry: { "dock/react/index": "src/dock/react/index.tsx" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", "react"],
+    },
+  },
 ]);

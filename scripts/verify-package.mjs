@@ -29,6 +29,7 @@ export const PACKAGE_FILES = [
   "dist/theme",
   "dist/operations",
   "dist/render",
+  "dist/dock",
   "dist/cli",
   "dist/templates",
   "README.md",
@@ -42,6 +43,8 @@ export const PACK_ALLOW_LIST = [
   /^dist\/[a-zA-Z0-9_]+-[a-zA-Z0-9_-]+\.(?:mjs|d\.ts)$/,
   /^dist\/(?:contracts|react|components|theme|render)\/index\.(?:mjs|d\.ts)$/,
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/dock\/react\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/adapters\/node-(?:filesystem|process-executor)\.(?:mjs|d\.ts)$/,
   /^dist\/cli\/scaffold\.(?:mjs|d\.ts)$/,
@@ -329,7 +332,13 @@ async function main() {
         if (error.code !== "ENOENT") throw error;
       }
     }
-    const core = [manifest.name, manifest.name + "/theme", manifest.name + "/contracts", manifest.name + "/operations"];
+    const core = [
+      manifest.name,
+      manifest.name + "/theme",
+      manifest.name + "/contracts",
+      manifest.name + "/operations",
+      manifest.name + "/dock",
+    ];
     stage = "import core entries";
     importEntries(core);
     stage = "typecheck core entries";

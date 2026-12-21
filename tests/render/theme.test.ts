@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderRelease, renderPage, type RenderInput } from "../../src/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
+import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
 import {
   BACKGROUND_IMAGE,
   CONFIG_REVISION,
@@ -281,7 +282,8 @@ const BODY_FONT_STACK =
 
 describe("AC6: documents without the new fields", () => {
   /**
-   * Undoes the one accepted change (`var(--cms-font-body, <stack>)` back to `<stack>` in the inline section style) and
+   * Undoes the accepted changes (`var(--cms-font-body, <stack>)` back to `<stack>` in the inline section style, and the
+   * current-page marker: the `aria-current` attribute and its rule) and
    * rebuilds the manifest entries of the changed pages, then digests the result.
    */
   function digestBeforeBodyFont(input: RenderInput): string {
@@ -291,7 +293,11 @@ describe("AC6: documents without the new fields", () => {
       .map((file) => {
         if (!file.path.endsWith(".html")) return file;
         const content = new TextEncoder().encode(
-          text(file.content).replaceAll(`var(--cms-font-body, ${BODY_FONT_STACK})`, BODY_FONT_STACK),
+          text(file.content)
+            .replaceAll(`var(--cms-font-body, ${BODY_FONT_STACK})`, BODY_FONT_STACK)
+            // The current page's link carries `aria-current` and the page gets its marker rule.
+            .replaceAll(' aria-current="page"', "")
+            .replaceAll(SITE_CHROME_CURRENT_CSS, ""),
         );
         return { ...file, content, sha256: sha256Hex(content) };
       });
@@ -309,7 +315,7 @@ describe("AC6: documents without the new fields", () => {
     return digestOf([...files2, { path: "/cms-release.json", sha256: sha256Hex(manifestBytes) }]);
   }
 
-  it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack", () => {
+  it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack and the current-page marker", () => {
     const csp = CSP_ORIGINS_PRE_SPLIT;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.

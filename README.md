@@ -56,7 +56,14 @@ high; 3rem without it), `nav` (`end`, or `center` to centre the menu) and `navAl
 menu on the header's bottom line). Each key that is set adds a `data-logo`, `data-nav` or `data-nav-align` attribute on
 the header and the SDK's own CSS rule for it; no free CSS value is accepted. The menu stays inside the viewport (links
 wrap to a second line) and below 769 px the menu button replaces it as before. Without the keys the header renders as
-before.
+before. A centred menu is exactly centred only while the logo is not wider than its share of the row; beside a very
+wide logo the menu is pushed off the centre. Below 769 px a `lg` logo is shown at the `md`
+height.
+
+`site.colors.navActive` (optional) is the colour of the current page's menu link: the page's route is matched to the
+menu links' `href`, the match gets `aria-current="page"` and bold text, and the colour applies to it in the inline menu
+and in the sheet. A chrome surface (`site.theme.surfaces.<name>.navActive`) can set its own. Without the key the link
+keeps its colour and is only bold; a page that no menu link points at renders as before.
 
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of

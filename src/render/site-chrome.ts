@@ -30,9 +30,25 @@ export interface SiteHeaderProps {
   readonly surface?: SurfaceName;
   /** Logo size and menu position: the header carries `data-logo`, `data-nav`, `data-nav-align` for the keys set. */
   readonly layout?: HeaderLayout;
+  /** The route of the page being shown: the link with this `href` gets `aria-current="page"`. Absent: no link does. */
+  readonly currentHref?: string;
 }
 
-export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel, surface, layout }: SiteHeaderProps) {
+/** `aria-current="page"` for the link whose `href` is the current route; nothing for any other link. */
+const currentOf = (item: NavLink, currentHref: string | undefined) =>
+  currentHref !== undefined && item.href === currentHref ? { "aria-current": "page" as const } : {};
+
+export function SiteHeader({
+  title,
+  logo,
+  nav,
+  menuLinks,
+  menuLabel,
+  closeLabel,
+  surface,
+  layout,
+  currentHref,
+}: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -65,7 +81,9 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel,
     createElement(
       "nav",
       { "aria-label": "Main", className: "site-nav" },
-      nav.map((item) => createElement("a", { key: item.href, href: item.href }, item.label)),
+      nav.map((item) =>
+        createElement("a", { key: item.href, href: item.href, ...currentOf(item, currentHref) }, item.label),
+      ),
     ),
     createElement(
       "button",
@@ -109,7 +127,12 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel,
               [...nav, ...menuLinks].map((item) =>
                 createElement(
                   "a",
-                  { key: `${item.href}-${item.label}`, href: item.href, onClick: () => setOpen(false) },
+                  {
+                    key: `${item.href}-${item.label}`,
+                    href: item.href,
+                    ...currentOf(item, currentHref),
+                    onClick: () => setOpen(false),
+                  },
                   item.label,
                 ),
               ),
@@ -155,6 +178,14 @@ export const SITE_CHROME_CSS = [
   "@media (max-width:768px){.site-nav{display:none}.site-menu-button{display:inline-flex}}",
 ].join("");
 
+/**
+ * Added only on a page whose route is a menu link's `href`. The marker is bold, so it never depends on colour alone;
+ * `colors.navActive` (variable `--cms-color-nav-active`, also settable per surface) colours it, and without that
+ * variable the link keeps its own colour.
+ */
+export const SITE_CHROME_CURRENT_CSS =
+  '.site-nav a[aria-current="page"],.site-sheet a[aria-current="page"]{font-weight:700;color:var(--cms-color-nav-active,inherit)}';
+
 /** Added only when the theme gives the header a surface: its background and the sheet's come from the surface's `bg`. */
 export const SITE_CHROME_SURFACE_CSS =
   ".site-header[data-cms-surface],.site-sheet[data-cms-surface]{background:var(--cms-color-bg);color:var(--cms-color-text)}";
@@ -162,7 +193,8 @@ export const SITE_CHROME_SURFACE_CSS =
 /**
  * Added only when the theme sets a header layout key. The guard keeps the menu inside the viewport (links wrap to
  * another line, never run off); the attribute rules are closed values the SDK owns. Wide screens only: below 769 px the
- * menu button replaces the inline menu as before. Centred menu: three columns, so it is centred in the header when it
+ * menu button replaces the inline menu as before, and `lg` is capped at the `md` height so a phone's sticky header
+ * stays compact. Centred menu: three columns, so it is centred in the header when it
  * fits between the logo and the free side; when it does not, the middle column narrows and the links wrap.
  * shortcut: the menu is exactly centred only while the logo is not wider than its share of the row; upgrade with a
  * measured logo width if a tenant needs a centred menu beside a very wide logo.
@@ -174,6 +206,7 @@ export const SITE_CHROME_LAYOUT_CSS = [
   '.site-header[data-logo="sm"] .site-brand img{height:3rem}',
   '.site-header[data-logo="md"] .site-brand img{height:5rem}',
   '.site-header[data-logo="lg"] .site-brand img{height:8rem}',
+  '@media (max-width:768px){.site-header[data-logo="lg"] .site-brand img{height:5rem}}',
   '.site-header[data-nav-align="bottom"] .site-nav{align-self:flex-end}',
   "@media (min-width:769px){",
   '.site-header[data-nav="center"]{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}',

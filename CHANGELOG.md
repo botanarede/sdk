@@ -6,6 +6,20 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Current page in the site menu.
+
+- The menu link whose `href` equals the page's route has `aria-current="page"`, in the inline menu and in the menu
+  sheet (the home page for `/`); no other link has it. The marker is bold (`font-weight:700`), so it never depends on
+  colour alone. A page that no menu link points at, and the not-found page, render as before.
+- New optional `site.colors.navActive` colours the current link: the engine emits `--cms-color-nav-active` (also
+  `colorTokens.navActive`), and the current link falls back to its own colour without it. A chrome surface can set its
+  own `navActive` (`SURFACE_COLOR_KEYS` gains it); inside the header and its sheet the surface's value wins.
+- The `aria-current` attribute and one CSS rule change the bytes of the pages that have a marked link; the
+  Content-Security-Policy and the script hashes are unchanged. The SDK adds no security control: colour values are
+  validated by the platform.
+- Fix: header `logoSize` `lg` (8rem) is capped at the `md` height (5rem) below 769 px, so the sticky header stays
+  compact on a phone.
+
 Header layout in the site theme.
 
 - New optional `site.theme.header.logoSize` (`sm`, `md`, `lg`: 3rem, 5rem, 8rem; 3rem stays the default), `nav`

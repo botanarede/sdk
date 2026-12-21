@@ -4,6 +4,7 @@
  * are parity extracts of an earlier framework export; that export and its regeneration script were retired, so the
  * committed goldens are the fixed reference.
  */
+import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -48,7 +49,12 @@ for (const tenant of ["tenant-a", "tenant-b"] as const) {
     for (const route of Object.keys(golden.routes)) {
       it(`${route}: body, text, links, metas, JSON-LD and logo bytes are equal`, () => {
         const html = files.get(route === "/404" ? "/404.html" : routeFile(route))!;
-        const actual = parityExtract(html);
+        // The current page's menu link carries `aria-current` and the page its rule; the reference site has neither.
+        const extracted = parityExtract(html);
+        const actual = {
+          ...extracted,
+          body: extracted.body.replaceAll(' aria-current="page"', "").replaceAll(SITE_CHROME_CURRENT_CSS, ""),
+        };
         const expected = golden.routes[route]!;
         const designed = DESIGNED[`${tenant} ${route}`];
         expect(parityDifferences(expected, actual)).toEqual(designed?.kinds ?? []);

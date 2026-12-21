@@ -84,6 +84,7 @@ export const SURFACE_COLOR_KEYS = [
   "accentContrast",
   "accent2",
   "accent2Contrast",
+  "navActive",
 ] as const;
 const SurfaceColorsSchema = z
   .object(

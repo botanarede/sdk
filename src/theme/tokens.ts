@@ -58,6 +58,8 @@ export interface ColorTokens {
   readonly accent2?: string;
   readonly accent2Hover?: string;
   readonly accent2Contrast?: string;
+  /** Colour of the current page's menu link. Optional like the second accent: the engine emits it only when `colors.navActive` is set. */
+  readonly navActive?: string;
 }
 
 /**
@@ -87,6 +89,7 @@ export const colorTokens: Required<ColorTokens> = Object.freeze({
   accent2: "var(--cms-color-accent-2)",
   accent2Hover: "var(--cms-color-accent-2-hover)",
   accent2Contrast: "var(--cms-color-accent-2-contrast)",
+  navActive: "var(--cms-color-nav-active)",
 });
 
 /** Default light mode values — matches the UX contract defaults. */

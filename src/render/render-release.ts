@@ -469,6 +469,8 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
       `${cssName(colorTokens.accent2Contrast)}:${stripCss(colors.accent2Contrast ?? colors.accentContrast ?? lightColors.accentContrast)}`,
     );
   }
+  if (colors.navActive !== undefined)
+    declarations.push(`${cssName(colorTokens.navActive)}:${stripCss(colors.navActive)}`);
   if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
   if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
 

@@ -20,6 +20,7 @@ import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js"
 import Markdown from "react-markdown";
 import {
   SITE_CHROME_CSS,
+  SITE_CHROME_CURRENT_CSS,
   SITE_CHROME_LAYOUT_CSS,
   SITE_CHROME_SURFACE_CSS,
   SiteFooterBlock,
@@ -155,6 +156,9 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
   }, [onReady]);
   const content = createElement(PageContent, { payload, api, data });
   const { chrome } = payload;
+  // The route page's own route (a not-found page has no plan): the same on the server and in the browser.
+  const route = payload.plan?.route;
+  const currentHref = [...chrome.nav, ...chrome.menuLinks].some((item) => item.href === route) ? route : undefined;
   if (payload.kind === "logo-only") {
     return createElement(
       "main",
@@ -189,12 +193,14 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
         __html:
           SITE_CHROME_CSS +
           (chrome.headerSurface ? SITE_CHROME_SURFACE_CSS : "") +
-          (chrome.headerLayout ? SITE_CHROME_LAYOUT_CSS : ""),
+          (chrome.headerLayout ? SITE_CHROME_LAYOUT_CSS : "") +
+          (currentHref !== undefined ? SITE_CHROME_CURRENT_CSS : ""),
       },
     }),
     createElement(SiteHeader, {
       surface: chrome.headerSurface,
       layout: chrome.headerLayout,
+      currentHref,
       title: chrome.title,
       logo: chrome.logo,
       nav: chrome.nav,

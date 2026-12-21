@@ -30,6 +30,8 @@ describe("Theme Tokens", () => {
         "accent2",
         "accent2Hover",
         "accent2Contrast",
+        // Current page's menu link: optional, emitted only when the site sets `colors.navActive`.
+        "navActive",
       ];
       const actualKeys = Object.keys(colorTokens).sort();
       const expectedKeys = [...uxContractKeys].sort();
@@ -48,6 +50,7 @@ describe("Theme Tokens", () => {
       expect(colorTokens.accent2).toBe("var(--cms-color-accent-2)");
       expect(colorTokens.accent2Hover).toBe("var(--cms-color-accent-2-hover)");
       expect(colorTokens.accent2Contrast).toBe("var(--cms-color-accent-2-contrast)");
+      expect(colorTokens.navActive).toBe("var(--cms-color-nav-active)");
     });
 
     it("all values match the var(--cms-color-*) pattern", () => {

@@ -20,7 +20,8 @@ describe("renderRelease standalone option", () => {
       // Theme change: new digest, taken after the inline body font stack became `var(--cms-font-body, <stack>)`;
       // theme.test.ts proves the only change from the previous digest (d60baafa...) is that stack.
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
-      "7653137b79e10b1c3f8ed32abf52dd58ef5470984675c7e6536f905a96bf23c6",
+      // Re-taken for the current-page marker (the `aria-current` attribute and its rule on the pages a menu link points at); theme.test.ts proves that is the only change.
+      "89153db480460322bbb2a13400e3dd8453ad8c78b44a62e0f3c89bfedc0c023b",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
       "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",

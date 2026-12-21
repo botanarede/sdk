@@ -5,6 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderPage, renderRelease, type RenderInput } from "../../src/render/index.js";
+import { sha256Hex } from "../../src/render/hash.js";
+import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
 import { BACKGROUND_IMAGE, THEME_ASSETS, assetFile, fixture, inputFor, themedDocument } from "./render-helpers.js";
 
@@ -155,6 +157,24 @@ describe("schema", () => {
   });
 });
 
+/** SHA-256 of each page without the current-page marker (the attribute and its rule), the 0.1.2 bytes otherwise. */
+const hashesWithoutMarker = (files: readonly { path: string; content: Uint8Array }[]) =>
+  Object.fromEntries(
+    files
+      .filter((f) => f.path.endsWith(".html"))
+      .map((f) => [
+        f.path,
+        sha256Hex(
+          new TextEncoder().encode(
+            new TextDecoder()
+              .decode(f.content)
+              .replaceAll(' aria-current="page"', "")
+              .replaceAll(SITE_CHROME_CURRENT_CSS, ""),
+          ),
+        ),
+      ]),
+  );
+
 describe("golden: a document without the field renders as 0.1.2", () => {
   // SHA-256 of each page of the themed synthetic document, recorded from the 0.1.2 engine (main e9759ca).
   const HASHES_0_1_2 = {
@@ -169,18 +189,14 @@ describe("golden: a document without the field renders as 0.1.2", () => {
   it("every page of the themed document has the 0.1.2 bytes when the field is absent", () => {
     const result = renderRelease(inputFor("tenant-a", { document: themedDocument(), assets: THEME_ASSETS }));
     if (!result.ok) throw new Error(JSON.stringify(result.problems));
-    const hashes = Object.fromEntries(
-      result.files.filter((f) => f.path.endsWith(".html")).map((f) => [f.path, f.sha256]),
-    );
+    const hashes = hashesWithoutMarker(result.files);
     expect(hashes).toEqual(HASHES_0_1_2);
   });
 
   it("an entry for one page changes the bytes of that page only", () => {
     const result = renderRelease(withBackgrounds({ menu: { image: PAGE_IMAGE.path } }));
     if (!result.ok) throw new Error(JSON.stringify(result.problems));
-    const hashes = Object.fromEntries(
-      result.files.filter((f) => f.path.endsWith(".html")).map((f) => [f.path, f.sha256]),
-    );
+    const hashes = hashesWithoutMarker(result.files);
     expect({ ...hashes, "/menu.html": HASHES_0_1_2["/menu.html"] }).toEqual(HASHES_0_1_2);
   });
 });

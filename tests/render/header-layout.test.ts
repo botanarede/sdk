@@ -42,6 +42,16 @@ describe("logo size", () => {
   });
 });
 
+describe("logo size on a phone", () => {
+  it("lg is capped at the md height below 769 px, after the lg rule so it wins", () => {
+    const html = filesOf(withHeader({ logoSize: "lg" })).get("/index.html")!;
+    const lg = html.indexOf('.site-header[data-logo="lg"] .site-brand img{height:8rem}');
+    const cap = html.indexOf('@media (max-width:768px){.site-header[data-logo="lg"] .site-brand img{height:5rem}}');
+    expect(lg).toBeGreaterThan(-1);
+    expect(cap).toBeGreaterThan(lg);
+  });
+});
+
 describe("menu position", () => {
   it.each(["end", "center"])("nav %s is an attribute", (nav) => {
     expect(headerTag(filesOf(withHeader({ nav })).get("/index.html")!)).toContain(`data-nav="${nav}"`);

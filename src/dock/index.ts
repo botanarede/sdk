@@ -3,3 +3,36 @@ export type { DockInitial, DockListener, DockState, DockStore } from "./store.js
 export { DOCK_KEYMAP, handleDockKey, isDockSeparatorEvent } from "./keymap.js";
 export type { DockKeyEventLike } from "./keymap.js";
 export { escapeHtml, renderDockMarkup } from "./markup.js";
+export {
+  DOCK_ERROR_CODES,
+  DockErrorCodeSchema,
+  DockRunInputSchema,
+  DockTraceIntentSchema,
+  DockTraceLatencySchema,
+  DockTraceReplySchema,
+  DockTraceSchema,
+  DockTraceStepOutcomeSchema,
+  DockTraceStepSchema,
+  DockUnitIdSchema,
+  DockUnitKindSchema,
+  DockUnitSchema,
+  DockUnitStatusSchema,
+} from "./contracts.js";
+export type {
+  DockDataSourcePort,
+  DockErrorCode,
+  DockListUnitsResult,
+  DockRunInput,
+  DockRunResult,
+  DockTrace,
+  DockTraceIntent,
+  DockTraceLatency,
+  DockTraceReply,
+  DockTraceStep,
+  DockTraceStepOutcome,
+  DockUnit,
+  DockUnitKind,
+  DockUnitStatus,
+} from "./contracts.js";
+export { createDemoDockDataSource, DOCK_DEMO_BADGE, DOCK_INTENTS } from "./demo-source.js";
+export type { DockDemoDataSource, DockIntentName } from "./demo-source.js";

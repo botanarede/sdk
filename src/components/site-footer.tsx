@@ -99,9 +99,11 @@ export function SiteFooter(props: CmsComponentProps) {
     );
   }
 
+  // A theme surface gives the footer its `bg` (the scoped rule sets the tokens); without one the colour is as before.
+  const surface = props.surface as string | undefined;
   const footerStyle = {
     ...sectionStyle,
-    backgroundColor: css.surface,
+    backgroundColor: surface ? css.bg : css.surface,
     borderTop: `1px solid ${css.border}`,
   };
 
@@ -115,7 +117,12 @@ export function SiteFooter(props: CmsComponentProps) {
 
   return createElement(
     "footer",
-    { "data-section-id": sectionId, style: footerStyle, role: "contentinfo" },
+    {
+      "data-section-id": sectionId,
+      ...(surface ? { "data-cms-surface": surface } : {}),
+      style: footerStyle,
+      role: "contentinfo",
+    },
     createElement(
       "div",
       { style: gridContainer },

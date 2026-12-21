@@ -45,6 +45,12 @@ second accent), the optional `site.theme` holds `fontFaces` and `fonts` (heading
 A section picks a surface with `surface`; it is wrapped in `data-cms-surface="<name>"`. Nothing is emitted for a field
 that is not set.
 
+`site.theme.header.surface` and `site.theme.footer.surface` (each one of the same surface names) give the site header
+(and its menu sheet) and the site footer a surface: the element carries `data-cms-surface="<name>"` and takes that
+surface's background, text, border and link hover colours. A surface the theme does not define is a
+`theme_surface_undefined` render problem (path `site.theme.header.surface` or `site.theme.footer.surface`). Without the
+fields the header and footer render as before.
+
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
 the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,

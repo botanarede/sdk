@@ -11,14 +11,14 @@ import * as Components from "../components/index.js";
 import type { CmsComponentProps } from "../core/component-props.js";
 import type { CmsApiClient } from "../client/cms-api-client.js";
 import type { ResolutionPlan } from "../resolution/index.js";
-import type { TenantConfiguration } from "../schema/tenant-config.js";
+import type { SurfaceName, TenantConfiguration } from "../schema/tenant-config.js";
 import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import { CmsProvider } from "../react/cms-provider.js";
 import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
 import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
 import Markdown from "react-markdown";
-import { SITE_CHROME_CSS, SiteFooterBlock, SiteHeader, type NavLink } from "./site-chrome.js";
+import { SITE_CHROME_CSS, SITE_CHROME_SURFACE_CSS, SiteFooterBlock, SiteHeader, type NavLink } from "./site-chrome.js";
 
 /** One bound data file of a page and the sections it feeds. */
 export interface PayloadBinding {
@@ -43,6 +43,9 @@ export interface SitePayload {
     readonly menuLabel: string;
     readonly closeLabel: string;
     readonly footer?: Record<string, unknown>;
+    /** Theme surface of the header (and its menu sheet) and of the footer; absent: the chrome is unchanged. */
+    readonly headerSurface?: SurfaceName;
+    readonly footerSurface?: SurfaceName;
   };
   /** Set on the not-found page only. */
   readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };
@@ -171,8 +174,13 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
   return createElement(
     Fragment,
     null,
-    createElement("style", { dangerouslySetInnerHTML: { __html: SITE_CHROME_CSS } }),
+    createElement("style", {
+      dangerouslySetInnerHTML: {
+        __html: chrome.headerSurface ? SITE_CHROME_CSS + SITE_CHROME_SURFACE_CSS : SITE_CHROME_CSS,
+      },
+    }),
     createElement(SiteHeader, {
+      surface: chrome.headerSurface,
       title: chrome.title,
       logo: chrome.logo,
       nav: chrome.nav,
@@ -181,7 +189,7 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
       closeLabel: chrome.closeLabel,
     }),
     createElement("main", null, content),
-    chrome.footer ? createElement(SiteFooterBlock, { settings: chrome.footer }) : null,
+    chrome.footer ? createElement(SiteFooterBlock, { settings: chrome.footer, surface: chrome.footerSurface }) : null,
   );
 }
 

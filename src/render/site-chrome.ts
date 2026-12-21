@@ -5,6 +5,7 @@
  */
 import { createElement, useEffect, useRef, useState } from "react";
 import { SiteFooter } from "../components/site-footer.js";
+import type { SurfaceName } from "../schema/tenant-config.js";
 
 export interface NavLink {
   readonly label: string;
@@ -18,9 +19,11 @@ export interface SiteHeaderProps {
   readonly menuLinks: readonly NavLink[];
   readonly menuLabel: string;
   readonly closeLabel: string;
+  /** A theme surface: the header and its sheet carry `data-cms-surface`. Absent: the markup is unchanged. */
+  readonly surface?: SurfaceName;
 }
 
-export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel }: SiteHeaderProps) {
+export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel, surface }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -36,7 +39,7 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel 
 
   return createElement(
     "header",
-    { className: "site-header" },
+    { className: "site-header", ...(surface ? { "data-cms-surface": surface } : {}) },
     createElement(
       "a",
       { href: "/", className: "site-brand", "aria-label": title },
@@ -70,6 +73,7 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel 
             {
               ref: sheetRef,
               className: "site-sheet",
+              ...(surface ? { "data-cms-surface": surface } : {}),
               role: "dialog",
               "aria-modal": "true",
               "aria-label": menuLabel,
@@ -104,8 +108,20 @@ export function SiteHeader({ title, logo, nav, menuLinks, menuLabel, closeLabel 
 const noDispatch = async () => ({ ok: true }) as never;
 
 /** The SDK footer with the tenant's footer settings. */
-export function SiteFooterBlock({ settings }: { readonly settings: Record<string, unknown> }) {
-  return createElement(SiteFooter, { sectionId: "site-footer", dispatch: noDispatch, ...settings } as never);
+export function SiteFooterBlock({
+  settings,
+  surface,
+}: {
+  readonly settings: Record<string, unknown>;
+  readonly surface?: SurfaceName;
+}) {
+  // `surface` comes only from `site.theme.footer`, which the engine validated: a key in the footer settings never sets it.
+  return createElement(SiteFooter, {
+    sectionId: "site-footer",
+    dispatch: noDispatch,
+    ...settings,
+    surface,
+  } as never);
 }
 
 /** Header and sheet styles; narrow screens swap the inline nav for the menu button. */
@@ -123,3 +139,7 @@ export const SITE_CHROME_CSS = [
   ".site-sheet-close{align-self:flex-end;background:none;border:none;font-size:1.75rem;line-height:1;cursor:pointer;color:inherit}",
   "@media (max-width:768px){.site-nav{display:none}.site-menu-button{display:inline-flex}}",
 ].join("");
+
+/** Added only when the theme gives the header a surface: its background and the sheet's come from the surface's `bg`. */
+export const SITE_CHROME_SURFACE_CSS =
+  ".site-header[data-cms-surface],.site-sheet[data-cms-surface]{background:var(--cms-color-bg);color:var(--cms-color-text)}";

@@ -6,6 +6,17 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Header and footer surfaces in the site theme.
+
+- New optional `site.theme.header.surface` and `site.theme.footer.surface`, each one of the existing surface names
+  (`primary`, `secondary`, `dark`, `light`). The header (and its mobile menu sheet) or the footer carries
+  `data-cms-surface="<name>"`, the surface's scoped rule is emitted, and the chrome takes the surface's `bg`, `text`
+  and `border` (nav link hover uses the surface `accent`). A surface the theme does not define is a
+  `theme_surface_undefined` render problem at `site.theme.header.surface` (or `footer`).
+- A document without `site.theme.header` and `site.theme.footer` renders byte for byte as in 0.1.3, and the
+  Content-Security-Policy is unchanged. The SDK adds no security control: who may set a chrome surface is decided by
+  the platform.
+
 Self-host static deploy contracts.
 
 - New subpath `@botanarede/sdk/deploy` with types (`DeployAdapter`, `DeployPlan`, `DeployResult`, `DeployCapabilities`,

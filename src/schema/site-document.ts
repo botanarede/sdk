@@ -93,6 +93,9 @@ const SurfaceColorsSchema = z
   )
   .strict();
 
+/** A chrome element (header or footer) picks one of the theme's surfaces, like a section does. */
+const ChromeSurfaceSchema = z.object({ surface: z.enum(SURFACE_NAMES).optional() }).strict();
+
 export const ThemeSchema = z
   .object({
     /** `@font-face` rules for supplied WOFF2 assets. */
@@ -113,6 +116,10 @@ export const ThemeSchema = z
       .optional(),
     /** Colours per surface name; a section's `surface` picks one. */
     surfaces: z.partialRecord(z.enum(SURFACE_NAMES), SurfaceColorsSchema).optional(),
+    /** The site header's surface (one of the surfaces the theme defines). */
+    header: ChromeSurfaceSchema.optional(),
+    /** The site footer's surface (one of the surfaces the theme defines). */
+    footer: ChromeSurfaceSchema.optional(),
   })
   .strict();
 

@@ -367,6 +367,20 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   const publicTables = new Set(input.data.publicTables);
   const bindingsByPage = new Map<string, BoundSection[]>();
   const usedSurfaces = new Set<SurfaceName>();
+  // The chrome (header, footer) uses a surface like a section does: the scoped rule is emitted and it must be defined.
+  for (const part of ["header", "footer"] as const) {
+    const surface = document.site.theme?.[part]?.surface;
+    if (!surface) continue;
+    usedSurfaces.add(surface);
+    if (!document.site.theme?.surfaces?.[surface])
+      problems.push(
+        problem(
+          "theme_surface_undefined",
+          `The ${part} names a surface the theme does not define`,
+          `site.theme.${part}.surface`,
+        ),
+      );
+  }
   for (const page of document.tenant.pages) {
     const bound: BoundSection[] = [];
     for (const slot of resolve(document.tenant, page.route).slots) {
@@ -526,6 +540,8 @@ function chromeOf(document: SiteDocument): SitePayload["chrome"] {
     menuLabel: site.menuLabel,
     closeLabel: site.closeLabel,
     ...(site.footer ? { footer: site.footer } : {}),
+    ...(site.theme?.header?.surface ? { headerSurface: site.theme.header.surface } : {}),
+    ...(site.theme?.footer?.surface ? { footerSurface: site.theme.footer.surface } : {}),
   };
 }
 

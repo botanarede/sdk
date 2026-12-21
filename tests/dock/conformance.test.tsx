@@ -153,7 +153,7 @@ afterEach(cleanup);
 
 describeDockAdapterConformance("react", harness);
 
-describe("T4 panes", () => {
+describe("panes", () => {
   it("renders every pane through react-dom/server without a style literal", () => {
     const panes: ReactElement[] = [
       <DockUnitPicker key="units" units={UNITS} selectedUnitId="unit-a" />,

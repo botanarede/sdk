@@ -69,7 +69,7 @@ function props(overrides: Record<string, unknown> = {}): CmsComponentProps {
 const el = (container: HTMLElement, selector: string) => container.querySelector(selector) as HTMLElement | null;
 
 // ---------------------------------------------------------------------------
-// Contracts and registry (AC9)
+// Contracts and registry
 // ---------------------------------------------------------------------------
 
 describe("home primitives: contracts and registry", () => {
@@ -178,7 +178,7 @@ describe("home primitives: contracts and registry", () => {
 });
 
 // ---------------------------------------------------------------------------
-// TextMedia (AC1)
+// TextMedia
 // ---------------------------------------------------------------------------
 
 describe("TextMedia", () => {
@@ -236,7 +236,7 @@ describe("TextMedia", () => {
 });
 
 // ---------------------------------------------------------------------------
-// MenuList (AC2)
+// MenuList
 // ---------------------------------------------------------------------------
 
 describe("MenuList", () => {
@@ -347,7 +347,7 @@ describe("MenuList", () => {
 });
 
 // ---------------------------------------------------------------------------
-// CtaBanner (AC3)
+// CtaBanner
 // ---------------------------------------------------------------------------
 
 describe("CtaBanner", () => {
@@ -391,7 +391,7 @@ describe("CtaBanner", () => {
 });
 
 // ---------------------------------------------------------------------------
-// FloatingContact (AC4)
+// FloatingContact
 // ---------------------------------------------------------------------------
 
 describe("FloatingContact", () => {
@@ -429,7 +429,7 @@ describe("FloatingContact", () => {
 });
 
 // ---------------------------------------------------------------------------
-// HeroCarousel (AC5)
+// HeroCarousel
 // ---------------------------------------------------------------------------
 
 describe("HeroCarousel additive props", () => {
@@ -498,7 +498,7 @@ describe("HeroCarousel additive props", () => {
 });
 
 // ---------------------------------------------------------------------------
-// PhotoGallery (AC6)
+// PhotoGallery
 // ---------------------------------------------------------------------------
 
 describe("PhotoGallery additive props", () => {
@@ -556,7 +556,7 @@ describe("PhotoGallery additive props", () => {
 });
 
 // ---------------------------------------------------------------------------
-// EventGrid (AC7)
+// EventGrid
 // ---------------------------------------------------------------------------
 
 describe("EventGrid more link", () => {
@@ -614,7 +614,7 @@ describe("EventGrid more link", () => {
 });
 
 // ---------------------------------------------------------------------------
-// SiteFooter (AC8)
+// SiteFooter
 // ---------------------------------------------------------------------------
 
 describe("SiteFooter additive props", () => {
@@ -680,7 +680,7 @@ describe("SiteFooter additive props", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Composition (AC10)
+// Composition
 // ---------------------------------------------------------------------------
 
 describe("synthetic home composition", () => {

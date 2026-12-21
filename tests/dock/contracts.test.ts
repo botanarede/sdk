@@ -57,7 +57,7 @@ describe("dock contract schemas", () => {
     }
   });
 
-  it("accepts the D4 unit kinds and statuses", () => {
+  it("accepts the unit kinds and statuses", () => {
     expect(DockUnitKindSchema.options).toEqual(["agent", "chatbot", "model"]);
     expect(DockUnitStatusSchema.options).toEqual(["ready", "not_configured", "unavailable"]);
     expect(DockUnitSchema.safeParse(validUnit).success).toBe(true);

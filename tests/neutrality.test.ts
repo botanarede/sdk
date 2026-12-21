@@ -79,6 +79,28 @@ describe("neutrality guard", () => {
     expect(result.stdout).toContain("1 denylist entries");
   });
 
+  it.each([
+    ["an acceptance-criterion id", "// " + "AC" + "3: page background"],
+    ["a task id", 'describe("' + "T" + '4 panes", () => {})'],
+    ["a story id", "// " + "Story " + "2" + ".1 follow-up"],
+    ["a story reference", "// A later " + "sto" + "ry adds this"],
+  ])("fails on %s in src, tests and scripts", async (_name, content) => {
+    for (const file of ["src/a.ts", "tests/a.test.ts", "scripts/a.mjs"]) {
+      const result = await runFixture({ [file]: `${content}\n` });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`${file}:1: internal planning label`);
+    }
+  });
+
+  it("ignores planning-shaped text outside src, tests and scripts and on data-URI lines", async () => {
+    const result = await runFixture({
+      "docs/plan.md": "// " + "AC" + "3 and a " + "sto" + "ry\n",
+      "src/image.json": '{"url": "data:image/png;base64,AAAD4AAT1' + 'D5"}\n',
+      "src/colors.css": "a { color: #" + "D41; }\n",
+    });
+    expect(result.status).toBe(0);
+  });
+
   it("treats an empty TENANT_DENYLIST as unset", async () => {
     const result = await runFixture({ "docs/readme.md": "neutral text\n" }, " , ");
     expect(result.status).toBe(0);

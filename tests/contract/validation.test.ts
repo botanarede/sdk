@@ -1,8 +1,8 @@
 /**
  * Contract tests for collected two-stage validation.
  *
- * AC-1: Structural errors collected in stable path order; semantic skipped when structural fails.
- * AC-2: Semantic issues collected with registry compatibility checks.
+ * Structural errors collected in stable path order; semantic skipped when structural fails.
+ * Semantic issues collected with registry compatibility checks.
  */
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -46,10 +46,10 @@ function makeContract(overrides: Partial<ComponentContract> = {}): ComponentCont
 }
 
 // ---------------------------------------------------------------------------
-// AC-1: Structural Validation
+// Structural Validation
 // ---------------------------------------------------------------------------
 
-describe("validate — structural validation (AC-1)", () => {
+describe("validate — structural validation", () => {
   it("returns valid:true with no errors for a valid configuration", () => {
     const result = validate(validConfig());
     expect(result.valid).toBe(true);
@@ -137,10 +137,10 @@ describe("validate — structural validation (AC-1)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// AC-2: Semantic Validation
+// Semantic Validation
 // ---------------------------------------------------------------------------
 
-describe("validate — semantic validation (AC-2)", () => {
+describe("validate — semantic validation", () => {
   it("detects missing layout references", () => {
     const config = validConfig({
       pages: [

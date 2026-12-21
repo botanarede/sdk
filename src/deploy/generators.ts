@@ -86,7 +86,7 @@ const CAPABILITIES: Record<DeployTarget, DeployCapabilities> = {
 
 /**
  * Check if a header name or value contains a newline character (CR or LF).
- * Headers with newlines are skipped per AC6.
+ * Headers with newlines are skipped.
  */
 function containsNewline(value: string): boolean {
   return value.includes("\r") || value.includes("\n");
@@ -103,7 +103,7 @@ function expandHeaders(
     const set = headerSets[rule.set];
     if (set !== undefined) {
       for (const [name, value] of Object.entries(set)) {
-        // AC6: skip headers whose name or value contains CR or LF
+        // Skip headers whose name or value contains CR or LF
         if (containsNewline(name) || containsNewline(value)) continue;
         headers.set(name, value);
       }

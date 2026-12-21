@@ -1,7 +1,7 @@
 /**
  * The framework-neutral core: the packed tarball, installed in a temporary project with no react, react-dom or
  * react-markdown, imports the root entry and /contracts under plain Node and loads no framework module. Every
- * later adapter story extends the subpath list with its own entry.
+ * later adapter extends the subpath list with its own entry.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";

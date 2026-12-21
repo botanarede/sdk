@@ -74,10 +74,10 @@ function minimalConfig(): unknown {
 }
 
 // ---------------------------------------------------------------------------
-// AC-1: Valid data returns a typed Tenant Configuration
+// Valid data returns a typed Tenant Configuration
 // ---------------------------------------------------------------------------
 
-describe("TenantConfigurationSchema — valid parsing (AC-1)", () => {
+describe("TenantConfigurationSchema — valid parsing", () => {
   it("parses a full valid configuration", () => {
     const result = TenantConfigurationSchema.safeParse(validConfig());
     expect(result.success).toBe(true);
@@ -155,10 +155,10 @@ describe("TenantConfigurationSchema — valid parsing (AC-1)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// AC-1: Malformed data returns path-specific Zod issues
+// Malformed data returns path-specific Zod issues
 // ---------------------------------------------------------------------------
 
-describe("TenantConfigurationSchema — malformed input (AC-1)", () => {
+describe("TenantConfigurationSchema — malformed input", () => {
   it("rejects missing tenantId with path-specific issue", () => {
     const config = { ...(validConfig() as object), tenantId: undefined };
     const result = TenantConfigurationSchema.safeParse(config);
@@ -275,10 +275,10 @@ describe("TenantConfigurationSchema — malformed input (AC-1)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// AC-2: JSON-serializable output and no caller mutation
+// JSON-serializable output and no caller mutation
 // ---------------------------------------------------------------------------
 
-describe("TenantConfigurationSchema — immutability and serializability (AC-2)", () => {
+describe("TenantConfigurationSchema — immutability and serializability", () => {
   it("parsed output is JSON-serializable", () => {
     const result = TenantConfigurationSchema.safeParse(validConfig());
     expect(result.success).toBe(true);

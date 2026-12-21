@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
  * environment variable (comma-separated, case-insensitive). The denylist is
  * supplied by the environment only and is never stored in the repository, so
  * matches are reported by entry index, never by value.
+ *
+ * It also fails when internal planning labels (acceptance-criterion, task, decision, story or epic ids) appear in
+ * `src`, `tests` or `scripts`. Lines carrying a data URI are exempt.
  */
 
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", "dist", "coverage", ".pnpm-store", ".next", ".turbo"]);
@@ -26,6 +29,14 @@ export const CREDENTIAL_PATTERNS = [
   { name: "Slack token", pattern: /\bxox[abposr]-[A-Za-z0-9-]{10,}/ },
   { name: "Stripe live secret key", pattern: /\b[sr]k_live_[A-Za-z0-9]{16,}/ },
 ];
+
+const PLANNING_LABEL_SCOPE = /^(?:src|tests|scripts)\//;
+// The guard and its test spell out the patterns, so they are the only allowlisted files.
+const PLANNING_LABEL_ALLOWLIST = new Set(["scripts/verify-neutrality.mjs", "tests/neutrality.test.ts"]);
+// Id forms are case-sensitive; the prose words are not.
+const PLANNING_ID_PATTERN =
+  /(?<!#)\b(?:AC[- ]?[0-9]+|T[0-9]{1,2}|D[0-9]{1,2}|OD-[0-9]+|Story[- ]?[0-9]+(?:\.[0-9]+)?|Epic[- ]?[0-9]+)\b/;
+const PLANNING_WORD_PATTERN = /\b(?:story|stories|epic)\b/i;
 
 /** Parse the TENANT_DENYLIST value into lower-case, non-empty entries. */
 export function parseDenylist(value) {
@@ -79,6 +90,14 @@ export async function verifyNeutrality(projectRoot = process.cwd(), denylistValu
       const location = `${relativePath}:${lineIndex + 1}`;
       for (const { name, pattern } of CREDENTIAL_PATTERNS) {
         if (pattern.test(line)) errors.push(`${location}: credential pattern (${name})`);
+      }
+      if (
+        PLANNING_LABEL_SCOPE.test(relativePath) &&
+        !PLANNING_LABEL_ALLOWLIST.has(relativePath) &&
+        !line.includes("data:") &&
+        (PLANNING_ID_PATTERN.test(line) || PLANNING_WORD_PATTERN.test(line))
+      ) {
+        errors.push(`${location}: internal planning label`);
       }
       if (denylist.length > 0) {
         const lowerLine = line.toLowerCase();

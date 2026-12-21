@@ -71,7 +71,7 @@ describe("CLI structure (thin coordinator)", () => {
 
   it("uses structured progress messages", () => {
     // All messages should go through log() or error() helpers
-    expect(source).toContain("[cms:");
+    expect(source).toContain("[botanarede:");
     expect(source).toContain("log(");
     expect(source).toContain("error(");
   });

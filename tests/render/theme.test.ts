@@ -45,7 +45,7 @@ function problemsOf(input: RenderInput) {
   return result.problems;
 }
 
-describe("AC1: page background", () => {
+describe("page background", () => {
   it("emits the image properties on body and keeps the colour token as the fallback", () => {
     const style = homeStyle(themed());
     expect(style).toContain(
@@ -75,7 +75,7 @@ describe("AC1: page background", () => {
   });
 });
 
-describe("AC2: hosted fonts with a free fallback", () => {
+describe("hosted fonts with a free fallback", () => {
   it("one @font-face per entry with font-display:swap, the stacks in order and the heading rule", () => {
     const style = homeStyle(themed());
     expect(style).toContain(
@@ -135,7 +135,7 @@ describe("AC2: hosted fonts with a free fallback", () => {
   });
 });
 
-describe("AC3: second accent", () => {
+describe("second accent", () => {
   it("emits the three variables with the documented defaults", () => {
     const only = (accent2: Record<string, string>) =>
       homeStyle(
@@ -177,7 +177,7 @@ describe("AC3: second accent", () => {
   });
 });
 
-describe("AC4: section surfaces", () => {
+describe("section surfaces", () => {
   it("wraps only the section that names a surface and emits one scoped rule per used surface", () => {
     const { byPath } = rendered(themed());
     const home = text(byPath.get("/index.html")!.content);
@@ -212,7 +212,7 @@ describe("AC4: section surfaces", () => {
   });
 });
 
-describe("AC5: release assets", () => {
+describe("release assets", () => {
   it("are release files with their SHA-256 and the immutable cache rule, plus the header rule", () => {
     const { byPath, manifest } = rendered(themed());
     for (const asset of THEME_ASSETS) {
@@ -280,7 +280,7 @@ const digestOf = (files: readonly { path: string; sha256: string }[]) =>
 const BODY_FONT_STACK =
   "-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif";
 
-describe("AC6: documents without the new fields", () => {
+describe("documents without the new fields", () => {
   /**
    * Undoes the accepted changes (`var(--cms-font-body, <stack>)` back to `<stack>` in the inline section style, and the
    * current-page marker: the `aria-current` attribute and its rule) and

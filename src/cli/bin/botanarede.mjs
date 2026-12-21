@@ -30,12 +30,12 @@ const __dirname = dirname(__filename);
 
 /** Structured progress message. */
 function log(stage, message) {
-  console.log(`[cms:${stage}] ${message}`);
+  console.log(`[botanarede:${stage}] ${message}`);
 }
 
 /** Structured error message. */
 function error(stage, message) {
-  console.error(`[cms:${stage}] ERROR: ${message}`);
+  console.error(`[botanarede:${stage}] ERROR: ${message}`);
 }
 
 /** Options that require a value (not boolean flags). */
@@ -121,7 +121,7 @@ async function runBuild(stage, projectDir, outputPath, report = (line) => consol
     { filesystem: new NodeFilesystem(), output: new NodeReleaseOutput(), engine: await loadEngine() },
   );
   if (!result.ok) {
-    report(`[cms:${stage}] ERROR: Build failed at stage: ${result.failure.stage} (${result.failure.code})`);
+    report(`[botanarede:${stage}] ERROR: Build failed at stage: ${result.failure.stage} (${result.failure.code})`);
     for (const problem of result.failure.problems ?? []) report(`  ${problem}`);
   }
   return result;
@@ -251,7 +251,7 @@ async function handleServe(options) {
     documentPath: pathResolve(projectDir, SITE_FILE),
     port,
     build: () => runBuild("serve", projectDir, outputPath, write),
-    log: (message) => write(`[cms:serve] ${message}`),
+    log: (message) => write(`[botanarede:serve] ${message}`),
   });
 }
 

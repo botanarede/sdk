@@ -2,7 +2,7 @@
 
 ## Project
 
-- **Package**: `@botanarede/sdk` (private until its first public release)
+- **Package**: `@botanarede/sdk`
 - **CLI**: `botanarede` (`src/cli/bin/botanarede.mjs`, shipped as `dist/cli/bin/botanarede.mjs`)
 - **Language**: TypeScript 5.5+ (strict), ESM only
 - **Stack**: Zod 4, React 19, tsdown (build), Vitest (test), pnpm

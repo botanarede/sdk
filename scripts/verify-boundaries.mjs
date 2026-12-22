@@ -8,6 +8,7 @@ export const ENTRY_PATHS = {
   contracts: "src/contracts/index.ts",
   behaviors: "src/behaviors/index.ts",
   interactions: "src/interactions/index.ts",
+  motion: "src/motion/index.ts",
   deploy: "src/deploy/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
@@ -23,6 +24,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/contracts": "contracts",
   "@botanarede/sdk/behaviors": "behaviors",
   "@botanarede/sdk/interactions": "interactions",
+  "@botanarede/sdk/motion": "motion",
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
@@ -263,6 +265,8 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     // Interactions is a framework-free leaf: it imports only DOM types and itself,
     // never a framework adapter, root graph or local tooling.
     ["interactions", ["root", "react", "theme", "components", "operations", "cli", "render", "deploy", "behaviors"]],
+    // Motion is a framework-free core: it may reach the root graph (types) and nothing else (checked as a leaf below).
+    ["motion", ["react", "theme", "components", "operations", "cli", "render", "deploy", "interactions"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -302,6 +306,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   errors.push(...(await verifyContractsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyBehaviorsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyInteractionsLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyMotionLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
@@ -390,6 +395,34 @@ async function verifyInteractionsLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`interactions leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`interactions leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Motion leaf rule: `src/motion` imports only the root entry (`src/core`), `zod` and itself, no framework, no
+ * `node:` built-in, no environment read, so `/motion` loads with no framework installed and a future framework
+ * adapter stays a thin layer over it.
+ */
+async function verifyMotionLeaf(projectRoot, files) {
+  const errors = [];
+  const motionRoot = resolve(projectRoot, "src/motion");
+  const allowedRoots = ["src/motion", "src/core"].map((path) => resolve(projectRoot, path));
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(motionRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !allowedRoots.some((root) => isInside(root, target))) {
+        errors.push(`motion leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`motion leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`motion leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

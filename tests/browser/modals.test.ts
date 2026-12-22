@@ -97,6 +97,8 @@ async function render(): Promise<readonly ReleaseFile[]> {
   document.site.robotsDisallow = [];
   document.site.image = { url: IMG, alt: "Synthetic venue banner" };
   delete document.site.tagManager;
+  // The CI run with `SDK_TEST_MOTION=standard` repeats every case with the motion preset switched on.
+  if (process.env.SDK_TEST_MOTION) document.site.theme = { motion: process.env.SDK_TEST_MOTION };
   document.tenant.pages = PAGES;
   const result = engine.renderRelease({
     document,
@@ -270,7 +272,13 @@ describe("native modals in a real browser", () => {
   const modalOpen = (tab: Page): Promise<boolean> =>
     tab.evaluate(() => {
       const dialog = document.querySelector("dialog");
-      return dialog !== null && dialog.hasAttribute("open") && dialog.matches(":modal");
+      // With the motion preset on, the dialog is in place only once its entry transition has finished.
+      return (
+        dialog !== null &&
+        dialog.hasAttribute("open") &&
+        dialog.matches(":modal") &&
+        dialog.getAnimations().every((animation) => animation.playState === "finished")
+      );
     });
 
   const dialogCount = (tab: Page): Promise<number> => tab.evaluate(() => document.querySelectorAll("dialog").length);

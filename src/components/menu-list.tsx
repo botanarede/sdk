@@ -163,6 +163,8 @@ export function MenuList(props: CmsComponentProps) {
     createElement(
       "div",
       {
+        // The key makes a new tab a new element, so the motion CSS can fade it in; it adds no markup.
+        key: current,
         id: `${sectionId}-panel`,
         role: tabs.length > 0 ? "tabpanel" : undefined,
         "aria-labelledby": tabs.length > 0 ? `${sectionId}-tab-${current}` : undefined,

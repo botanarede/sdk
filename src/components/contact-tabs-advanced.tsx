@@ -165,6 +165,8 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
       ? createElement(
           "div",
           {
+            // The key makes a new tab a new element, so the motion CSS can fade it in; it adds no markup.
+            key: activePanel.id,
             id: `${sectionId}-panel-${activePanel.id}`,
             role: "tabpanel",
             "aria-labelledby": `${sectionId}-tab-${activePanel.id}`,

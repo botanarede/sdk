@@ -15,6 +15,7 @@ const CORE_SUBPATHS = [
   "@botanarede/sdk/behaviors",
   "@botanarede/sdk/forms",
   "@botanarede/sdk/interactions",
+  "@botanarede/sdk/motion",
 ] as const;
 
 describe("core without a framework", () => {

@@ -43,6 +43,7 @@
     "dist/deploy",
     "dist/behaviors",
     "dist/interactions",
+    "dist/motion",
     "dist/react",
     "dist/components",
     "dist/theme",
@@ -75,6 +76,10 @@
     "./interactions": {
       "types": "./dist/interactions/index.d.ts",
       "import": "./dist/interactions/index.mjs"
+    },
+    "./motion": {
+      "types": "./dist/motion/index.d.ts",
+      "import": "./dist/motion/index.mjs"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",

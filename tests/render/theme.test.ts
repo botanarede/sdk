@@ -326,6 +326,9 @@ describe("documents without the new fields", () => {
     );
     // The hello-world template (no theme), digest taken on main with the same synthetic engine files and identity.
     const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
+    // The template now sets `theme.motion` by design; the pin is of the document as it was, without the theme.
+    expect(helloWorld.site.theme).toEqual({ motion: "standard" });
+    delete helloWorld.site.theme;
     expect(
       digestBeforeBodyFont(
         inputFor("tenant-a", {

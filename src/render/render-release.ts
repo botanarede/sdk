@@ -16,6 +16,7 @@ import {
 } from "../schema/site-document.js";
 import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../schema/tenant-config.js";
 import { colorTokens, lightColors } from "../theme/tokens.js";
+import { motionCss } from "../motion/index.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import {
   RELEASE_MANIFEST_PATH,
@@ -549,7 +550,7 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
   });
   // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
   const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}`;
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}${motionCss(theme?.motion)}`;
 }
 
 const escapeAttribute = (value: string): string =>
@@ -640,6 +641,11 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
   }));
 }
 
+/** The payload's `motion` field, or nothing: only `standard` sets it (and `<html data-cms-motion>`), so other pages stay as before. */
+function motionOf(prepared: Prepared): Pick<SitePayload, "motion"> {
+  return prepared.document.site.theme?.motion === "standard" ? { motion: "standard" } : {};
+}
+
 /** The payload's `basePath` field, or nothing: at `/` the key is absent, so the bytes stay as before. */
 function basePathOf(prepared: Prepared): Pick<SitePayload, "basePath"> {
   return prepared.basePath === "/" ? {} : { basePath: prepared.basePath };
@@ -705,6 +711,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     bindings: payloadBindings(bound),
     ...apiHeadersOf(input),
     ...basePathOf(prepared),
+    ...motionOf(prepared),
   };
   return documentHtml(
     prepared,
@@ -729,6 +736,7 @@ function notFoundHtml(prepared: Prepared): string {
     bindings: [],
     ...apiHeadersOf(input),
     ...basePathOf(prepared),
+    ...motionOf(prepared),
   };
   return documentHtml(prepared, payload, notFoundHeadTags(prepared.basePath), []);
 }

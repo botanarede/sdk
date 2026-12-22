@@ -17,6 +17,7 @@ const defaultEntries: Record<string, string> = {
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
   "src/interactions/index.ts": "export {};\n",
+  "src/motion/index.ts": "export {};\n",
 };
 
 async function runFixture(overrides: Record<string, string>) {
@@ -137,6 +138,36 @@ describe("behaviors entry boundary", () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("behaviors leaf rule: src/behaviors/index.ts imports a node: built-in");
+  });
+});
+
+describe("motion entry boundary", () => {
+  it("accepts a type import of the root entry and zod", async () => {
+    const result = await runFixture({
+      "src/motion/index.ts":
+        'import type { Theme } from "../core/index.js";\nimport { z } from "zod";\nexport const value = z;\nexport type T = Theme;\n',
+      "src/core/index.ts": "export type Theme = string;\n",
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it("rejects a framework import and a node: built-in from motion", async () => {
+    const result = await runFixture({
+      "src/motion/index.ts":
+        'import { useState } from "react";\nimport { readFileSync } from "node:fs";\nexport const value = [useState, readFileSync];\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("motion leaf rule: src/motion/index.ts imports react");
+    expect(result.stderr).toContain("motion leaf rule: src/motion/index.ts imports a node: built-in");
+  });
+
+  it("rejects motion reaching the render entry", async () => {
+    const result = await runFixture({
+      "src/motion/index.ts": 'import { value } from "../render/index.js";\nexport { value };\n',
+      "src/render/index.ts": "export const value = 1;\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("motion entry reaches a forbidden optional entry");
   });
 });
 

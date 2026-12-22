@@ -42,6 +42,26 @@ Native dialog conversion.
 - `MediaGallery` moves focus to the iframe when a video starts and `PhotoGallery` moves focus to the first
   photo revealed by "Show more".
 
+Motion baseline.
+
+- New optional theme key `site.theme.motion` (`"none"` or `"standard"`). With `standard` the engine embeds the motion
+  tokens (`--cms-motion-duration-fast|base|slow` 120, 200 and 320 ms; `--cms-motion-ease-standard|enter|exit`;
+  `--cms-focus-ring`), a focus ring on links, buttons, tabs and summary-like controls, hover and press transitions,
+  a slide-in menu sheet, fading and scaling dialogs, a fading accordion answer and tab panel, and the toast's
+  duration and easing, and writes `data-cms-motion="standard"` on `<html>`. Every rule animates only `transform` and
+  `opacity` (plus colour, background and shadow on hover), uses `@starting-style` and discrete `overlay` and
+  `display` transitions with no JavaScript timing, and an instant open or close is the fallback in a browser
+  without them. One `prefers-reduced-motion: reduce` rule sets the three durations to `0ms`. A document without the
+  key, or with `"none"`, renders byte for byte as before (the browser runtime bundle, and so its hashed file name
+  and the release id, changes with the engine).
+- New framework-free `@botanarede/sdk/motion` entry: the `MotionPreset` type, `MOTION_SCALE`, a `MotionStylePort`,
+  its default CSS-variables adapter and `motionCss(preset, port?)`. It imports only the root entry (types) and
+  itself, so it loads with no framework installed; the React components only consume the CSS. The package
+  `exports`, pack allow-list and boundary checks list the new entry.
+- The tab panels of `ContactTabs`, `ContactTabsAdvanced` and `MenuList` carry a React `key`, so a new tab is a new
+  element the motion CSS can fade in; the markup is unchanged.
+- The hello-world template sets `theme.motion: "standard"`.
+
 ## [0.1.4-rc.1] - 2026-12-22
 
 Private pre-release, not published to npm.

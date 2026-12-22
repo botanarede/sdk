@@ -154,6 +154,8 @@ export const ThemeSchema = z
     footer: ChromeSurfaceSchema.optional(),
     /** The hero carousel's title colour and size and arrow style. Absent: the carousel looks as before. */
     hero: HeroSchema.optional(),
+    /** Motion preset: `standard` switches on the SDK's short transitions and focus ring; `none` or absent emits nothing. */
+    motion: z.enum(["none", "standard"]).optional(),
   })
   .strict();
 

@@ -251,6 +251,8 @@ async function render(): Promise<readonly ReleaseFile[]> {
   document.site.robotsDisallow = [];
   document.site.image = { url: IMG, alt: "Synthetic venue banner" };
   delete document.site.tagManager;
+  // The CI run with `SDK_TEST_MOTION=standard` repeats every case with the motion preset switched on.
+  if (process.env.SDK_TEST_MOTION) document.site.theme = { motion: process.env.SDK_TEST_MOTION };
   document.tenant.pages = PAGES;
   const result = engine.renderRelease({
     document,

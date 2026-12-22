@@ -54,6 +54,16 @@ export default defineConfig([
     },
   },
   {
+    // Framework-free motion core: the token scale, MotionStylePort and the default CSS-variables adapter.
+    entry: { "motion/index": "src/motion/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Framework-free interactions core: native dialog modal helpers and focus utilities.
     entry: { "interactions/index": "src/interactions/index.ts" },
     format: "esm",

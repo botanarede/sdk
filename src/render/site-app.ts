@@ -72,6 +72,8 @@ export interface SitePayload {
   readonly apiHeaders?: ApiHeaderNames;
   /** Path prefix the release is served under; absent at `/`, so the payload bytes stay as before. */
   readonly basePath?: string;
+  /** `standard` writes `data-cms-motion` on `<html>`, which the motion CSS keys on; absent otherwise, so the bytes stay as before. */
+  readonly motion?: "standard";
 }
 
 /** Bound data a refresh replaces, by section id. */
@@ -259,7 +261,7 @@ export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNod
 export function SiteDocument(props: SiteDocumentProps & { readonly lang: string }): ReactNode {
   return createElement(
     "html",
-    { lang: props.lang },
+    { lang: props.lang, ...(props.payload.motion ? { "data-cms-motion": props.payload.motion } : {}) },
     createElement("head", null),
     createElement(
       "body",

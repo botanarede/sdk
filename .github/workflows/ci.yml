@@ -92,3 +92,8 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: pnpm test:browser
+      - name: Dialogs and interactions with the motion preset on
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          SDK_TEST_MOTION: standard
+        run: pnpm exec vitest run --config vitest.browser.config.ts tests/browser/modals.test.ts tests/browser/interactions.test.ts

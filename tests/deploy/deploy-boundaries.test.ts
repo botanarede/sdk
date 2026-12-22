@@ -23,6 +23,7 @@ const defaultEntries: Record<string, string> = {
   "src/render/index.ts": "export {};\n",
   "src/deploy/index.ts": "export {};\n",
   "src/interactions/index.ts": "export {};\n",
+  "src/motion/index.ts": "export {};\n",
 };
 
 async function runBoundaryFixture(overrides: Record<string, string>) {

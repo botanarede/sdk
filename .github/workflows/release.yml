@@ -82,8 +82,9 @@ jobs:
       - name: npm publish
         # npm trusted publishing (OIDC through id-token: write); no npm token is stored.
         if: ${{ github.event.repository.private == false && vars.NPM_TRUSTED_PUBLISHING == 'true' }}
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --provenance --ignore-scripts
+        # "./" keeps npm from reading "release/<file>.tgz" as a GitHub "user/repo" spec.
+        run: npm publish "./${{ steps.pack.outputs.tarball }}" --access public --provenance --ignore-scripts
 
       - name: npm publish (dry run, repository is private or trusted publishing is not set)
         if: ${{ github.event.repository.private != false || vars.NPM_TRUSTED_PUBLISHING != 'true' }}
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public --dry-run --ignore-scripts
+        run: npm publish "./${{ steps.pack.outputs.tarball }}" --access public --dry-run --ignore-scripts

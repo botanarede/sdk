@@ -46,8 +46,9 @@ jobs:
 
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      # The package tests pack dist/, so the build runs before the tests.
       - run: pnpm build
+      - run: pnpm test
 
       # The denylist is supplied only as an Actions secret; verify-package --release fails without it.
       - name: Verify (release)

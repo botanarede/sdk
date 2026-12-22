@@ -96,4 +96,4 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           SDK_TEST_MOTION: standard
-        run: pnpm exec vitest run --config vitest.browser.config.ts tests/browser/modals.test.ts tests/browser/interactions.test.ts
+        run: pnpm exec vitest run --config vitest.browser.config.ts tests/browser/modals.test.ts tests/browser/interactions.test.ts tests/browser/carousel.test.ts

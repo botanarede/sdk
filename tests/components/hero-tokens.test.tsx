@@ -60,7 +60,9 @@ describe("title tokens", () => {
 describe("arrows", () => {
   it("the buttons keep the dark inline look; only `light` adds the page rule, which reaches only them", () => {
     const container = carousel({ arrows: true });
-    const buttons = container.querySelectorAll<HTMLElement>('[aria-roledescription="carousel"]>button');
+    const buttons = container.querySelectorAll<HTMLElement>(
+      '[aria-roledescription="carousel"]>button:not([aria-pressed])',
+    );
     expect([...buttons].map((button) => button.getAttribute("aria-label"))).toEqual(["Previous slide", "Next slide"]);
     for (const button of buttons) {
       expect(button.style.background).toBe("rgba(0, 0, 0, 0.4)");

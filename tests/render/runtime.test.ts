@@ -112,7 +112,10 @@ describe("hydration", () => {
     const { errors } = await hydrate(payload);
     expect(errors).toEqual([]);
     expect(document.querySelectorAll('div[data-cms-surface="dark"]')).toHaveLength(1);
-    expect(document.body.innerHTML).toBe(before);
+    // The carousel adds its pause button after hydration; everything else is the server markup.
+    expect(
+      document.body.innerHTML.replace(/<button type="button" aria-label="Pause slides"[\s\S]*?<\/button>/, ""),
+    ).toBe(before);
   });
 
   it("the menu button opens the sheet after hydration (the chrome is interactive)", async () => {

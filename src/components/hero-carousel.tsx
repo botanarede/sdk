@@ -4,9 +4,17 @@
  * Renders a hero carousel with slides, optional overlay, and auto-advance.
  * Respects prefers-reduced-motion: disables auto-advance and transitions.
  * Keyboard accessible: left/right arrows navigate slides.
+ *
+ * A thin React adapter over the framework-free `/interactions` core: the autoplay controller (timer, pause, hold on
+ * hover and focus, reduced motion) and the slide transition port (view transition or plain CSS). With autoplay on, a
+ * pause and play button appears after hydration; the server markup does not change. The optional `transition` prop
+ * (`fade`, `slide`, `none`) picks how a slide change looks; without it the original markup and behaviour stay.
  */
 import { createElement, useState, useEffect, useCallback, useRef } from "react";
-import type { KeyboardEvent } from "react";
+import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
+import { createAutoplayController } from "../interactions/autoplay.js";
+import { cssTransitionAdapter, selectSlideTransition } from "../interactions/slide-transition.js";
+import type { SlideTransitionPort } from "../interactions/slide-transition.js";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
 import {
@@ -40,21 +48,29 @@ interface HeroOverlay {
   align?: "center" | "bottom-left";
 }
 
+type CarouselTransition = "fade" | "slide" | "none";
+
+/** `1` when `to` follows `from` (the end side), `-1` when it precedes it, with the wrap-around counted as adjacent. */
+function directionOf(from: number, to: number, count: number): 1 | -1 {
+  if (to === (from + 1) % count) return 1;
+  if (to === (from - 1 + count) % count) return -1;
+  return to > from ? 1 : -1;
+}
+
+const MOTION_DURATION = "var(--cms-motion-duration-slow, 500ms)";
+const MOTION_EASING = "var(--cms-motion-ease-standard, ease-in-out)";
+
 export function HeroCarousel(props: CmsComponentProps) {
   const { sectionId } = props;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Detect prefers-reduced-motion
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mql.matches);
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
-  }, []);
+  const [userPaused, setUserPaused] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [port, setPort] = useState<SlideTransitionPort>(cssTransitionAdapter);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const pendingRef = useRef<(() => void) | null>(null);
+  const currentRef = useRef(0);
+  const advanceRef = useRef<() => void>(() => undefined);
 
   const slides = (props.slides as CarouselSlide[] | undefined) ?? [];
   const autoplay = (props.autoplay as boolean | undefined) ?? true;
@@ -65,6 +81,34 @@ export function HeroCarousel(props: CmsComponentProps) {
   const dots = (props.dots as boolean | undefined) ?? true;
   const prevLabel = (props.prevLabel as string | undefined) ?? "Previous slide";
   const nextLabel = (props.nextLabel as string | undefined) ?? "Next slide";
+  const pauseLabel = (props.pauseLabel as string | undefined) ?? "Pause slides";
+  const playLabel = (props.playLabel as string | undefined) ?? "Play slides";
+  const transition = props.transition as CarouselTransition | undefined;
+  const autoplaying = autoplay && slides.length > 1;
+
+  // The controller owns the timer, the pause, the hover and focus holds and the reduced-motion preference.
+  const [controller] = useState(() =>
+    createAutoplayController({ interval, enabled: autoplaying, onAdvance: () => advanceRef.current() }),
+  );
+
+  useEffect(() => {
+    const off = controller.subscribe((state) => {
+      setReducedMotion(state.reducedMotion);
+      setUserPaused(state.userPaused);
+    });
+    controller.start();
+    setReducedMotion(controller.state().reducedMotion);
+    setPort(selectSlideTransition());
+    setMounted(true);
+    return () => {
+      off();
+      controller.stop();
+    };
+  }, [controller]);
+
+  useEffect(() => {
+    controller.configure({ interval, enabled: autoplaying });
+  }, [controller, interval, autoplaying]);
 
   // Clamp currentSlide when slides array shrinks
   useEffect(() => {
@@ -73,25 +117,89 @@ export function HeroCarousel(props: CmsComponentProps) {
     }
   }, [slides.length, currentSlide]);
 
-  // Auto-advance (disabled when reduced motion is preferred)
+  // A view transition waits for the new slide to be in the DOM before it captures it.
   useEffect(() => {
-    if (!autoplay || reducedMotion || slides.length <= 1) return;
-    intervalRef.current = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, interval);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [autoplay, reducedMotion, slides.length, interval]);
+    currentRef.current = currentSlide;
+    pendingRef.current?.();
+    pendingRef.current = null;
+  }, [currentSlide]);
+  useEffect(() => () => pendingRef.current?.(), []);
 
-  const goToSlide = useCallback((index: number) => {
-    setCurrentSlide(index);
-    // Reset interval on manual navigation
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
+  const viewTransition = mounted && !reducedMotion && port.drives === "view-transition";
+
+  const changeSlide = useCallback(
+    (next: number) => {
+      const from = currentRef.current;
+      if (next === from) return;
+      const target = viewportRef.current;
+      if (!target || (transition !== "fade" && transition !== "slide") || reducedMotion) {
+        setCurrentSlide(next);
+        return;
+      }
+      port.run(
+        () =>
+          new Promise<void>((resolve) => {
+            if (currentRef.current === next) return resolve();
+            pendingRef.current?.();
+            pendingRef.current = resolve;
+            setCurrentSlide(next);
+          }),
+        { kind: transition, target, direction: directionOf(from, next, slides.length) },
+      );
+    },
+    [port, reducedMotion, slides.length, transition],
+  );
+
+  advanceRef.current = () => changeSlide((currentRef.current + 1) % Math.max(slides.length, 1));
+
+  const goToSlide = useCallback(
+    (index: number) => {
+      changeSlide(index);
+      // Manual navigation restarts the countdown.
+      controller.restart();
+    },
+    [changeSlide, controller],
+  );
+
+  /** The picture and the caption of one slide; `priority` loads the image eagerly. */
+  const slideContent = (slide: CarouselSlide, priority: boolean): ReactNode[] => [
+    createElement(
+      "picture",
+      null,
+      slide.mobileImage
+        ? createElement("source", {
+            media: "(max-width: 768px)",
+            srcSet:
+              imageAttributes(slide.mobileImage, { width: 768, height: 1024, loader: props.imageLoader }).srcSet ??
+              slide.mobileImage,
+            sizes: "100vw",
+          })
+        : null,
+      createElement("img", {
+        ...imageAttributes(slide.desktopImage, { width: 1920, height: 1080, priority, loader: props.imageLoader }),
+        alt: slide.alt,
+        style: { width: "100%", height: "100%", objectFit: "cover" as const },
+      }),
+    ),
+    slide.caption
+      ? createElement(
+          "p",
+          {
+            style: {
+              position: "absolute" as const,
+              bottom: "2.5rem",
+              left: "50%",
+              transform: "translateX(-50%)",
+              color: "#ffffff",
+              fontSize: "0.875rem",
+              textShadow: "0 1px 3px rgba(0,0,0,0.6)",
+              zIndex: 5,
+            },
+          },
+          slide.caption,
+        )
+      : null,
+  ];
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -137,8 +245,55 @@ export function HeroCarousel(props: CmsComponentProps) {
   const slideStyle = {
     position: "absolute" as const,
     inset: 0,
-    transition: reducedMotion ? "none" : "opacity 0.5s ease-in-out",
+    transition: reducedMotion || transition === "none" ? "none" : "opacity 0.5s ease-in-out",
   };
+
+  // `fade` and `slide` keep every slide in the DOM; the change is a CSS transition on the motion tokens, or a view
+  // transition where the browser has one (then the CSS transition is off so the two do not stack).
+  const stacked = transition === "fade" || transition === "slide";
+  const shown = Math.min(currentSlide, slides.length - 1);
+  const motionTransition = (property: string): string =>
+    reducedMotion || viewTransition ? "none" : `${property} ${MOTION_DURATION} ${MOTION_EASING}`;
+
+  const pauseStyle = {
+    position: "absolute" as const,
+    top: "1rem",
+    right: "1rem",
+    zIndex: 10,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "2.5rem",
+    height: "2.5rem",
+    borderRadius: "50%",
+    border: `1px solid ${css.border}`,
+    background: css.surface,
+    color: css.text,
+    cursor: "pointer",
+    padding: 0,
+  };
+
+  const stackedSlide = (slide: CarouselSlide, index: number, active: boolean): ReactNode =>
+    createElement(
+      "div",
+      {
+        key: index,
+        role: "group",
+        "aria-roledescription": "slide",
+        "aria-label": `Slide ${index + 1} of ${slides.length}`,
+        ...(active ? {} : { "aria-hidden": true }),
+        style:
+          transition === "slide"
+            ? { position: "relative" as const, flex: "0 0 100%", height: "100%" }
+            : {
+                position: "absolute" as const,
+                inset: 0,
+                opacity: active ? 1 : 0,
+                transition: motionTransition("opacity"),
+              },
+      },
+      ...slideContent(slide, index === 0),
+    );
 
   const overlayStyle = {
     position: "absolute" as const,
@@ -224,58 +379,77 @@ export function HeroCarousel(props: CmsComponentProps) {
       "aria-label": "Hero carousel",
       tabIndex: 0,
       onKeyDown: handleKeyDown,
-    },
-    // Current slide image
-    createElement(
-      "div",
-      {
-        role: "group",
-        "aria-roledescription": "slide",
-        "aria-label": `Slide ${currentSlide + 1} of ${slides.length}`,
-        style: { ...slideStyle, opacity: 1 },
+      // Autoplay waits while the pointer is over the carousel or focus is inside it.
+      onMouseEnter: () => controller.hold("hover", true),
+      onMouseLeave: () => controller.hold("hover", false),
+      onFocus: () => controller.hold("focus", true),
+      onBlur: (e: FocusEvent<HTMLElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) controller.hold("focus", false);
       },
-      createElement(
-        "picture",
-        null,
-        currentSlideData.mobileImage
-          ? createElement("source", {
-              media: "(max-width: 768px)",
-              srcSet:
-                imageAttributes(currentSlideData.mobileImage, { width: 768, height: 1024, loader: props.imageLoader })
-                  .srcSet ?? currentSlideData.mobileImage,
-              sizes: "100vw",
-            })
-          : null,
-        createElement("img", {
-          ...imageAttributes(currentSlideData.desktopImage, {
-            width: 1920,
-            height: 1080,
-            priority: true,
-            loader: props.imageLoader,
-          }),
-          alt: currentSlideData.alt,
-          style: { width: "100%", height: "100%", objectFit: "cover" as const },
-        }),
-      ),
-      currentSlideData.caption
-        ? createElement(
-            "p",
+    },
+    // Pause and play: after hydration only, so the server markup is unchanged. It is first in focus order.
+    mounted && autoplaying && !reducedMotion
+      ? createElement(
+          "button",
+          {
+            type: "button",
+            "aria-label": userPaused ? playLabel : pauseLabel,
+            "aria-pressed": userPaused,
+            onClick: () => (userPaused ? controller.play() : controller.pause()),
+            style: pauseStyle,
+          },
+          createElement(
+            "svg",
             {
-              style: {
-                position: "absolute" as const,
-                bottom: "2.5rem",
-                left: "50%",
-                transform: "translateX(-50%)",
-                color: "#ffffff",
-                fontSize: "0.875rem",
-                textShadow: "0 1px 3px rgba(0,0,0,0.6)",
-                zIndex: 5,
-              },
+              width: 18,
+              height: 18,
+              viewBox: "0 0 24 24",
+              fill: "currentColor",
+              role: "presentation",
+              focusable: false,
             },
-            currentSlideData.caption,
-          )
-        : null,
-    ),
+            userPaused
+              ? createElement("path", { d: "M8 5v14l11-7z" })
+              : createElement("path", { d: "M6 5h4v14H6zM14 5h4v14h-4z" }),
+          ),
+        )
+      : null,
+    // Slides
+    stacked
+      ? createElement(
+          "div",
+          { ref: viewportRef, style: { position: "absolute" as const, inset: 0, overflow: "hidden" } },
+          transition === "slide"
+            ? createElement(
+                "div",
+                {
+                  style: {
+                    display: "flex",
+                    width: "100%",
+                    height: "100%",
+                    transform: `translateX(${-shown * 100}%)`,
+                    transition: motionTransition("transform"),
+                  },
+                },
+                ...slides.map((slide, index) => stackedSlide(slide, index, index === shown)),
+              )
+            : createElement(
+                "div",
+                { style: { position: "absolute" as const, inset: 0 } },
+                ...slides.map((slide, index) => stackedSlide(slide, index, index === shown)),
+              ),
+        )
+      : // Current slide image
+        createElement(
+          "div",
+          {
+            role: "group",
+            "aria-roledescription": "slide",
+            "aria-label": `Slide ${currentSlide + 1} of ${slides.length}`,
+            style: { ...slideStyle, opacity: 1 },
+          },
+          ...slideContent(currentSlideData, true),
+        ),
     // Overlay
     overlay
       ? createElement(

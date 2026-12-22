@@ -241,6 +241,11 @@ export const HeroCarouselContract: ComponentContract = freeze({
     dots: z.boolean().optional(),
     prevLabel: z.string().optional(),
     nextLabel: z.string().optional(),
+    /** How a slide change looks; absent keeps the original markup and behaviour. */
+    transition: z.enum(["fade", "slide", "none"]).optional(),
+    /** Accessible names of the pause and play button shown while autoplay is on. */
+    pauseLabel: z.string().optional(),
+    playLabel: z.string().optional(),
   }),
   slots: ["main"],
   dataBinding: "none",

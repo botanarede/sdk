@@ -31,8 +31,25 @@ describe("core without a framework", () => {
       cwd: project,
       stdio: "pipe",
     });
+    // The autoplay controller runs under plain Node with fake ports: it ticks once, then a pause stops it.
+    const autoplay = [
+      'const { createAutoplayController } = await import("@botanarede/sdk/interactions");',
+      "const timers = new Set();",
+      "let ticks = 0;",
+      "const controller = createAutoplayController({",
+      "  interval: 10,",
+      "  onAdvance: () => { ticks += 1; },",
+      "  scheduler: { setInterval: (callback) => { const timer = { callback }; timers.add(timer); return timer; }, clearInterval: (timer) => { timers.delete(timer); } },",
+      "  reducedMotion: { matches: () => false, subscribe: () => () => {} },",
+      "});",
+      "controller.start();",
+      "for (const timer of timers) timer.callback();",
+      "controller.pause();",
+      'if (ticks !== 1 || timers.size !== 0) throw new Error("autoplay controller misbehaved");',
+    ];
     const probe = [
       ...CORE_SUBPATHS.map((subpath) => `await import(${JSON.stringify(subpath)});`),
+      ...autoplay,
       "const loaded = Object.keys(process.moduleLoadList ?? {});",
       "console.log(JSON.stringify(loaded));",
     ].join("\n");

@@ -6,6 +6,27 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Carousel pause control, pause on hover and focus, and transition options.
+
+- `HeroCarousel` shows a pause and play button after hydration whenever autoplay is on and there are two or more
+  slides (server markup unchanged). It is the first element in focus order, has an `aria-label` ("Pause slides" or
+  "Play slides", props `pauseLabel` and `playLabel`) and `aria-pressed`. Autoplay also waits while the pointer is
+  over the carousel or focus is inside it, and goes on afterwards unless the visitor pressed pause; pressing play
+  clears those holds. Under reduced motion there is no autoplay and no button. The theme's `hero.arrows: "light"`
+  page rule (direct child buttons of the carousel) also styles this button. A manual slide change now restarts
+  the countdown instead of ending autoplay for good.
+- New optional prop `transition: "fade" | "slide" | "none"`. Absent keeps the original markup byte for byte. `fade`
+  and `slide` keep every slide in the DOM and change the slide with a CSS transition on
+  `--cms-motion-duration-slow` and `--cms-motion-ease-standard` (500 ms and `ease-in-out` when the theme sets no
+  motion), `slide` moving a track with `transform: translateX`. `none` swaps instantly. Where
+  `document.startViewTransition` exists, `fade` and `slide` run the change inside a view transition (only the slide
+  area is captured, so the overlay, arrows and dots stay in place); the CSS transition is then off. Under reduced
+  motion the change is always instant.
+- `@botanarede/sdk/interactions` gains the framework-free `createAutoplayController` (ports `AutoplayScheduler` and
+  `ReducedMotionPort`, default adapters `intervalScheduler` and `matchMediaReducedMotion`) and the
+  `SlideTransitionPort` with two adapters, `viewTransitionAdapter` and `cssTransitionAdapter`. `HeroCarousel` is a
+  thin React adapter over them. The `HeroCarousel` contract accepts `transition`, `pauseLabel` and `playLabel`.
+
 Honest contact form states and framework-free form submission controller.
 
 - New `@botanarede/sdk/forms` entry: the framework-free `createSubmitController` state machine

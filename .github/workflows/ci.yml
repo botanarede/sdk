@@ -37,6 +37,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Workflows use no self-hosted runner
+        run: |
+          if grep -rnE '^\s*runs-on:.*self-hosted' .github/workflows; then
+            echo "A workflow names a self-hosted runner"; exit 1
+          fi
+
       - name: Planning ids stay out of the code
         run: |
           if grep -rnE 'Story [0-9]|\b(AD|FR|NFR)-|_bmad' src tests scripts; then

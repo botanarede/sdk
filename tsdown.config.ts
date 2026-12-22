@@ -23,6 +23,16 @@ export default defineConfig([
     },
   },
   {
+    // Framework-free form submission controller for the connected components.
+    entry: { "forms/index": "src/forms/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Self-host static deploy contracts. Types and generator contracts only.
     // Imports only from contracts. See ADR 0001.
     entry: { "deploy/index": "src/deploy/index.ts" },

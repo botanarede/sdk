@@ -25,6 +25,7 @@ const ALLOWED_RELATIVE_PREFIXES = [
   "./", // same directory
   "../core/", // root types
   "../behaviors/", // root behaviors (transitively through core)
+  "../forms/", // root forms (framework-free submission controller)
   "../registry/", // root registry (transitively through core)
   "../schema/", // root schema (transitively through core)
   "../client/", // root client (transitively through core)

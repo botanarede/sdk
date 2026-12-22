@@ -9,7 +9,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const CORE_SUBPATHS = ["@botanarede/sdk", "@botanarede/sdk/contracts", "@botanarede/sdk/behaviors"] as const;
+const CORE_SUBPATHS = [
+  "@botanarede/sdk",
+  "@botanarede/sdk/contracts",
+  "@botanarede/sdk/behaviors",
+  "@botanarede/sdk/forms",
+] as const;
 
 describe("core without a framework", () => {
   it("imports the root entry, /contracts and /behaviors with no framework installed", () => {

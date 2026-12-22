@@ -619,13 +619,15 @@ describe("ContactSectionConnected", () => {
     expect(screen.getByText("No contact information configured.")).toBeDefined();
   });
 
-  it("dispatches toast on form submission", async () => {
+  it("shows success toast on form submission with onSubmit callback", async () => {
     const dispatch = vi.fn().mockResolvedValue({ ok: true });
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
       createElement(
         ContactSectionConnected,
         baseProps({
           dispatch,
+          onSubmit,
           heading: "Contact",
           fields: [{ name: "msg", label: "Message", type: "text" }],
         }),
@@ -635,7 +637,11 @@ describe("ContactSectionConnected", () => {
     await act(async () => {
       fireEvent.submit(form);
     });
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ kind: "toast", severity: "success" }));
+    // onSubmit should be called, and a toast should appear in the shared region
+    expect(onSubmit).toHaveBeenCalled();
+    // The shared DOM toast region shows success
+    const toast = document.querySelector('.cms-toast[data-severity="success"]');
+    expect(toast).toBeTruthy();
   });
 });
 

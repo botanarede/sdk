@@ -6,6 +6,25 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Honest contact form states and framework-free form submission controller.
+
+- New `@botanarede/sdk/forms` entry: the framework-free `createSubmitController` state machine
+  (idle, pending, submitted, invalid, failed, unavailable) with double-submit guard and field-level
+  error handling. It imports only `zod`; no framework, no DOM.
+- `ContactSection` and `ContactSectionConnected` are now thin adapters over `createSubmitController`.
+  They handle the full submission lifecycle: pending label with `aria-disabled`, success toast and form
+  reset after submitted, field errors with `aria-invalid` and `aria-describedby` linking to error
+  messages, failure keeps input and shows error toast. When not connected (no form+api or no onSubmit),
+  fields are disabled and an unavailable notice with encoded mailto fallback is shown via
+  `aria-describedby`.
+- `ContactSectionConnected` prefers `ToastPort` over `dispatch` for toast notifications when both are
+  available, falling back to dispatch when the port is absent.
+- The render engine's `componentMap` now passes `api` to both `ContactSection` and
+  `ContactSectionConnected` so form submission works in rendered pages.
+- Toast region (`ToastPort`, `createDomToastRegion`) exported from `/behaviors`; the static toast
+  handler uses token colors with `var()` fallbacks, no hex literals outside fallbacks.
+- Core-without-framework test now imports `/forms` alongside root, `/contracts` and `/behaviors`.
+
 ## [0.1.4-rc.1] - 2026-12-22
 
 Private pre-release, not published to npm.

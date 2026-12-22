@@ -69,3 +69,6 @@ export type {
 
 export { getCapabilityManifest, declaredInteractions } from "./capability-manifest.js";
 export type { CapabilityManifest } from "./capability-manifest.js";
+
+export { createDomToastRegion } from "./toast-region.js";
+export type { ToastPort, ToastMessage, ToastSeverity } from "./toast-region.js";

@@ -89,7 +89,12 @@ const EMPTY_SERVICES = Object.freeze({}) as never;
 
 const renderMarkdown = (markdown: string): ReactNode => createElement(Markdown, { children: markdown });
 
-function componentMap(locale: string, api: CmsApiClient, basePath: string | undefined): ComponentMap {
+function componentMap(
+  locale: string,
+  api: CmsApiClient,
+  basePath: string | undefined,
+  apiConfigured: boolean,
+): ComponentMap {
   const map: Record<string, ComponentType<CmsComponentProps>> = {};
   for (const [name, value] of Object.entries(Components)) {
     if (typeof value === "function" && /^[A-Z]/.test(name)) map[name] = value as ComponentType<CmsComponentProps>;
@@ -105,6 +110,18 @@ function componentMap(locale: string, api: CmsApiClient, basePath: string | unde
   if (RadarSection) {
     map.RadarSection = (props: CmsComponentProps) =>
       createElement(RadarSection, { basePath, ...props } as CmsComponentProps);
+  }
+  // Pass api and apiConfigured to both contact form components for form submission.
+  // apiConfigured is true when thread payload.apiHeaders is present, false otherwise.
+  const ContactSection = map.ContactSection;
+  if (ContactSection) {
+    map.ContactSection = (props: CmsComponentProps) =>
+      createElement(ContactSection, { ...props, api, apiConfigured } as CmsComponentProps);
+  }
+  const ContactSectionConnected = map.ContactSectionConnected;
+  if (ContactSectionConnected) {
+    map.ContactSectionConnected = (props: CmsComponentProps) =>
+      createElement(ContactSectionConnected, { ...props, api, apiConfigured } as CmsComponentProps);
   }
   return map;
 }
@@ -154,9 +171,11 @@ function PageContent({
   readonly api: CmsApiClient;
   readonly data: SectionData;
 }) {
+  // apiConfigured is true when payload.apiHeaders is present (from thread), false otherwise.
+  const apiConfigured = !!payload.apiHeaders;
   const components = useMemo(
-    () => componentMap(payload.locale, api, payload.basePath),
-    [payload.locale, payload.basePath, api],
+    () => componentMap(payload.locale, api, payload.basePath, apiConfigured),
+    [payload.locale, payload.basePath, api, apiConfigured],
   );
   // The static engine builds its environment from the handler registry, never an empty one.
   const environment = useStaticBehaviorEnvironment();

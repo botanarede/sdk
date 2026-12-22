@@ -48,6 +48,7 @@
     "dist/operations",
     "dist/render",
     "dist/dock",
+    "dist/forms",
     "dist/cli",
     "dist/templates",
     "README.md",
@@ -105,6 +106,10 @@
     "./dock/react": {
       "types": "./dist/dock/react/index.d.ts",
       "import": "./dist/dock/react/index.mjs"
+    },
+    "./forms": {
+      "types": "./dist/forms/index.d.ts",
+      "import": "./dist/forms/index.mjs"
     },
     "./package.json": "./package.json"
   },

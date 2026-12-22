@@ -6,6 +6,10 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+## [0.1.4-rc.1] - 2026-12-22
+
+Private pre-release, not published to npm.
+
 Typed static behaviour handlers, a capability manifest and a conformance gate.
 
 - New `@botanarede/sdk/behaviors` entry: the framework-free core with `STATIC_BEHAVIOR_HANDLERS`,

@@ -104,6 +104,10 @@ export const SURFACE_NAMES = ["primary", "secondary", "dark", "light"] as const;
 export const SurfaceNameSchema = z.enum(SURFACE_NAMES);
 export type SurfaceName = z.infer<typeof SurfaceNameSchema>;
 
+/** Section reveal names (closed set): `none` is the default and switches nothing on. */
+export const REVEAL_NAMES = ["none", "fade", "rise"] as const;
+export type RevealName = (typeof REVEAL_NAMES)[number];
+
 /**
  * A section is a configured instance of a component within a page.
  */
@@ -122,6 +126,11 @@ export const SectionSchema = z.object({
   binding: DataBindingSchema.optional(),
   /** Optional surface variant: the section is wrapped in `data-cms-surface` and takes that surface's theme colours. */
   surface: SurfaceNameSchema.optional(),
+  /**
+   * Optional reveal on scroll (`fade` or `rise`; `none` or absent changes nothing). It only takes effect when the
+   * site theme sets `motion: "standard"`: the section is then wrapped in `data-cms-reveal`.
+   */
+  reveal: z.enum(REVEAL_NAMES).optional(),
 });
 
 export type Section = z.infer<typeof SectionSchema>;

@@ -62,6 +62,8 @@ export interface ResolvedInstance {
   readonly declaredBehaviors: readonly BehaviorType[];
   /** Surface variant from the section; present only when the section sets one. */
   readonly surface?: SurfaceName;
+  /** Reveal from the section; present only for `fade` or `rise` (`none` and absent leave no key). */
+  readonly reveal?: "fade" | "rise";
 }
 
 // ---------------------------------------------------------------------------

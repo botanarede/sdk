@@ -7,7 +7,7 @@
  * shortcut: `::backdrop` reads the duration variables from its dialog (browsers that predate that inheritance keep the
  * backdrop static, which is the safe side); upgrade only if a target browser needs the backdrop animated.
  */
-import { MOTION_SCALE, type MotionScale } from "./scale.js";
+import { MOTION_SCALE, type MotionScale, type RevealValue } from "./scale.js";
 import type { MotionStylePort } from "./port.js";
 
 const ROOT = 'html[data-cms-motion="standard"]';
@@ -81,8 +81,41 @@ const TOAST = `${ROOT} .cms-toast{animation-duration:${duration("base")};animati
 const REDUCED = (scale: MotionScale): string =>
   `@media (prefers-reduced-motion:reduce){:root{${variables(scale, true)}}}`;
 
+// A revealed section is visible at rest. The reveal's `opacity:0` sits only in the `from` keyframes below, inside
+// `@media (prefers-reduced-motion:no-preference)` and `@supports (animation-timeline:view())`: a browser without view
+// timelines, a visitor with reduced motion and a script-less page never see it. `backwards` fill applies the `from`
+// state only before the entry range starts, so nothing is held (no stacking context, no transform) once the section
+// is in view. Print media switches the animation off.
+const REVEAL_FROM: Readonly<Record<RevealValue, string>> = {
+  fade: "opacity:0",
+  rise: "opacity:0;transform:translateY(1rem)",
+};
+
+function revealRules(value: RevealValue): string {
+  return (
+    `@keyframes cms-reveal-${value}{from{${REVEAL_FROM[value]}}}` +
+    `${ROOT} [data-cms-reveal="${value}"]{animation-name:cms-reveal-${value};animation-duration:auto;animation-fill-mode:backwards;animation-timing-function:${ease("enter")};animation-timeline:view();animation-range:entry 0% entry 60%}`
+  );
+}
+
+const REVEAL_ORDER: readonly RevealValue[] = ["fade", "rise"];
+
+/** The cross-document page transition: a short crossfade over the scale's `base` duration. */
+const PAGE_TRANSITION = `@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:${duration("base")}}}`;
+
 /** Writes the scale as CSS variables and the rules that read them. */
 export const cssVariablesMotionStyle: MotionStylePort = {
+  reveal(values) {
+    const used = REVEAL_ORDER.filter((value) => values.includes(value));
+    if (used.length === 0) return "";
+    return (
+      `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${used.map(revealRules).join("")}` +
+      `@media print{${ROOT} [data-cms-reveal]{animation:none}}}}`
+    );
+  },
+  pageTransition() {
+    return PAGE_TRANSITION;
+  },
   css(preset, scale = MOTION_SCALE) {
     if (preset !== "standard") return "";
     return (

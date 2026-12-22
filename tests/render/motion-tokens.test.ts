@@ -81,7 +81,11 @@ describe("motionCss", () => {
   });
 
   it("goes through the port: a host adapter replaces the default one", () => {
-    const port: MotionStylePort = { css: (preset, scale = MOTION_SCALE) => `/* ${preset}:${scale.duration.base} */` };
+    const port: MotionStylePort = {
+      css: (preset, scale = MOTION_SCALE) => `/* ${preset}:${scale.duration.base} */`,
+      reveal: () => "",
+      pageTransition: () => "",
+    };
     expect(motionCss("standard", port)).toBe("/* standard:200ms */");
     expect(cssVariablesMotionStyle.css("standard")).toBe(motionCss("standard"));
   });

@@ -5,7 +5,7 @@
  */
 import { createElement } from "react";
 import { renderToString, version as serverReactDomVersion } from "react-dom/server";
-import { resolve } from "../resolution/index.js";
+import { resolve, type ResolvedInstance } from "../resolution/index.js";
 import {
   ASSET_PATH_PATTERN,
   GENERIC_FONT_FAMILIES,
@@ -16,7 +16,7 @@ import {
 } from "../schema/site-document.js";
 import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../schema/tenant-config.js";
 import { colorTokens, lightColors } from "../theme/tokens.js";
-import { motionCss } from "../motion/index.js";
+import { motionCss, pageTransitionCss, revealCss, type MotionPreset, type RevealValue } from "../motion/index.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
 import {
   RELEASE_MANIFEST_PATH,
@@ -176,6 +176,8 @@ interface Prepared {
   readonly bindingsByPage: ReadonlyMap<string, readonly BoundSection[]>;
   /** Surface names some rendered section uses, in the closed enum's order. */
   readonly surfaces: readonly SurfaceName[];
+  /** Reveal values some rendered section uses; always empty unless the theme's motion is `standard`. */
+  readonly reveals: readonly RevealValue[];
 }
 
 const ASSET_TYPES: Readonly<Record<string, string>> = {
@@ -380,6 +382,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   const publicTables = new Set(input.data.publicTables);
   const bindingsByPage = new Map<string, BoundSection[]>();
   const usedSurfaces = new Set<SurfaceName>();
+  const usedReveals = new Set<RevealValue>();
   // The chrome (header, footer) uses a surface like a section does: the scoped rule is emitted and it must be defined.
   for (const part of ["header", "footer"] as const) {
     const surface = document.site.theme?.[part]?.surface;
@@ -398,6 +401,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
     const bound: BoundSection[] = [];
     for (const slot of resolve(document.tenant, page.route).slots) {
       for (const instance of slot.instances) {
+        if (instance.reveal && document.site.theme?.motion === "standard") usedReveals.add(instance.reveal);
         if (instance.surface) {
           usedSurfaces.add(instance.surface);
           if (!document.site.theme?.surfaces?.[instance.surface])
@@ -450,6 +454,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
       runtimePath: runtimes[0]!.path,
       bindingsByPage,
       surfaces: SURFACE_NAMES.filter((name) => usedSurfaces.has(name)),
+      reveals: [...usedReveals],
     },
   };
 }
@@ -480,7 +485,13 @@ function fontStack(stack: readonly string[]): string {
  * those fields gets the same text as before they existed. With `pageId`, a `theme.pageBackgrounds` entry for that
  * page replaces the site background in the page's `body` rule.
  */
-function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?: string, basePath = "/"): string {
+function themeCss(
+  site: SiteSettings,
+  surfaces: readonly SurfaceName[],
+  reveals: readonly RevealValue[],
+  pageId?: string,
+  basePath = "/",
+): string {
   const { colors, theme } = site;
   const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
     const value = colors[key] ?? lightColors[key];
@@ -550,7 +561,7 @@ function themeCss(site: SiteSettings, surfaces: readonly SurfaceName[], pageId?:
   });
   // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
   const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}${motionCss(theme?.motion)}`;
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
 }
 
 const escapeAttribute = (value: string): string =>
@@ -641,6 +652,18 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
   }));
 }
 
+/** The page transition and the reveal rules, only with the `standard` preset: the theme switch wins over a section's `reveal`. */
+function motionExtrasCss(preset: MotionPreset | undefined, reveals: readonly RevealValue[]): string {
+  return preset === "standard" ? `${pageTransitionCss()}${revealCss(reveals)}` : "";
+}
+
+/** The instance without its `reveal` unless the theme's motion is `standard`, so no wrapper is rendered for it. */
+function revealOf(prepared: Prepared, instance: ResolvedInstance): ResolvedInstance {
+  if (!instance.reveal || prepared.document.site.theme?.motion === "standard") return instance;
+  const { reveal: _reveal, ...rest } = instance;
+  return rest;
+}
+
 /** The payload's `motion` field, or nothing: only `standard` sets it (and `<html data-cms-motion>`), so other pages stay as before. */
 function motionOf(prepared: Prepared): Pick<SitePayload, "motion"> {
   return prepared.document.site.theme?.motion === "standard" ? { motion: "standard" } : {};
@@ -665,7 +688,7 @@ function documentHtml(
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
-    `<style>${themeCss(document.site, prepared.surfaces, pageId, prepared.basePath)}</style>` +
+    `<style>${themeCss(document.site, prepared.surfaces, prepared.reveals, pageId, prepared.basePath)}</style>` +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
@@ -689,7 +712,8 @@ function pageHtml(prepared: Prepared, page: Page): string {
     ...plan,
     slots: plan.slots.map((slot) => ({
       ...slot,
-      instances: slot.instances.map((instance) => {
+      instances: slot.instances.map((resolved) => {
+        const instance = revealOf(prepared, resolved);
         const bindingPlan = sectionPlans.get(instance.sectionId);
         return bindingPlan
           ? { ...instance, props: { ...instance.props, __data: inlineData(prepared, bindingPlan) } }

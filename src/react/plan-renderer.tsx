@@ -151,10 +151,15 @@ export function PlanRenderer({ plan, components, renderError = defaultRenderErro
           renderSections,
         }),
       );
-      // A section with a surface sits in a wrapper whose variables the theme defines; without one the tree is unchanged.
+      // A section with a surface or a reveal sits in a wrapper (the theme defines the surface's variables, the motion
+      // CSS the reveal); without either the tree is unchanged.
+      const wrapperProps = {
+        ...(instance.surface ? { "data-cms-surface": instance.surface } : {}),
+        ...(instance.reveal ? { "data-cms-reveal": instance.reveal } : {}),
+      };
       elements.push(
-        instance.surface
-          ? createElement("div", { key: instance.sectionId, "data-cms-surface": instance.surface }, element)
+        Object.keys(wrapperProps).length > 0
+          ? createElement("div", { key: instance.sectionId, ...wrapperProps }, element)
           : element,
       );
     }

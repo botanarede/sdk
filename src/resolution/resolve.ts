@@ -312,5 +312,6 @@ function resolveInstance(
     binding: section.binding ? structuredClone(section.binding) : null,
     declaredBehaviors,
     ...(section.surface ? { surface: section.surface } : {}),
+    ...(section.reveal && section.reveal !== "none" ? { reveal: section.reveal } : {}),
   });
 }

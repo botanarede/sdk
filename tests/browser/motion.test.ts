@@ -53,6 +53,12 @@ const PAGES: JsonRecord[] = [
       ],
     }),
   ]),
+  // Two revealed sections: one at the top of the page, one far below the fold behind a tall filler.
+  page("reveal", "/reveal", [
+    { ...section("reveal-top", "MarkdownPage", { content: "Top text" }), reveal: "fade" },
+    section("filler", "MarkdownPage", { content: Array.from({ length: 160 }, (_, n) => `Filler ${n}`).join("\n\n") }),
+    { ...section("reveal-low", "MarkdownPage", { content: "Low text" }), reveal: "rise" },
+  ]),
   page("tabs", "/tabs", [
     section("tabs", "ContactTabs", {
       leaveMessage: "Leave this form?",
@@ -327,8 +333,96 @@ describe("motion baseline in a real browser", () => {
     });
   });
 
+  const opacityOf = (tab: Page, selector: string): Promise<string> =>
+    tab.evaluate((css) => {
+      const node = document.querySelector(css);
+      if (!node) throw new Error(`No element for ${css}`);
+      return getComputedStyle(node).opacity;
+    }, selector);
+  const LOW = '[data-cms-reveal="rise"]';
+  const TOP = '[data-cms-reveal="fade"]';
+  const scrollToLow = (tab: Page): Promise<void> =>
+    tab.evaluate((css) => document.querySelector(css)!.scrollIntoView({ block: "center" }), LOW);
+
+  describe("section reveal", () => {
+    it("a section below the fold is hidden at load and fully visible once scrolled into view", async () => {
+      await withPage(origins.standard, "/reveal", false, async (tab) => {
+        expect(await opacityOf(tab, LOW)).toBe("0");
+        expect(await tab.evaluate((css) => getComputedStyle(document.querySelector(css)!).transform, LOW)).not.toBe(
+          "none",
+        );
+        await scrollToLow(tab);
+        await poll("the section is revealed", async () => (await opacityOf(tab, LOW)) === "1");
+        expect(await tab.evaluate((css) => getComputedStyle(document.querySelector(css)!).transform, LOW)).toBe("none");
+      });
+    });
+
+    it("a section already in view at load is visible", async () => {
+      await withPage(origins.standard, "/reveal", false, async (tab) => {
+        expect(await opacityOf(tab, TOP)).toBe("1");
+      });
+    });
+
+    it("under reduced motion every revealed section has opacity 1 and no transform at load", async () => {
+      await withPage(origins.standard, "/reveal", true, async (tab) => {
+        for (const selector of [TOP, LOW]) {
+          expect(await opacityOf(tab, selector)).toBe("1");
+          expect(await tab.evaluate((css) => getComputedStyle(document.querySelector(css)!).transform, selector)).toBe(
+            "none",
+          );
+        }
+      });
+    });
+
+    it("in print every revealed section has opacity 1", async () => {
+      await withPage(origins.standard, "/reveal", false, async (tab) => {
+        expect(await opacityOf(tab, LOW)).toBe("0");
+        await tab.emulateMediaType("print");
+        for (const selector of [TOP, LOW]) expect(await opacityOf(tab, selector)).toBe("1");
+      });
+    });
+
+    it("with JavaScript off the content is in the document and the section reveals on scroll", async () => {
+      const tab = await browser.newPage();
+      try {
+        await tab.setViewport({ width: 390, height: 844 });
+        await tab.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
+        await tab.setJavaScriptEnabled(false);
+        await tab.goto(`${origins.standard}/reveal`, { waitUntil: "load" });
+        expect(await tab.$eval(LOW, (node) => node.textContent)).toContain("Low text");
+        await tab.setJavaScriptEnabled(true);
+        await scrollToLow(tab);
+        await poll("the section is revealed", async () => (await opacityOf(tab, LOW)) === "1");
+      } finally {
+        await tab.close();
+      }
+    });
+
+    it("emits the page transition rule only for no-preference", async () => {
+      await withPage(origins.standard, "/", false, async (tab) => {
+        const found = await tab.evaluate(() =>
+          [...document.styleSheets].some((sheet) =>
+            [...sheet.cssRules].some((rule) =>
+              [...((rule as CSSGroupingRule).cssRules ?? [])].some((inner) =>
+                inner.cssText.includes("@view-transition"),
+              ),
+            ),
+          ),
+        );
+        expect(found).toBe(true);
+      });
+    });
+  });
+
   for (const name of ["none", "absent"] as const) {
     describe(name, () => {
+      it("a section's reveal changes nothing: no wrapper, no animation, opacity 1 below the fold", async () => {
+        await withPage(origins[name], "/reveal", false, async (tab) => {
+          expect(await tab.evaluate(() => document.querySelector("[data-cms-reveal]") === null)).toBe(true);
+          expect(await opacityOf(tab, '[data-section-id="reveal-low"]')).toBe("1");
+        });
+      });
+
       it("switches nothing on: no attribute, no variables, no transition, no ring", async () => {
         await withPage(origins[name], "/faq", false, async (tab) => {
           expect(await tab.evaluate(() => document.documentElement.hasAttribute("data-cms-motion"))).toBe(false);

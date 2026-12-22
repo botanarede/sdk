@@ -47,9 +47,16 @@ describe("core without a framework", () => {
       "controller.pause();",
       'if (ticks !== 1 || timers.size !== 0) throw new Error("autoplay controller misbehaved");',
     ];
+    // The reveal and page-transition CSS come from /motion under plain Node, with no framework installed.
+    const reveal = [
+      'const { revealCss, pageTransitionCss } = await import("@botanarede/sdk/motion");',
+      'if (!revealCss(["fade", "rise"]).includes(\'[data-cms-reveal="rise"]\') || !pageTransitionCss().includes("@view-transition"))',
+      '  throw new Error("reveal css misbehaved");',
+    ];
     const probe = [
       ...CORE_SUBPATHS.map((subpath) => `await import(${JSON.stringify(subpath)});`),
       ...autoplay,
+      ...reveal,
       "const loaded = Object.keys(process.moduleLoadList ?? {});",
       "console.log(JSON.stringify(loaded));",
     ].join("\n");

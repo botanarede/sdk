@@ -6,6 +6,28 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Optional section reveal on scroll and page transitions, CSS only.
+
+- New optional section field `reveal: "none" | "fade" | "rise"` (default `none`, next to `surface`; `REVEAL_NAMES`
+  and `RevealName` are exported from the root entry). With `reveal` set to `fade` or `rise` and
+  `site.theme.motion: "standard"`, the section is wrapped in `data-cms-reveal="<value>"` (on the same wrapper as
+  `data-cms-surface` when both are set), and the engine emits one rule per used value: a CSS view-timeline animation
+  from `opacity: 0` (plus `translateY(1rem)` for `rise`) to rest, on `--cms-motion-ease-enter`. The rules sit inside
+  `@supports (animation-timeline: view())` and `@media (prefers-reduced-motion: no-preference)`, and print turns the
+  animation off, so a browser without view timelines, reduced motion, printing and a page with JavaScript off all show
+  the section at rest. No rule sets `opacity: 0` outside that guarded block.
+- With `site.theme.motion: "standard"` the engine also emits `@view-transition { navigation: auto }` and the root
+  group's duration (`--cms-motion-duration-base`) inside `@media (prefers-reduced-motion: no-preference)`: same-origin
+  page loads crossfade where the browser supports cross-document view transitions and are unchanged elsewhere.
+- With motion `none` or absent a section's `reveal` changes nothing: no wrapper and no rule. A document with no
+  `reveal` and no `site.theme.motion` renders byte for byte as before (the browser runtime bundle, and so its hashed
+  file name and the release id, changes with the engine). A document with `standard` motion gains the page
+  transition rule.
+- `@botanarede/sdk/motion` gains the framework-free `revealCss(values, port?)` and `pageTransitionCss(port?)`, and
+  the `RevealValue` type. `MotionStylePort` gains `reveal(values)` and `pageTransition()`; a host adapter must
+  implement both. `ResolvedInstance` carries `reveal` for `fade` and `rise` only, and `PlanRenderer` wraps such a
+  section.
+
 Carousel pause control, pause on hover and focus, and transition options.
 
 - `HeroCarousel` shows a pause and play button after hydration whenever autoplay is on and there are two or more

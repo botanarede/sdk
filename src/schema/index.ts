@@ -14,6 +14,8 @@ export {
   SURFACE_NAMES,
   SurfaceNameSchema,
   type SurfaceName,
+  REVEAL_NAMES,
+  type RevealName,
   PageSchema,
   type Page,
   PageSeoSchema,

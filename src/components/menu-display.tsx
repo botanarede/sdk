@@ -4,10 +4,11 @@
  * Renders menu pages (front/back images) with page navigation.
  * Keyboard accessible: arrow keys navigate pages.
  */
-import { createElement, useState, useCallback, useEffect } from "react";
+import { createElement, useState, useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { openModal, closeModal } from "../interactions/modal.js";
 import {
   isLoading,
   isError,
@@ -31,18 +32,28 @@ export function MenuDisplay(props: CmsComponentProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [showBack, setShowBack] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
 
   const pages = (props.pages as MenuPage[] | undefined) ?? [];
   const fullscreenLabel = (props.fullscreenLabel as string | undefined) ?? "Fullscreen";
 
-  // Escape closes the fullscreen viewer.
+  const closeFullscreen = useCallback(() => {
+    if (dialogRef.current) {
+      closeModal(dialogRef.current);
+    }
+    setFullscreen(false);
+  }, []);
+
   useEffect(() => {
-    if (!fullscreen) return undefined;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setFullscreen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const dialog = dialogRef.current;
+    if (!fullscreen || !dialog) return undefined;
+    openModal(dialog, {
+      returnFocus: fullscreenButtonRef.current,
+      lockScroll: true,
+      onClose: () => setFullscreen(false),
+    });
+    return () => closeModal(dialog);
   }, [fullscreen]);
 
   // Clamp currentPage when pages array shrinks
@@ -196,49 +207,64 @@ export function MenuDisplay(props: CmsComponentProps) {
         : null,
       createElement(
         "button",
-        { type: "button", onClick: () => setFullscreen(true), style: navButtonStyle, "aria-haspopup": "dialog" },
+        {
+          ref: fullscreenButtonRef,
+          type: "button",
+          onClick: () => setFullscreen(true),
+          style: navButtonStyle,
+          "aria-haspopup": "dialog",
+        },
         fullscreenLabel,
       ),
     ),
+    // The viewer is a native modal <dialog> that exists only while open: the closed server HTML is unchanged, and no
+    // display rule can override the UA hiding of a closed dialog. Layout lives on the inner wrapper.
     fullscreen
       ? createElement(
-          "div",
+          "dialog",
           {
-            role: "dialog",
-            "aria-modal": true,
+            ref: dialogRef,
             "aria-label": "Menu fullscreen",
             style: {
-              position: "fixed" as const,
+              position: "fixed",
               inset: 0,
-              zIndex: 50,
+              margin: 0,
+              width: "100vw",
+              height: "100vh",
+              maxWidth: "100vw",
+              maxHeight: "100vh",
+              padding: 0,
+              border: "none",
               background: "rgba(0,0,0,0.9)",
-              display: "grid",
-              placeItems: "center",
             },
           },
-          createElement("img", {
-            src: imageSrc,
-            alt: page.label ?? `Menu page ${currentPage + 1}`,
-            style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const },
-          }),
           createElement(
-            "button",
-            {
-              type: "button",
-              "aria-label": "Close",
-              onClick: () => setFullscreen(false),
-              style: {
-                position: "absolute" as const,
-                top: "1rem",
-                right: "1rem",
-                background: "none",
-                border: "none",
-                color: "#fff",
-                fontSize: "2rem",
-                cursor: "pointer",
+            "div",
+            { style: { display: "grid", placeItems: "center", width: "100%", height: "100%" } },
+            createElement("img", {
+              src: imageSrc,
+              alt: page.label ?? `Menu page ${currentPage + 1}`,
+              style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const },
+            }),
+            createElement(
+              "button",
+              {
+                type: "button",
+                "aria-label": "Close",
+                onClick: closeFullscreen,
+                style: {
+                  position: "absolute" as const,
+                  top: "1rem",
+                  right: "1rem",
+                  background: "none",
+                  border: "none",
+                  color: "#fff",
+                  fontSize: "2rem",
+                  cursor: "pointer",
+                },
               },
-            },
-            "×",
+              "×",
+            ),
           ),
         )
       : null,

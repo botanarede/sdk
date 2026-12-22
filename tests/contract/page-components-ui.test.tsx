@@ -72,8 +72,13 @@ describe("MenuDisplay", () => {
     fireEvent.click(screen.getByLabelText("Close"));
     expect(screen.queryByRole("dialog")).toBeNull();
 
+    // Escape is native to <dialog> (cancel, then close); jsdom does not implement it, so dispatch what the browser fires.
     fireEvent.click(screen.getByText("Enlarge"));
-    fireEvent.keyDown(document, { key: "Escape" });
+    const open = screen.getByRole("dialog");
+    act(() => {
+      open.dispatchEvent(new Event("cancel"));
+      open.dispatchEvent(new Event("close"));
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -107,12 +112,17 @@ describe("AlbumGrid", () => {
     fireEvent.click(screen.getByLabelText("Close"));
     expect(screen.queryByRole("dialog")).toBeNull();
 
+    // A click on the dialog element itself is a click on its backdrop (jsdom reports a zero-size box).
     open();
-    fireEvent.click(screen.getByTestId("album-preview-backdrop"));
+    fireEvent.click(screen.getByRole("dialog", { name: "Album One" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
     open();
-    fireEvent.keyDown(document, { key: "Escape" });
+    const escaped = screen.getByRole("dialog", { name: "Album One" });
+    act(() => {
+      escaped.dispatchEvent(new Event("cancel"));
+      escaped.dispatchEvent(new Event("close"));
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

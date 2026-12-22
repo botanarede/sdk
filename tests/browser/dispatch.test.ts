@@ -57,6 +57,7 @@ const PAGES: JsonRecord[] = [
   page("contact", "/contact", [
     section("connected-contact", "ContactSectionConnected", {
       heading: "Connected contact",
+      form: "contact",
       fields: [{ name: "name", label: "Name", type: "text", required: true }],
       submitLabel: "Send connected",
     }),
@@ -98,6 +99,8 @@ async function render(): Promise<readonly ReleaseFile[]> {
     data: { dataRevision: 0, publicTables: [], bindings: {} },
     engine: assets.ENGINE_ASSETS,
     standalone: true,
+    // Naming the API headers makes the page's declared forms same-origin `/api` calls, answered by the fake below.
+    apiHeaders: { attestation: "x-test-attestation", tenantHost: "x-test-tenant-host" },
   });
   if (!result.ok || !result.files) throw new Error(JSON.stringify(result.problems));
   return result.files;
@@ -107,6 +110,13 @@ function serve(files: readonly ReleaseFile[]): Promise<{ server: Server; origin:
   const byPath = new Map(files.map((file) => [file.path, file]));
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    if (url.pathname === "/api/forms/contact/submit" && request.method === "POST") {
+      request.resume();
+      request.on("end", () => {
+        response.writeHead(201, { "content-type": "application/json" }).end(JSON.stringify({ id: "submission-1" }));
+      });
+      return;
+    }
     let path = url.pathname;
     if (path === "/") path = "/index.html";
     if (!path.includes(".") && byPath.has(`${path}.html`)) path = `${path}.html`;
@@ -226,8 +236,12 @@ describe("behaviour dispatch in a real browser", () => {
       await open(page, "/contact");
       await page.type("#connected-contact-name", "Synthetic Visitor");
       await page.click('[data-section-id="connected-contact"] button[type="submit"]');
-      await poll("toast live region", async () =>
-        page.evaluate(() => document.querySelector("[data-cms-toast]")?.textContent === "Message sent successfully!"),
+      await poll("success toast", async () =>
+        page.evaluate(
+          () =>
+            document.querySelector(".cms-toast[data-severity='success'] .cms-toast-message")?.textContent ===
+            "Message sent successfully!",
+        ),
       );
     });
   });

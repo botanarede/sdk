@@ -4,9 +4,10 @@
  * modal that closes by its button, a backdrop click or Escape (albums
  * are edited as ordinary items with an `order` field).
  */
-import { createElement, useEffect, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { openModal, closeModal } from "../interactions/modal.js";
 import {
   isLoading,
   isError,
@@ -42,14 +43,25 @@ export function sortAlbums(items: readonly AlbumItem[]): AlbumItem[] {
 export function AlbumGrid(props: CmsComponentProps) {
   const { sectionId } = props;
   const [preview, setPreview] = useState<AlbumItem | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const closePreview = useCallback(() => {
+    if (dialogRef.current) {
+      closeModal(dialogRef.current);
+    }
+    setPreview(null);
+  }, []);
 
   useEffect(() => {
-    if (preview === null) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPreview(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const dialog = dialogRef.current;
+    if (!preview || !dialog) return undefined;
+    openModal(dialog, {
+      returnFocus: triggerRef.current,
+      lockScroll: true,
+      onClose: () => setPreview(null),
+    });
+    return () => closeModal(dialog);
   }, [preview]);
 
   if (isLoading(props)) {
@@ -131,7 +143,14 @@ export function AlbumGrid(props: CmsComponentProps) {
               album.cover
                 ? createElement(
                     "button",
-                    { type: "button", onClick: () => setPreview(album), style: actionStyle },
+                    {
+                      type: "button",
+                      onClick: (event: { currentTarget: HTMLButtonElement }) => {
+                        triggerRef.current = event.currentTarget;
+                        setPreview(album);
+                      },
+                      style: actionStyle,
+                    },
                     previewLabel,
                   )
                 : null,
@@ -140,31 +159,30 @@ export function AlbumGrid(props: CmsComponentProps) {
         ),
       ),
     ),
+    // A native modal <dialog> that exists only while a preview is open: the closed server HTML is unchanged.
     preview
       ? createElement(
-          "div",
+          "dialog",
           {
-            "data-testid": "album-preview-backdrop",
-            onClick: (event: { target: unknown; currentTarget: unknown }) => {
-              if (event.target === event.currentTarget) setPreview(null);
-            },
+            ref: dialogRef,
+            "data-album-preview": sectionId,
+            "aria-label": preview.name,
             style: {
-              position: "fixed" as const,
+              position: "fixed",
               inset: 0,
-              background: "rgba(0,0,0,0.75)",
-              display: "grid",
-              placeItems: "center",
-              zIndex: 50,
+              margin: "auto",
+              background: "transparent",
+              border: "none",
+              maxWidth: "90vw",
+              maxHeight: "90vh",
+              padding: 0,
+              overflow: "visible",
             },
           },
+          createElement("style", null, "dialog[data-album-preview]::backdrop{background:rgba(0,0,0,0.75)}"),
           createElement(
             "div",
-            {
-              role: "dialog",
-              "aria-modal": true,
-              "aria-label": preview.name,
-              style: { position: "relative" as const, maxWidth: "90vw", maxHeight: "90vh" },
-            },
+            { style: { position: "relative" as const } },
             createElement("img", {
               src: preview.cover,
               alt: preview.name,
@@ -175,7 +193,7 @@ export function AlbumGrid(props: CmsComponentProps) {
               {
                 type: "button",
                 "aria-label": "Close",
-                onClick: () => setPreview(null),
+                onClick: closePreview,
                 style: {
                   position: "absolute" as const,
                   top: "0.5rem",

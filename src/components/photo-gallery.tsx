@@ -2,11 +2,13 @@
  * PhotoGallery — section component with collection binding.
  *
  * Renders photo sections in a responsive grid. Supports collection binding
- * (sections from data port) and direct props.
+ * (sections from data port) and direct props. Focus moves to first new photo
+ * when "Show more" is clicked.
  */
-import { createElement, useState } from "react";
+import { createElement, useState, useCallback, useRef } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { moveFocusTo } from "../interactions/focus.js";
 import {
   isLoading,
   isError,
@@ -43,6 +45,16 @@ export function PhotoGallery(props: CmsComponentProps) {
   const columnsTemplate = columns
     ? `repeat(auto-fill, minmax(max(140px, calc((100% - ${columns - 1} * 0.5rem) / ${columns} - 1px)), 1fr))`
     : undefined;
+
+  // Track the first image element of newly revealed photos
+  const firstNewImageRef = useRef<HTMLImageElement | null>(null);
+  const previousVisibleCount = useRef(visibleCount);
+
+  const handleShowMore = useCallback(() => {
+    previousVisibleCount.current = visibleCount;
+    setVisibleCount((prev) => prev + initialVisibleCount);
+    // Focus will be set after render via the ref callback
+  }, [visibleCount, initialVisibleCount]);
 
   if (isLoading(props)) {
     return createElement(
@@ -91,6 +103,14 @@ export function PhotoGallery(props: CmsComponentProps) {
           ...visibleImages.map((image, iIndex) =>
             createElement("img", {
               key: iIndex,
+              ref: (el: HTMLImageElement | null) => {
+                // Track the first newly revealed image for focus
+                if (iIndex === previousVisibleCount.current && el && visibleCount > previousVisibleCount.current) {
+                  firstNewImageRef.current = el;
+                  moveFocusTo(el);
+                  previousVisibleCount.current = visibleCount;
+                }
+              },
               ...imageAttributes(image.thumb ?? image.src, {
                 width: 384,
                 height: 256,
@@ -114,7 +134,7 @@ export function PhotoGallery(props: CmsComponentProps) {
           ? createElement(
               "button",
               {
-                onClick: () => setVisibleCount((prev) => prev + initialVisibleCount),
+                onClick: handleShowMore,
                 style: {
                   display: "block",
                   margin: "1rem auto 0",

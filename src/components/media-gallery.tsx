@@ -2,11 +2,12 @@
  * MediaGallery — section component with media items.
  *
  * Renders media items (videos) in a responsive grid with poster images.
- * Keyboard-accessible media controls.
+ * Keyboard-accessible media controls with focus management.
  */
-import { createElement, useState } from "react";
+import { createElement, useState, useEffect, useRef } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { moveFocusTo } from "../interactions/focus.js";
 import {
   isLoading,
   isError,
@@ -29,6 +30,17 @@ interface MediaItem {
 export function MediaGallery(props: CmsComponentProps) {
   const { sectionId } = props;
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const iframeRefs = useRef<Map<string, HTMLIFrameElement | null>>(new Map());
+
+  // Move focus to iframe when video becomes active
+  useEffect(() => {
+    if (activeVideo) {
+      const iframe = iframeRefs.current.get(activeVideo);
+      if (iframe) {
+        moveFocusTo(iframe);
+      }
+    }
+  }, [activeVideo]);
 
   if (isLoading(props)) {
     return createElement(
@@ -69,6 +81,9 @@ export function MediaGallery(props: CmsComponentProps) {
                 "div",
                 { style: { position: "relative" as const, paddingBottom: "56.25%", height: 0 } },
                 createElement("iframe", {
+                  ref: (el: HTMLIFrameElement | null) => {
+                    if (item.videoUrl) iframeRefs.current.set(item.videoUrl, el);
+                  },
                   src: item.videoUrl,
                   style: { position: "absolute" as const, top: 0, left: 0, width: "100%", height: "100%" },
                   allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",

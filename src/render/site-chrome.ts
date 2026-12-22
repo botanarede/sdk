@@ -3,8 +3,9 @@
  * the same links (plus mobile-only shortcuts) in a side sheet; and the SDK footer. Same markup as the reference site, so the
  * parity mode compares equal; the sheet's state needs the browser runtime (hydration).
  */
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { SiteFooter } from "../components/site-footer.js";
+import { openModal, closeModal } from "../interactions/modal.js";
 import type { SurfaceName } from "../schema/tenant-config.js";
 
 export interface NavLink {
@@ -50,17 +51,23 @@ export function SiteHeader({
   currentHref,
 }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (open) sheetRef.current?.focus();
-  }, [open]);
-
-  const close = () => {
+  const close = useCallback(() => {
+    if (dialogRef.current) closeModal(dialogRef.current);
     setOpen(false);
-    buttonRef.current?.focus();
-  };
+  }, []);
+
+  // The sheet is a native modal <dialog> that exists only while open, so a page without an open sheet keeps its
+  // server HTML byte for byte. Esc, the backdrop click, the focus trap and the focus return come from the browser
+  // and the modal helper.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return undefined;
+    openModal(dialog, { returnFocus: buttonRef.current, lockScroll: true, onClose: () => setOpen(false) });
+    return () => closeModal(dialog);
+  }, [open]);
 
   return createElement(
     "header",
@@ -99,42 +106,35 @@ export function SiteHeader({
     ),
     open
       ? createElement(
-          "div",
-          { className: "site-sheet-backdrop", role: "presentation", onClick: close },
+          "dialog",
+          {
+            ref: dialogRef,
+            className: "site-sheet",
+            ...(surface ? { "data-cms-surface": surface } : {}),
+            "aria-label": menuLabel,
+            // Layout of the open sheet; the closed element does not exist, so nothing can override the UA hiding rule.
+            style: { position: "fixed", inset: "0 0 0 auto", margin: 0, maxHeight: "100%", border: "none" },
+          },
+          // The backdrop cannot be styled inline; the shared sheet CSS stays byte-identical, so the open sheet carries its own rule.
+          createElement("style", null, "dialog.site-sheet::backdrop{background:rgba(0,0,0,0.5)}"),
           createElement(
-            "div",
-            {
-              ref: sheetRef,
-              className: "site-sheet",
-              ...(surface ? { "data-cms-surface": surface } : {}),
-              role: "dialog",
-              "aria-modal": "true",
-              "aria-label": menuLabel,
-              tabIndex: -1,
-              onClick: (event: { stopPropagation(): void }) => event.stopPropagation(),
-              onKeyDown: (event: { key: string }) => {
-                if (event.key === "Escape") close();
-              },
-            },
-            createElement(
-              "button",
-              { type: "button", className: "site-sheet-close", "aria-label": closeLabel, onClick: close },
-              "×",
-            ),
-            createElement(
-              "nav",
-              { "aria-label": menuLabel },
-              [...nav, ...menuLinks].map((item) =>
-                createElement(
-                  "a",
-                  {
-                    key: `${item.href}-${item.label}`,
-                    href: item.href,
-                    ...currentOf(item, currentHref),
-                    onClick: () => setOpen(false),
-                  },
-                  item.label,
-                ),
+            "button",
+            { type: "button", className: "site-sheet-close", "aria-label": closeLabel, onClick: close },
+            "×",
+          ),
+          createElement(
+            "nav",
+            { "aria-label": menuLabel },
+            [...nav, ...menuLinks].map((item) =>
+              createElement(
+                "a",
+                {
+                  key: `${item.href}-${item.label}`,
+                  href: item.href,
+                  ...currentOf(item, currentHref),
+                  onClick: close,
+                },
+                item.label,
               ),
             ),
           ),

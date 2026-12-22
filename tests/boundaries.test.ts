@@ -16,6 +16,7 @@ const defaultEntries: Record<string, string> = {
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
+  "src/interactions/index.ts": "export {};\n",
 };
 
 async function runFixture(overrides: Record<string, string>) {

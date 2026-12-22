@@ -7,6 +7,7 @@ export const ENTRY_PATHS = {
   root: "src/core/index.ts",
   contracts: "src/contracts/index.ts",
   behaviors: "src/behaviors/index.ts",
+  interactions: "src/interactions/index.ts",
   deploy: "src/deploy/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
@@ -21,6 +22,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk": "root",
   "@botanarede/sdk/contracts": "contracts",
   "@botanarede/sdk/behaviors": "behaviors",
+  "@botanarede/sdk/interactions": "interactions",
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
@@ -258,6 +260,9 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
     ["contracts", ["behaviors"]],
     ["deploy", ["behaviors"]],
+    // Interactions is a framework-free leaf: it imports only DOM types and itself,
+    // never a framework adapter, root graph or local tooling.
+    ["interactions", ["root", "react", "theme", "components", "operations", "cli", "render", "deploy", "behaviors"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -296,6 +301,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
 
   errors.push(...(await verifyContractsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyBehaviorsLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyInteractionsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
@@ -356,6 +362,34 @@ async function verifyBehaviorsLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`behaviors leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`behaviors leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Interactions leaf rule: `src/interactions` imports only DOM types and itself,
+ * no framework, no `node:` built-in, no environment read — so `/interactions`
+ * loads with no framework installed and a future framework adapter stays a thin
+ * layer over it.
+ */
+async function verifyInteractionsLeaf(projectRoot, files) {
+  const errors = [];
+  const interactionsRoot = resolve(projectRoot, "src/interactions");
+  const allowedRoots = ["src/interactions"].map((path) => resolve(projectRoot, path));
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(interactionsRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !allowedRoots.some((root) => isInside(root, target))) {
+        errors.push(`interactions leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`interactions leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`interactions leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

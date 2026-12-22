@@ -9,9 +9,10 @@
  * host's component map (`renderSections`), like ContactTabs.
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { css, sectionStyle } from "./helpers.js";
+import { openModal, closeModal } from "../interactions/modal.js";
 
 const triggerStyle: CSSProperties = {
   padding: "0.6rem 1.5rem",
@@ -23,22 +24,18 @@ const triggerStyle: CSSProperties = {
   cursor: "pointer",
 };
 
-const backdropStyle: CSSProperties = {
+const dialogStyle: CSSProperties = {
   position: "fixed",
-  inset: 0,
-  zIndex: 50,
-  display: "flex",
-  justifyContent: "flex-end",
-  background: "rgba(0, 0, 0, 0.5)",
-};
-
-const panelStyle: CSSProperties = {
+  inset: "0 0 0 auto",
+  margin: 0,
   width: "min(34rem, 100%)",
   height: "100%",
+  maxHeight: "100%",
   overflowY: "auto",
   background: css.surface,
   color: css.text,
   padding: "1.5rem",
+  border: "none",
   boxShadow: "-4px 0 16px rgba(0, 0, 0, 0.2)",
   textAlign: "left",
   outline: "none",
@@ -71,7 +68,7 @@ export function SectionDialog(props: CmsComponentProps) {
   const sections = props.sections as unknown[] | undefined;
   const renderSections = props.renderSections as ((sections: unknown) => ReactNode) | undefined;
   const [open, setOpen] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   // `#<hash>` opens the panel on load and whenever the hash changes to it.
@@ -85,17 +82,32 @@ export function SectionDialog(props: CmsComponentProps) {
     return () => window.removeEventListener("hashchange", sync);
   }, [hash]);
 
-  useEffect(() => {
-    if (open) dialogRef.current?.focus();
-  }, [open]);
-
   const close = useCallback(() => {
+    if (dialogRef.current) {
+      closeModal(dialogRef.current);
+    }
     setOpen(false);
     // Clear the hash so the same link opens the panel again.
     if (hash && currentHash() === hash)
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-    triggerRef.current?.focus();
   }, [hash]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return undefined;
+    openModal(dialog, {
+      returnFocus: triggerRef.current,
+      lockScroll: true,
+      onClose: () => {
+        setOpen(false);
+        // Clear the hash on backdrop/Escape close too.
+        if (hash && currentHash() === hash) {
+          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+        }
+      },
+    });
+    return () => closeModal(dialog);
+  }, [open, hash]);
 
   const titleId = `${sectionId}-title`;
   return createElement(
@@ -111,44 +123,36 @@ export function SectionDialog(props: CmsComponentProps) {
       { ref: triggerRef, type: "button", "aria-haspopup": "dialog", onClick: () => setOpen(true), style: triggerStyle },
       triggerLabel,
     ),
+    // A native modal <dialog> that exists only while open: the closed server HTML (and its sections) is unchanged.
     open
       ? createElement(
-          "div",
-          { role: "presentation", "data-dialog-backdrop": sectionId, onClick: close, style: backdropStyle },
+          "dialog",
+          {
+            ref: dialogRef,
+            "data-section-dialog": sectionId,
+            "aria-labelledby": titleId,
+            style: dialogStyle,
+          },
+          createElement("style", null, "dialog[data-section-dialog]::backdrop{background:rgba(0,0,0,0.5)}"),
           createElement(
             "div",
             {
-              ref: dialogRef,
-              role: "dialog",
-              "aria-modal": true,
-              "aria-labelledby": titleId,
-              tabIndex: -1,
-              onClick: (event: { stopPropagation: () => void }) => event.stopPropagation(),
-              onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
-                if (event.key === "Escape") close();
+              style: {
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                marginBottom: "1rem",
               },
-              style: panelStyle,
             },
+            createElement("h2", { id: titleId, style: { margin: 0, fontSize: "1.25rem" } }, title),
             createElement(
-              "div",
-              {
-                style: {
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "1rem",
-                  marginBottom: "1rem",
-                },
-              },
-              createElement("h2", { id: titleId, style: { margin: 0, fontSize: "1.25rem" } }, title),
-              createElement(
-                "button",
-                { type: "button", "aria-label": closeLabel, onClick: close, style: closeStyle },
-                "×",
-              ),
+              "button",
+              { type: "button", "aria-label": closeLabel, onClick: close, style: closeStyle },
+              "×",
             ),
-            renderSections && sections ? renderSections(sections) : null,
           ),
+          renderSections && sections ? renderSections(sections) : null,
         )
       : null,
   );

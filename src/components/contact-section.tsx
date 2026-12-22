@@ -75,6 +75,9 @@ export function ContactSection(props: CmsComponentProps) {
     typeof props.successMessage === "string" && props.successMessage
       ? props.successMessage
       : "Message sent successfully!";
+  // When set, replaces the failure toast text (the API message or the default).
+  const failureMessage =
+    typeof props.failureMessage === "string" && props.failureMessage ? props.failureMessage : undefined;
 
   // Toast: use prop or fall back to shared singleton
   const getToast = (): ToastPort | null => toastProp ?? getSharedToastRegion();
@@ -101,7 +104,10 @@ export function ContactSection(props: CmsComponentProps) {
             controller.reset();
           } else if (event.state.kind === "failed") {
             // Error toast on 500/failed
-            toast?.show({ message: event.state.message || "Failed to send message.", severity: "error" });
+            toast?.show({
+              message: failureMessage ?? (event.state.message || "Failed to send message."),
+              severity: "error",
+            });
             // Keep input on failed — do NOT reset form
           } else if (event.state.kind === "invalid") {
             const errors = Array.from(event.state.errors.values()).join(", ");
@@ -120,7 +126,7 @@ export function ContactSection(props: CmsComponentProps) {
     } else if (!formName || !hasRealApi) {
       setSubmitState({ kind: "unavailable" });
     }
-  }, [formName, api, hasRealApi, onSubmit, successMessage]);
+  }, [formName, api, hasRealApi, onSubmit, successMessage, failureMessage]);
 
   /** Focus the first invalid field by name. */
   const focusFirstInvalidField = (errors: ReadonlyMap<string, string>) => {
@@ -201,7 +207,7 @@ export function ContactSection(props: CmsComponentProps) {
       } catch {
         setSubmitState({ kind: "failed", message: "Failed to send message." });
         const toast = getToast();
-        toast?.show({ message: "Failed to send message.", severity: "error" });
+        toast?.show({ message: failureMessage ?? "Failed to send message.", severity: "error" });
         // Keep input on failed — do NOT reset form
       }
     }

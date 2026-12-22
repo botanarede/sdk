@@ -54,6 +54,16 @@ export default defineConfig([
     },
   },
   {
+    // Framework-free interactions core: native dialog modal helpers and focus utilities.
+    entry: { "interactions/index": "src/interactions/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     entry: { "react/index": "src/react/index.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),

@@ -36,9 +36,14 @@ describe("SectionDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByText("Book"));
     const dialog = screen.getByRole("dialog", { name: "Booking" });
-    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.tagName).toBe("DIALOG");
+    expect(dialog.hasAttribute("open")).toBe(true);
     expect(screen.getByText("booking-form")).toBeTruthy();
-    fireEvent.keyDown(dialog, { key: "Escape" });
+    // Escape is native to <dialog> (cancel, then close); jsdom does not implement it, so dispatch what the browser fires.
+    act(() => {
+      dialog.dispatchEvent(new Event("cancel"));
+      dialog.dispatchEvent(new Event("close"));
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

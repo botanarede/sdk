@@ -34,6 +34,7 @@ const ALLOWED_RELATIVE_PREFIXES = [
   "../lifecycle/", // root lifecycle
   "../validation/", // root validation
   "../dto/", // root DTO
+  "../interactions/", // native dialog helpers
 ];
 
 async function listTsFiles(dir: string): Promise<string[]> {

@@ -507,6 +507,54 @@ describe("onSubmit-only behavior", () => {
     expect(nameInput.value).toBe("Charlie");
   });
 
+  it("ContactSection shows the failureMessage prop instead of the API message on failure", async () => {
+    const api = createMockApi({ kind: "failed", status: 500, message: "Internal server error" });
+    const toast = createMockToast();
+
+    render(
+      <ContactSection
+        sectionId="contact"
+        dispatch={createMockDispatch()}
+        fields={fields}
+        form="contact-form"
+        api={api}
+        apiConfigured={true}
+        failureMessage="Could not send, please call us."
+        toast={toast}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Dana" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => expect(toast.calls.some((c) => c.severity === "error")).toBe(true));
+    expect(toast.calls.find((c) => c.severity === "error")?.message).toBe("Could not send, please call us.");
+  });
+
+  it("ContactSectionConnected shows the failureMessage prop instead of the API message on failure", async () => {
+    const api = createMockApi({ kind: "failed", status: 500, message: "Internal server error" });
+    const toast = createMockToast();
+
+    render(
+      <ContactSectionConnected
+        sectionId="contact"
+        dispatch={createMockDispatch()}
+        fields={fields}
+        form="contact-form"
+        api={api}
+        apiConfigured={true}
+        failureMessage="Could not send, please call us."
+        toast={toast}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Dana" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => expect(toast.calls.some((c) => c.severity === "error")).toBe(true));
+    expect(toast.calls.find((c) => c.severity === "error")?.message).toBe("Could not send, please call us.");
+  });
+
   it("prefers form+api over onSubmit callback", async () => {
     const api = createMockApi({ kind: "submitted", id: "456" });
     const onSubmit = vi.fn().mockResolvedValue(undefined);

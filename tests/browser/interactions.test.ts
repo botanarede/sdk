@@ -551,23 +551,22 @@ describe("section interactions in a real browser", () => {
           const trigger = '[data-section-id="dialog"] button[aria-haspopup="dialog"]';
           await page.waitForSelector(trigger);
           await page.click(trigger);
-          await page.waitForSelector('[data-section-id="dialog"] [role="dialog"]');
-          expect(await textOf(page, '[data-section-id="dialog"] [role="dialog"]')).toContain("Dialog body text");
-          expect(await page.evaluate(() => document.activeElement?.getAttribute("role"))).toBe("dialog");
+          await page.waitForSelector('[data-section-id="dialog"] dialog[open]');
+          expect(await textOf(page, '[data-section-id="dialog"] dialog[open]')).toContain("Dialog body text");
+          // Focus moves into the native modal: its first focusable element is the close button.
+          expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Close booking");
 
           await page.keyboard.press("Escape");
-          await poll("dialog closed", async () => !(await exists(page, '[data-section-id="dialog"] [role="dialog"]')));
+          // Wait for the element to leave the DOM: `open` drops at once, the close handler runs on the `close` event.
+          await poll("dialog closed", async () => !(await exists(page, '[data-section-id="dialog"] dialog')));
           expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Open booking");
 
           await page.evaluate(() => {
             window.location.hash = "booking-dialog";
           });
-          await page.waitForSelector('[data-section-id="dialog"] [role="dialog"]');
+          await page.waitForSelector('[data-section-id="dialog"] dialog[open]');
           await page.keyboard.press("Escape");
-          await poll(
-            "hash dialog closed",
-            async () => !(await exists(page, '[data-section-id="dialog"] [role="dialog"]')),
-          );
+          await poll("hash dialog closed", async () => !(await exists(page, '[data-section-id="dialog"] dialog')));
           expect(await page.evaluate(() => window.location.hash)).toBe("");
           expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Open booking");
         });
@@ -578,19 +577,16 @@ describe("section interactions in a real browser", () => {
           await open(page, "/album");
           await page.waitForSelector('[data-section-id="album"]');
           await clickText(page, '[data-section-id="album"]', "Preview cover");
-          await page.waitForSelector('[data-section-id="album"] [role="dialog"]');
-          expect(await attrOf(page, '[data-section-id="album"] [role="dialog"]', "aria-label")).toBe("First album");
+          await page.waitForSelector('[data-section-id="album"] dialog[open]');
+          expect(await attrOf(page, '[data-section-id="album"] dialog[open]', "aria-label")).toBe("First album");
 
           await page.keyboard.press("Escape");
-          await poll("preview closed", async () => !(await exists(page, '[data-section-id="album"] [role="dialog"]')));
+          await poll("preview closed", async () => !(await exists(page, '[data-section-id="album"] dialog')));
 
           await clickText(page, '[data-section-id="album"]', "Preview cover");
-          await page.waitForSelector('[data-section-id="album"] [role="dialog"] button[aria-label="Close"]');
-          await page.click('[data-section-id="album"] [role="dialog"] button[aria-label="Close"]');
-          await poll(
-            "preview closed by button",
-            async () => !(await exists(page, '[data-section-id="album"] [role="dialog"]')),
-          );
+          await page.waitForSelector('[data-section-id="album"] dialog[open] button[aria-label="Close"]');
+          await page.click('[data-section-id="album"] dialog[open] button[aria-label="Close"]');
+          await poll("preview closed by button", async () => !(await exists(page, '[data-section-id="album"] dialog')));
         });
       }, 60_000);
 
@@ -621,13 +617,13 @@ describe("section interactions in a real browser", () => {
           );
 
           await clickText(page, scope, "Fullscreen");
-          await page.waitForSelector(`${scope} [role="dialog"][aria-label="Menu fullscreen"]`);
+          await page.waitForSelector(`${scope} dialog[aria-label="Menu fullscreen"]`);
           await page.keyboard.press("Escape");
-          await poll("fullscreen closed", async () => !(await exists(page, `${scope} [role="dialog"]`)));
+          await poll("fullscreen closed", async () => !(await exists(page, `${scope} dialog[open]`)));
         });
       }, 60_000);
 
-      it("MediaGallery swaps the poster for an iframe on play", async () => {
+      it("MediaGallery swaps the poster for an iframe on play and moves focus to it", async () => {
         await withPage(viewport, async (page) => {
           await open(page, "/media");
           const play = '[data-section-id="media"] button[aria-label="Play Sample video"]';
@@ -638,10 +634,15 @@ describe("section interactions in a real browser", () => {
           expect(await attrOf(page, '[data-section-id="media"] iframe', "src")).toBe("/embed.html");
           expect(await attrOf(page, '[data-section-id="media"] iframe', "title")).toBe("Sample video");
           expect(await exists(page, play)).toBe(false);
+          // Focus should move to the iframe
+          await poll(
+            "focus moved to iframe",
+            async () => (await page.evaluate(() => document.activeElement?.tagName)) === "IFRAME",
+          );
         });
       }, 60_000);
 
-      it("PhotoGallery reveals more photos on demand", async () => {
+      it("PhotoGallery reveals more photos on demand and moves focus to first new photo", async () => {
         await withPage(viewport, async (page) => {
           await open(page, "/photos");
           const scope = '[data-section-id="photos"]';
@@ -650,8 +651,18 @@ describe("section interactions in a real browser", () => {
           expect(await count()).toBe(2);
           await clickText(page, scope, "Show more");
           await poll("four photos", async () => (await count()) === 4);
+          // Focus should be on the first newly revealed photo (third photo)
+          await poll(
+            "focus moved to third photo",
+            async () => (await page.evaluate(() => document.activeElement?.getAttribute("alt"))) === "Photo 3",
+          );
           await clickText(page, scope, "Show more");
           await poll("five photos", async () => (await count()) === 5);
+          // Focus should be on the fifth photo now
+          await poll(
+            "focus moved to fifth photo",
+            async () => (await page.evaluate(() => document.activeElement?.getAttribute("alt"))) === "Photo 5",
+          );
           const labels = await page.$$eval(`${scope} button`, (buttons) =>
             buttons.map((button) => (button.textContent ?? "").trim()),
           );
@@ -723,38 +734,29 @@ describe("section interactions in a real browser", () => {
         );
       }, 60_000);
 
-      it("ContactSection and ContactSectionConnected submit in place", async () => {
+      it("ContactSection and ContactSectionConnected without a form are honestly unavailable", async () => {
         await withPage(viewport, async (page) => {
           await open(page, "/contact-sections");
-          // A declarative render wires no onSubmit callback and no toast handler, so both forms
-          // prevent the native submit, keep their values, and re-enable their button.
+          // A declarative section that names no form has nothing to submit to: its fields and button are
+          // disabled and a notice says so. The submit flows are covered by contact-forms.test.ts.
           for (const [sectionId, label] of [
             ["plain-contact", "Send plain"],
             ["connected-contact", "Send connected"],
           ] as const) {
             const scope = `[data-section-id="${sectionId}"]`;
             await page.waitForSelector(`#${sectionId}-name`);
-            await page.type(`#${sectionId}-name`, "Ada");
-            await page.type(`#${sectionId}-email`, "ada@example.test");
-            await clickText(page, scope, label);
-            await sleep(300);
-            expect(new URL(page.url()).pathname).toBe("/contact-sections");
-            expect(await page.$eval(`#${sectionId}-name`, (node) => (node as HTMLInputElement).value)).toBe("Ada");
+            expect(await page.$eval(`#${sectionId}-name`, (node) => (node as HTMLInputElement).disabled)).toBe(true);
+            expect(await textOf(page, scope)).toContain("This form is not available yet.");
             const button = await page.$$eval(
               `${scope} button`,
               (buttons, wanted) => {
                 const found = buttons.find((candidate) => (candidate.textContent ?? "").trim() === wanted);
-                return found
-                  ? { disabled: (found as HTMLButtonElement).disabled, text: (found.textContent ?? "").trim() }
-                  : null;
+                return found ? (found as HTMLButtonElement).disabled : null;
               },
               label,
             );
-            expect(button).toEqual({ disabled: false, text: label });
+            expect(button).toBe(true);
           }
-          expect(await textOf(page, '[data-section-id="connected-contact"]')).not.toContain(
-            "Message sent successfully!",
-          );
         });
       }, 60_000);
 

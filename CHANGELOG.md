@@ -24,6 +24,23 @@ Honest contact form states and framework-free form submission controller.
 - Toast region (`ToastPort`, `createDomToastRegion`) exported from `/behaviors`; the static toast
   handler uses token colors with `var()` fallbacks, no hex literals outside fallbacks.
 - Core-without-framework test now imports `/forms` alongside root, `/contracts` and `/behaviors`.
+- Toast severity stripes read `--cms-color-success`, `--cms-color-error`, `--cms-color-warning` and
+  `--cms-color-info` (info falls back to the accent token), each with the previous colour as the `var()`
+  fallback. `ContactSection` and `ContactSectionConnected` read an optional `failureMessage` prop the same
+  way as `successMessage`; when set it replaces the failure toast text.
+
+Native dialog conversion.
+
+- New `@botanarede/sdk/interactions` entry: a framework-free core with `openModal`, `closeModal`, a
+  `ModalPort` (default `nativeDialogModalPort`, a thin adapter over the native `<dialog>`) and focus helpers.
+  Scroll lock, backdrop click, focus return and Escape come from the browser and this helper; React is not
+  imported. The package `exports`, pack allow-list and boundary checks list the new entry.
+- The menu sheet, `SectionDialog`, the `AlbumGrid` preview and the `MenuDisplay` fullscreen viewer are native
+  modal `<dialog>` elements that exist only while open, so the server HTML of a page with no open dialog is
+  byte-identical to the previous release. Opening moves focus into the dialog, Tab stays inside, and closing
+  returns focus to the control that opened it.
+- `MediaGallery` moves focus to the iframe when a video starts and `PhotoGallery` moves focus to the first
+  photo revealed by "Show more".
 
 ## [0.1.4-rc.1] - 2026-12-22
 

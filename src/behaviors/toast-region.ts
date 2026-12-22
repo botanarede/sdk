@@ -69,22 +69,22 @@ const TOAST_REGION_CSS = `
   animation: cms-toast-enter 0.2s ease-out;
 }
 .cms-toast[data-severity="success"] {
-  border-left: 4px solid #10b981;
+  border-left: 4px solid var(--cms-color-success, #10b981);
   background: var(--cms-color-surface, #f9fafb);
   color: var(--cms-color-text, #111827);
 }
 .cms-toast[data-severity="error"] {
-  border-left: 4px solid #ef4444;
+  border-left: 4px solid var(--cms-color-error, #ef4444);
   background: var(--cms-color-surface, #f9fafb);
   color: var(--cms-color-text, #111827);
 }
 .cms-toast[data-severity="warning"] {
-  border-left: 4px solid #f59e0b;
+  border-left: 4px solid var(--cms-color-warning, #f59e0b);
   background: var(--cms-color-surface, #f9fafb);
   color: var(--cms-color-text, #111827);
 }
 .cms-toast[data-severity="info"] {
-  border-left: 4px solid #3b82f6;
+  border-left: 4px solid var(--cms-color-info, var(--cms-color-accent, #3b82f6));
   background: var(--cms-color-surface, #f9fafb);
   color: var(--cms-color-text, #111827);
 }

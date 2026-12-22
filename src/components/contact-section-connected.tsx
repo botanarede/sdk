@@ -75,6 +75,9 @@ export function ContactSectionConnected(props: CmsComponentProps) {
     typeof props.successMessage === "string" && props.successMessage
       ? props.successMessage
       : "Message sent successfully!";
+  // When set, replaces the failure toast text (the API message or the default).
+  const failureMessage =
+    typeof props.failureMessage === "string" && props.failureMessage ? props.failureMessage : undefined;
 
   // Toast: use prop, then shared singleton, then dispatch as final fallback
   const getToast = (): ToastPort | null => toastProp ?? getSharedToastRegion();
@@ -122,7 +125,7 @@ export function ContactSectionConnected(props: CmsComponentProps) {
             controller.reset();
           } else if (event.state.kind === "failed") {
             // Error toast on 500/failed
-            await showToast(event.state.message || "Failed to send message.", "error");
+            await showToast(failureMessage ?? (event.state.message || "Failed to send message."), "error");
             // Keep input on failed — do NOT reset form
           } else if (event.state.kind === "invalid") {
             const errors = Array.from(event.state.errors.values()).join(", ");
@@ -141,7 +144,7 @@ export function ContactSectionConnected(props: CmsComponentProps) {
     } else if (!formName || !hasRealApi) {
       setSubmitState({ kind: "unavailable" });
     }
-  }, [formName, api, hasRealApi, onSubmit, dispatch, sectionId, successMessage]);
+  }, [formName, api, hasRealApi, onSubmit, dispatch, sectionId, successMessage, failureMessage]);
 
   const heading = props.heading as string | undefined;
   const email = props.email as string | undefined;
@@ -208,7 +211,7 @@ export function ContactSectionConnected(props: CmsComponentProps) {
         setTimeout(() => setSubmitState({ kind: "idle" }), 100);
       } catch {
         setSubmitState({ kind: "failed", message: "Failed to send message." });
-        await showToast("Failed to send message.", "error");
+        await showToast(failureMessage ?? "Failed to send message.", "error");
         // Keep input on failed — do NOT reset form
       }
     }

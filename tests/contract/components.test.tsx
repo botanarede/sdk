@@ -892,3 +892,113 @@ describe("PhotoGallery — initialVisibleCount clamping", () => {
     expect(screen.getByText("Show more")).toBeDefined();
   });
 });
+
+describe("PhotoGallery — focus handling", () => {
+  it("moves focus to first newly revealed photo on Show more", () => {
+    render(
+      createElement(
+        PhotoGallery,
+        baseProps({
+          initialVisibleCount: 2,
+          sections: [
+            {
+              title: "Section",
+              images: [
+                { src: "/img1.jpg", alt: "Photo 1" },
+                { src: "/img2.jpg", alt: "Photo 2" },
+                { src: "/img3.jpg", alt: "Photo 3" },
+                { src: "/img4.jpg", alt: "Photo 4" },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    // Initially only 2 photos visible
+    expect(screen.getByAltText("Photo 1")).toBeDefined();
+    expect(screen.getByAltText("Photo 2")).toBeDefined();
+    expect(screen.queryByAltText("Photo 3")).toBeNull();
+
+    // Click "Show more"
+    fireEvent.click(screen.getByText("Show more"));
+
+    // Now Photo 3 and 4 should be visible
+    expect(screen.getByAltText("Photo 3")).toBeDefined();
+    expect(screen.getByAltText("Photo 4")).toBeDefined();
+
+    // Focus should be on the first newly revealed photo (Photo 3)
+    const photo3 = screen.getByAltText("Photo 3");
+    expect(document.activeElement).toBe(photo3);
+    // The image should have tabindex for focus
+    expect(photo3.getAttribute("tabindex")).toBe("-1");
+  });
+});
+
+describe("MediaGallery — focus handling", () => {
+  it("moves focus to iframe when video is played", async () => {
+    render(
+      createElement(
+        MediaGallery,
+        baseProps({
+          items: [{ title: "Test Video", poster: "/poster.jpg", videoUrl: "https://example.test/video" }],
+        }),
+      ),
+    );
+    // Click play button
+    const playBtn = screen.getByLabelText("Play Test Video");
+    fireEvent.click(playBtn);
+
+    // After click, iframe should appear and receive focus
+    await act(async () => {
+      // Wait a tick for the effect
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const iframe = screen.getByTitle("Test Video");
+    expect(iframe.tagName).toBe("IFRAME");
+    expect(document.activeElement).toBe(iframe);
+  });
+});
+
+describe("MenuDisplay — fullscreen dialog", () => {
+  it("opens fullscreen dialog on button click", () => {
+    render(
+      createElement(
+        MenuDisplay,
+        baseProps({
+          pages: [{ front: "/page1.jpg" }],
+          fullscreenLabel: "View fullscreen",
+        }),
+      ),
+    );
+    // Click fullscreen button
+    const fullscreenBtn = screen.getByText("View fullscreen");
+    expect(fullscreenBtn.getAttribute("aria-haspopup")).toBe("dialog");
+    fireEvent.click(fullscreenBtn);
+
+    // Dialog should be open
+    const dialog = document.querySelector('dialog[aria-label="Menu fullscreen"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.hasAttribute("open")).toBe(true);
+  });
+
+  it("closes fullscreen dialog on close button click", () => {
+    render(
+      createElement(
+        MenuDisplay,
+        baseProps({
+          pages: [{ front: "/page1.jpg" }],
+        }),
+      ),
+    );
+    // Open fullscreen
+    fireEvent.click(screen.getByText("Fullscreen"));
+
+    // Click close button
+    const closeBtn = screen.getByLabelText("Close");
+    fireEvent.click(closeBtn);
+
+    // The dialog exists only while open
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+});

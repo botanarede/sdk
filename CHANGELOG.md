@@ -4,7 +4,9 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
-## Unreleased
+## 0.1.4 - 2026-12-22
+
+First public release.
 
 Optional section reveal on scroll and page transitions, CSS only.
 
@@ -104,10 +106,6 @@ Motion baseline.
 - The tab panels of `ContactTabs`, `ContactTabsAdvanced` and `MenuList` carry a React `key`, so a new tab is a new
   element the motion CSS can fade in; the markup is unchanged.
 - The hello-world template sets `theme.motion: "standard"`.
-
-## [0.1.4-rc.1] - 2026-12-22
-
-Private pre-release, not published to npm.
 
 Typed static behaviour handlers, a capability manifest and a conformance gate.
 

@@ -94,7 +94,7 @@ describe("pack allow-list and implementation signatures", () => {
   it("keeps the manifest files list equal to the allow-list the verifier enforces", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { files: string[]; private?: boolean };
     expect(pkg.files).toEqual(PACKAGE_FILES);
-    expect(pkg.private).toBe(true);
+    expect(pkg.private).toBeUndefined();
   });
 
   it("accepts the public entry, contract, operations, CLI and template paths", () => {

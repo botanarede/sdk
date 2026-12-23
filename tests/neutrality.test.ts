@@ -111,6 +111,8 @@ describe("neutrality guard", () => {
 describe("connector contracts scan", () => {
   it.each([
     ["quoted route literal", 'const path = "/things/list";', "route literal"],
+    ["single-segment route literal", 'const path = "/things";', "route literal"],
+    ["single-segment templated route literal", "const path = `${base}/things`;", "route literal"],
     ["templated route literal", "const path = `${base}/things/list`;", "route literal"],
     ["vault word", "// vault x", "credential-storage vocabulary"],
     ["decrypt word", "const plain = decryptThing();", "credential-storage vocabulary"],

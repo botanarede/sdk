@@ -47,7 +47,7 @@ const PLANNING_WORD_PATTERN = /\b(?:story|stories|epic)\b/i;
 // generic on purpose: names that belong to one platform are supplied only through TENANT_DENYLIST.
 const CONNECTOR_SCOPE = /^src\/connectors\//;
 export const CONNECTOR_PATTERNS = [
-  { name: "route literal", pattern: /["'`]\/[a-z][\w-]*\/|\$\{[^}]*\}\/[a-z][\w-]*\//i },
+  { name: "route literal", pattern: /["'`]\/[a-z][\w-]*(?:\/|["'`])|\$\{[^}]*\}\/[a-z]/i },
   { name: "credential-storage vocabulary", pattern: /\b(?:vault|cipher\w*|decrypt\w*|encrypt\w*)\b/i },
   { name: "environment read", pattern: /\b(?:process\.env|import\.meta\.env|Deno\.env)\b/ },
   { name: "URL or host literal", pattern: /\b(?:https?|wss?):\/\/|\blocalhost\b|\b\d{1,3}(?:\.\d{1,3}){3}\b/i },

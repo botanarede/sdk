@@ -5,7 +5,7 @@
  * These tests use the real filesystem and child_process.
  */
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeFilesystem } from "../../../src/operations/adapters/node-filesystem.js";
@@ -44,6 +44,19 @@ describe("NodeFilesystem", () => {
 
     expect(await fs.exists(nested)).toBe(true);
   });
+
+  it.skipIf(process.platform === "win32")(
+    "writeFile() with a mode sets it, also on a file that already exists",
+    async () => {
+      const file = join(tempDir, "state.json");
+      await writeFile(file, "old", { mode: 0o644 });
+
+      await fs.writeFile(file, "new", { mode: 0o600 });
+
+      expect(await readFile(file, "utf-8")).toBe("new");
+      expect((await stat(file)).mode & 0o777).toBe(0o600);
+    },
+  );
 
   it("copyFile() copies file content", async () => {
     const src = join(tempDir, "source.txt");

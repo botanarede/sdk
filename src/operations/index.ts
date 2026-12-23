@@ -33,6 +33,8 @@ export type {
 export type { FilesystemPort } from "./filesystem-port.js";
 
 export { startPreview, stopPreview } from "./preview.js";
+import { PREVIEW_TOKEN_ENV } from "./preview-types.js";
+export { PREVIEW_TOKEN_ENV, PREVIEW_PROBE_PATH } from "./preview-types.js";
 export type { PreviewDependencies } from "./preview.js";
 
 export type {
@@ -74,3 +76,11 @@ export { startStaticServer, runDevServer, DEV_HOST } from "./adapters/node-stati
 export type { StaticServer, DevServerOptions } from "./adapters/node-static-server.js";
 export { routeRequest, headersFor } from "./static-routing.js";
 export type { StaticRoute } from "./static-routing.js";
+
+/**
+ * The preview token this process was started with (`startPreview` sets {@link PREVIEW_TOKEN_ENV} for the process it
+ * spawns). Undefined when the process is not a managed preview.
+ */
+export function previewTokenFromEnvironment(): string | undefined {
+  return process.env[PREVIEW_TOKEN_ENV] || undefined;
+}

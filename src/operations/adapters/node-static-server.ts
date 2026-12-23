@@ -11,6 +11,7 @@ import { unwatchFile, watchFile } from "node:fs";
 import { resolve, sep } from "node:path";
 import { RELEASE_MANIFEST_PATH, type ReleaseManifest } from "../../contracts/render/release-manifest.js";
 import { routeRequest } from "../static-routing.js";
+import { PREVIEW_PROBE_PATH } from "../preview-types.js";
 import type { BuildResult } from "../build-types.js";
 
 export const DEV_HOST = "127.0.0.1";
@@ -26,14 +27,24 @@ async function readRelease(root: string, path: string): Promise<Buffer | null> {
   return readFile(full).catch(() => null);
 }
 
-/** Serves `root` on 127.0.0.1:`port` (0 = any free port). */
-export async function startStaticServer(root: string, port: number): Promise<StaticServer> {
+/**
+ * Serves `root` on 127.0.0.1:`port` (0 = any free port).
+ * With `previewToken`, `GET` {@link PREVIEW_PROBE_PATH} answers `{"token": "<previewToken>"}`, which is how
+ * `stopPreview` knows this server is the preview it started. No CORS header is sent, so a web page cannot read it.
+ */
+export async function startStaticServer(root: string, port: number, previewToken?: string): Promise<StaticServer> {
   const server: Server = createServer(async (request, response) => {
     let pathname: string;
     try {
       pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
     } catch {
       response.writeHead(400).end();
+      return;
+    }
+    if (previewToken !== undefined && pathname === PREVIEW_PROBE_PATH && request.method === "GET") {
+      response
+        .writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
+        .end(JSON.stringify({ token: previewToken }));
       return;
     }
     const manifestBytes = await readRelease(root, RELEASE_MANIFEST_PATH);
@@ -74,13 +85,15 @@ export interface DevServerOptions {
   readonly log: (message: string) => void;
   /** Poll interval of the document watch, in ms. */
   readonly interval?: number;
+  /** The preview token this server answers (see {@link startStaticServer}). */
+  readonly previewToken?: string;
 }
 
 /** Build, serve, and rebuild on every change of the site document. Resolves once the server listens. */
 export async function runDevServer(options: DevServerOptions): Promise<StaticServer> {
   const first = await options.build();
   if (first.ok) options.log(`Built ${first.files} files`);
-  const server = await startStaticServer(options.outputPath, options.port);
+  const server = await startStaticServer(options.outputPath, options.port, options.previewToken);
   options.log(`Serving ${options.outputPath} on http://${DEV_HOST}:${server.port}`);
   let running: Promise<void> = Promise.resolve();
   // Poll by stat: survives editors that save by rename.

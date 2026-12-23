@@ -12,6 +12,32 @@
 import type { ProcessExecutor } from "./process-executor.js";
 import type { FilesystemPort } from "./filesystem-port.js";
 import type { PreviewConfig, PreviewState, PreviewResult } from "./preview-types.js";
+import { PREVIEW_PROBE_PATH, PREVIEW_TOKEN_ENV } from "./preview-types.js";
+
+/** Mode of the state file: the owner reads and writes it, nobody else. */
+const STATE_FILE_MODE = 0o600;
+
+/** How long `stopPreview` waits for the port to answer its token (ms). */
+const PROBE_TIMEOUT_MS = 2000;
+
+/**
+ * Ask 127.0.0.1:`port` for the preview token; null when nothing answers, or the answer is not a token.
+ * The default of {@link PreviewDependencies.probeToken}.
+ */
+async function probePreviewToken(port: number): Promise<string | null> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}${PREVIEW_PROBE_PATH}`, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    const token = body !== null && typeof body === "object" ? (body as Record<string, unknown>).token : undefined;
+    return typeof token === "string" ? token : null;
+  } catch {
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Preview Dependencies (injected for testability)
@@ -26,6 +52,11 @@ export interface PreviewDependencies {
   readonly processExecutor: ProcessExecutor;
   /** Filesystem port for PID state file operations */
   readonly filesystem: FilesystemPort;
+  /**
+   * Reads the token the preview server answers on 127.0.0.1:`port`; null when nothing answers.
+   * Defaults to an HTTP request to {@link PREVIEW_PROBE_PATH}; tests inject a stub.
+   */
+  readonly probeToken?: (port: number) => Promise<string | null>;
 }
 
 // ---------------------------------------------------------------------------
@@ -73,6 +104,8 @@ function parseState(json: string, expectedTenantId: string): PreviewState | null
       "tenantId" in parsed &&
       "port" in parsed &&
       "startedAt" in parsed &&
+      typeof (parsed as Record<string, unknown>).token === "string" &&
+      ((parsed as Record<string, unknown>).token as string).length > 0 &&
       typeof (parsed as Record<string, unknown>).pid === "number" &&
       typeof (parsed as Record<string, unknown>).tenantId === "string" &&
       typeof (parsed as Record<string, unknown>).port === "number" &&
@@ -191,9 +224,11 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
   // Start the preview process (the caller's command, no external framework)
   const command = config.command;
 
+  const token = globalThis.crypto.randomUUID();
   const env: Record<string, string> = {
     ...(config.env ?? {}),
     TENANT_ID: config.tenantId,
+    [PREVIEW_TOKEN_ENV]: token,
   };
 
   let pid: number;
@@ -219,10 +254,11 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
       tenantId: config.tenantId,
       port,
       startedAt: new Date().toISOString(),
+      token,
     };
 
     await deps.filesystem.ensureDir(config.stateDir);
-    await deps.filesystem.writeFile(pidFile, JSON.stringify(state, null, 2));
+    await deps.filesystem.writeFile(pidFile, JSON.stringify(state, null, 2), { mode: STATE_FILE_MODE });
   } catch (error: unknown) {
     // State write failed — kill the spawned process to avoid unmanaged duplicate
     deps.processExecutor.kill(pid);
@@ -245,8 +281,9 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
 /**
  * Stop a running preview dev server for the configured tenant.
  *
- * - If the process is running, kills it and removes state.
- * - If the PID is stale, removes state and reports `stale-removed`.
+ * - If the process is running and its port answers the state's token, kills it and removes state.
+ * - If the PID is stale, or its port does not answer the token (the PID may belong to another process now),
+ *   removes state, kills nothing, and reports `stale-removed`.
  * - If no state exists, reports `not-running`.
  * - If filesystem operations fail, returns `stop-failed`.
  * - Only reports `stopped` when kill succeeds.
@@ -324,6 +361,22 @@ export async function stopPreview(
 
   if (!running) {
     // Stale PID — remove state
+    try {
+      await deps.filesystem.deleteFile(pidFile);
+    } catch {
+      // Best-effort cleanup
+    }
+    return {
+      action: "stale-removed",
+      pid: state.pid,
+      tenantId: config.tenantId,
+    };
+  }
+
+  // The PID is alive, but it may belong to an unrelated process that reused it. Signal it only when the port the
+  // preview was started on answers this preview's token; otherwise the state is stale and nothing is killed.
+  const answered = await (deps.probeToken ?? probePreviewToken)(state.port);
+  if (answered !== state.token) {
     try {
       await deps.filesystem.deleteFile(pidFile);
     } catch {

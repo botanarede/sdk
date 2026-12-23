@@ -53,7 +53,8 @@
     "dist/cli",
     "dist/templates",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "exports": {
     ".": {

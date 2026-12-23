@@ -4,6 +4,17 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## Unreleased
+
+Icons in EventGrid.
+
+- The internal icon set (`src/components/icons.ts`, not exported) gains `calendar`, `clock`, `map-pin`, `utensils` and
+  `wine`. Their shapes follow Lucide (ISC); the notice is in the new `NOTICE` file, which the package now ships
+  (`files` and the pack allow-list gain `NOTICE`, as the licence requires).
+- `EventGrid` shows a decorative icon (`aria-hidden`) before the date (calendar), the time (clock) and the location
+  (map-pin). The text is unchanged, except that the location's `📍` emoji gives way to the map-pin icon. No new prop.
+  A page without an `EventGrid` renders byte for byte as before.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

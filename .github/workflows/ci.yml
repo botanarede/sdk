@@ -49,6 +49,15 @@ jobs:
             echo "Planning identifiers found in src/, tests/ or scripts/"; exit 1
           fi
 
+      # The private denylist is an Actions secret. It reaches only this step, and only for a push to main or a pull
+      # request whose head branch lives in this repository: a fork never receives it. The script prints entry
+      # indexes, never values.
+      - name: Neutrality with the private denylist
+        if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          TENANT_DENYLIST: ${{ secrets.TENANT_DENYLIST }}
+        run: node scripts/verify-neutrality.mjs
+
       - run: pnpm typecheck
       - run: pnpm lint
       # The build comes first: the packed-tarball test installs what `npm pack` produces from dist.

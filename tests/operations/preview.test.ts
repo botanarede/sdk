@@ -545,6 +545,33 @@ describe("Preview Operations", () => {
       expect(filesystem.files.has(stateFilePath(config))).toBe(false);
     });
 
+    it("re-checks liveness after the last probe and signals nothing when the PID exited meanwhile", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      processExecutor.addRunning(4242);
+      filesystem.files.set(stateFilePath(config), JSON.stringify(runningState(4242)));
+      let probes = 0;
+      let signals = 0;
+      const isRunning = processExecutor.isRunning.bind(processExecutor);
+      let exited = false;
+      processExecutor.isRunning = (pid: number) => !exited && isRunning(pid);
+      processExecutor.kill = () => (signals++, true);
+
+      // The preview answers its token both times, then exits while the second answer is on its way back.
+      const result = await stopPreview(config, {
+        ...deps,
+        probeToken: async () => {
+          if (++probes === 2) exited = true;
+          return TOKEN;
+        },
+      });
+
+      expect(probes).toBe(2);
+      expect(result.action).toBe("stale-removed");
+      expect(signals).toBe(0);
+      expect(filesystem.files.has(stateFilePath(config))).toBe(false);
+    });
+
     it("treats a state file without a token as invalid and kills nothing", async () => {
       const { deps, processExecutor, filesystem } = createDeps();
       const config = createPreviewConfig();

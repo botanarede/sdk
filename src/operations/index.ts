@@ -22,7 +22,13 @@ export type {
   SiteRenderResult,
 } from "./build-types.js";
 
-export type { ProcessExecutor, ProcessResult, ProcessOptions, SpawnedProcess } from "./process-executor.js";
+export type {
+  ProcessExecutor,
+  ProcessCommand,
+  ProcessResult,
+  ProcessOptions,
+  SpawnedProcess,
+} from "./process-executor.js";
 
 export type { FilesystemPort } from "./filesystem-port.js";
 
@@ -60,7 +66,7 @@ export type {
   WorkflowFailureCode,
 } from "./workflow-types.js";
 
-// Production adapters (private — not re-exported from package entry points)
+// Production adapters (Node.js; exported from this subpath only, not from the root entry)
 export { NodeFilesystem } from "./adapters/node-filesystem.js";
 export { NodeProcessExecutor } from "./adapters/node-process-executor.js";
 export { NodeReleaseOutput } from "./adapters/node-release-output.js";

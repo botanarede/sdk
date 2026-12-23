@@ -40,6 +40,15 @@ export interface SpawnedProcess {
 }
 
 /**
+ * A command to run: an argv array (executable first, then its arguments; each element reaches the process as one
+ * argument, with no shell and no quoting rules), or a command-line string.
+ *
+ * The string form is deprecated: it is split on whitespace, so an argument cannot hold a space, and nothing in it is
+ * interpreted by a shell. Prefer the argv array.
+ */
+export type ProcessCommand = string | readonly string[];
+
+/**
  * Abstraction over child_process.exec/spawn for testability.
  * Implementations may use real processes or stubs.
  */
@@ -48,14 +57,14 @@ export interface ProcessExecutor {
    * Execute a command and wait for completion.
    * Never throws — returns the exit code and captured output.
    */
-  exec(command: string, options: ProcessOptions): Promise<ProcessResult>;
+  exec(command: ProcessCommand, options: ProcessOptions): Promise<ProcessResult>;
 
   /**
    * Spawn a long-running process (detached, not waited on).
    * Used for dev servers and similar background processes.
    * Throws if the process fails to spawn.
    */
-  spawn(command: string, options: ProcessOptions): Promise<SpawnedProcess>;
+  spawn(command: ProcessCommand, options: ProcessOptions): Promise<SpawnedProcess>;
 
   /**
    * Check whether a process with the given PID is currently running.

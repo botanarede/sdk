@@ -78,19 +78,82 @@ describe("NodeProcessExecutor", () => {
     expect(result.stdout.trim()).toBe("hello");
   });
 
-  it("exec() returns non-zero exit code for failing command", async () => {
-    const result = await executor.exec("exit 42", { cwd: tmpdir() });
+  it("exec() returns the exit code of a failing command", async () => {
+    const result = await executor.exec([process.execPath, "-e", "process.exit(42)"], { cwd: tmpdir() });
 
-    expect(result.exitCode).not.toBe(0);
+    expect(result.exitCode).toBe(42);
   });
 
   it("exec() passes environment variables", async () => {
-    const result = await executor.exec("echo $TEST_VAR", {
+    const result = await executor.exec([process.execPath, "-e", "console.log(process.env.TEST_VAR)"], {
       cwd: tmpdir(),
       env: { TEST_VAR: "injected-value" },
     });
 
     expect(result.stdout.trim()).toBe("injected-value");
+  });
+
+  it("exec() passes an argv element with $(...), ; and spaces as one literal argument, without a shell", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "node-exec-argv-"));
+    try {
+      const marker = join(dir, "pwned");
+      const literal = `a b $(touch "${marker}"); touch "${marker}" \`touch "${marker}"\``;
+      const result = await executor.exec([process.execPath, "-e", "console.log(process.argv[1])", literal], {
+        cwd: dir,
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.trim()).toBe(literal);
+      await expect(readFile(marker)).rejects.toThrow();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("exec() does not interpret a command-line string with a shell", async () => {
+    const result = await executor.exec("echo $(id);x", { cwd: tmpdir() });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.trim()).toBe("$(id);x");
+  });
+
+  it("exec() reports an empty command without throwing", async () => {
+    const result = await executor.exec([], { cwd: tmpdir() });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Empty command");
+  });
+
+  it("spawn() passes an argv element with $(...) and ; literally, and kill() ends the process group", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "node-spawn-argv-"));
+    try {
+      const out = join(dir, "argv.json");
+      const marker = join(dir, "pwned");
+      const literal = `x; touch "${marker}" $(touch "${marker}")`;
+      const script = `require("node:fs").writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.argv.slice(1))); setInterval(() => {}, 1000);`;
+      const { pid } = await executor.spawn([process.execPath, "-e", script, literal], { cwd: dir });
+      try {
+        for (let i = 0; i < 50; i++) {
+          if (
+            await readFile(out).then(
+              () => true,
+              () => false,
+            )
+          )
+            break;
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        expect(JSON.parse(await readFile(out, "utf8"))).toEqual([literal]);
+        await expect(readFile(marker)).rejects.toThrow();
+        expect(executor.isRunning(pid)).toBe(true);
+      } finally {
+        expect(executor.kill(pid)).toBe(true);
+      }
+      for (let i = 0; i < 50 && executor.isRunning(pid); i++) await new Promise((r) => setTimeout(r, 100));
+      expect(executor.isRunning(pid)).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("exec() never throws — returns result even for unknown commands", async () => {

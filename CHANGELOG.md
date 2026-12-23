@@ -6,6 +6,15 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Process executor without a shell.
+
+- `NodeProcessExecutor` (from `@botanarede/sdk/operations`) no longer starts a shell: `exec` and `spawn` take an argv
+  array (`ProcessCommand`, exported as a type), and each element reaches the process as one literal argument, so
+  `$(...)`, `;` and spaces in an argument are inert. The string form still works but is deprecated: it is split on
+  whitespace and nothing in it is interpreted by a shell, so shell syntax and quoted arguments that worked before
+  no longer do. `PreviewConfig.command` and the workflow `previewOptions.command` accept the same `ProcessCommand`.
+  `botanarede dev` passes an argv array. Processes still start detached and are stopped by process group.
+
 Icons in EventGrid.
 
 - The internal icon set (`src/components/icons.ts`, not exported) gains `calendar`, `clock`, `map-pin`, `utensils` and

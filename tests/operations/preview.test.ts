@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { startPreview, stopPreview } from "../../src/operations/preview.js";
 import type { PreviewDependencies } from "../../src/operations/preview.js";
 import type { PreviewConfig, PreviewState } from "../../src/operations/preview-types.js";
-import type { ProcessExecutor } from "../../src/operations/process-executor.js";
+import type { ProcessCommand, ProcessExecutor } from "../../src/operations/process-executor.js";
 import type { FilesystemPort } from "../../src/operations/filesystem-port.js";
 
 // ---------------------------------------------------------------------------
@@ -19,17 +19,20 @@ import type { FilesystemPort } from "../../src/operations/filesystem-port.js";
 // ---------------------------------------------------------------------------
 
 class StubProcessExecutor implements ProcessExecutor {
-  public calls: Array<{ command: string; cwd: string; env?: Record<string, string> }> = [];
+  public calls: Array<{ command: ProcessCommand; cwd: string; env?: Record<string, string> }> = [];
   private nextPid = 1000;
   private runningPids: Set<number> = new Set();
   public shouldThrowOnSpawn: Error | null = null;
 
-  async exec(command: string, options: { cwd: string; env?: Record<string, string> }) {
+  async exec(command: ProcessCommand, options: { cwd: string; env?: Record<string, string> }) {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     return { exitCode: 0, stdout: "", stderr: "" };
   }
 
-  async spawn(command: string, options: { cwd: string; env?: Record<string, string> }): Promise<{ pid: number }> {
+  async spawn(
+    command: ProcessCommand,
+    options: { cwd: string; env?: Record<string, string> },
+  ): Promise<{ pid: number }> {
     this.calls.push({ command, cwd: options.cwd, env: options.env as Record<string, string> | undefined });
     if (this.shouldThrowOnSpawn) {
       throw this.shouldThrowOnSpawn;
@@ -202,6 +205,15 @@ describe("Preview Operations", () => {
 
       expect(processExecutor.calls[0].command).toBe('node "/sdk/cli/bin/botanarede.mjs" serve --port 4200');
       expect(processExecutor.calls[0].cwd).toBe("/project");
+    });
+
+    it("hands an argv command to the executor unchanged", async () => {
+      const { deps, processExecutor } = createDeps();
+      const command = ["/opt/my node/bin/node", "/sdk/cli/bin/botanarede.mjs", "serve", "--port", "4200"];
+
+      await startPreview(createPreviewConfig({ port: 4200, command }), deps);
+
+      expect(processExecutor.calls[0].command).toEqual(command);
     });
 
     it("detects already-running process and does not create a duplicate", async () => {

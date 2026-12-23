@@ -6,7 +6,7 @@
  * Actionable reports, truthful state.
  *
  * Manages a single preview dev server per tenant via PID state files.
- * Detects already-running and stale processes. Never creates duplicates.
+ * Detects already-running (verified or still starting) and stale processes; see `startPreview` for the exact rule.
  * Never throws — always resolves with a typed PreviewResult.
  */
 import type { ProcessExecutor } from "./process-executor.js";
@@ -17,8 +17,21 @@ import { PREVIEW_PROBE_PATH, PREVIEW_TOKEN_ENV } from "./preview-types.js";
 /** Mode of the state file: the owner reads and writes it, nobody else. */
 const STATE_FILE_MODE = 0o600;
 
-/** How long `stopPreview` waits for the port to answer its token (ms). */
+/** How long `startPreview` and `stopPreview` wait for the port to answer its token (ms). */
 const PROBE_TIMEOUT_MS = 2000;
+
+/**
+ * Time after `startedAt` during which a live PID that does not answer yet still counts as a preview that is starting,
+ * so a second `start` does not orphan it (ms). Applies to `startPreview` only (shortcut: a fixed grace, not a
+ * readiness handshake; upgrade when the server reports readiness to the state file).
+ */
+const STARTUP_GRACE_MS = 15_000;
+
+/** True when `state` was written less than {@link STARTUP_GRACE_MS} before `now` (a future `startedAt` is not trusted). */
+function isStarting(state: PreviewState, now: number): boolean {
+  const age = now - Date.parse(state.startedAt);
+  return age >= 0 && age < STARTUP_GRACE_MS;
+}
 
 /**
  * Ask 127.0.0.1:`port` for the preview token; null when nothing answers, or the answer is not a token.
@@ -132,6 +145,33 @@ function parseState(json: string, expectedTenantId: string): PreviewState | null
   }
 }
 
+/**
+ * True only when `state.pid` is alive AND `127.0.0.1:<state.port>` answers `state.token`. A live PID alone proves
+ * nothing: the operating system reuses PIDs, and another server may hold the port. Used by `startPreview` and
+ * `stopPreview` so both trust the same evidence.
+ */
+async function isVerifiedPreview(state: PreviewState, deps: PreviewDependencies): Promise<boolean> {
+  if (!deps.processExecutor.isRunning(state.pid)) return false;
+  return (await (deps.probeToken ?? probePreviewToken)(state.port)) === state.token;
+}
+
+/**
+ * Signal the preview of `state` only when it is verified: probe, then probe again right before the signal, and
+ * refuse on any mismatch. The second probe narrows the window in which the preview could exit and its PID be
+ * reused between check and signal; it cannot close it (shortcut: no pidfd or process-start-time check, upgrade
+ * when the platform offers a portable one).
+ *
+ * @returns `stale` when nothing was signalled because the preview is not verified, `killed`, or `kill-failed`.
+ */
+async function signalVerifiedPreview(
+  state: PreviewState,
+  deps: PreviewDependencies,
+): Promise<"stale" | "killed" | "kill-failed"> {
+  if (!(await isVerifiedPreview(state, deps))) return "stale";
+  if (!(await isVerifiedPreview(state, deps))) return "stale";
+  return deps.processExecutor.kill(state.pid) ? "killed" : "kill-failed";
+}
+
 // ---------------------------------------------------------------------------
 // Public Preview Operations
 // ---------------------------------------------------------------------------
@@ -139,9 +179,12 @@ function parseState(json: string, expectedTenantId: string): PreviewState | null
 /**
  * Start a preview dev server for the configured tenant.
  *
- * - If a managed process is already running, returns `already-running`.
- * - If a stale PID is found, removes it and starts fresh.
- * - Never creates a duplicate process.
+ * - If a managed process is already running (alive and its port answers the state's token), or was spawned less than
+ *   15 s ago and is still starting, returns `already-running`.
+ * - If a stale PID is found, or a live PID older than that whose port does not answer the token, removes the state
+ *   and starts fresh; the unverified process is never signalled.
+ * - Never creates a duplicate of a preview it can verify or that is still starting. A preview that is alive but no
+ *   longer answers its token is treated as gone (shortcut: it is left running and untracked).
  * - If state file exists but cannot be read, returns `state-unreadable`.
  * - If state write fails after spawn, kills the process and returns `start-failed`.
  *
@@ -193,9 +236,12 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
     const state = parseState(json, config.tenantId);
 
     if (state !== null) {
-      // Check if the process is still running
-      const running = deps.processExecutor.isRunning(state.pid);
-      if (running) {
+      // A live PID is the running preview when its port answers this state's token, or when it was spawned a moment
+      // ago and may not listen yet (removing its state would orphan it and start a second one)
+      if (
+        (await isVerifiedPreview(state, deps)) ||
+        (isStarting(state, Date.now()) && deps.processExecutor.isRunning(state.pid))
+      ) {
         // Already running — do not create a duplicate
         return {
           action: "already-running",
@@ -205,7 +251,8 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
         };
       }
 
-      // Stale PID — remove state file and continue to start fresh
+      // Stale PID, or a PID that is alive but not this preview (reused, or the port is held by another server).
+      // Remove the state file and continue to start fresh; the unrelated process is never signalled.
       try {
         await deps.filesystem.deleteFile(pidFile);
       } catch {
@@ -356,11 +403,11 @@ export async function stopPreview(
     };
   }
 
-  // Check if process is still running
-  const running = deps.processExecutor.isRunning(state.pid);
+  // Signal the PID only when it is alive and its port answers this preview's token (it may be a reused PID).
+  const outcome = await signalVerifiedPreview(state, deps);
 
-  if (!running) {
-    // Stale PID — remove state
+  if (outcome === "stale") {
+    // Dead PID, or a live one that is not this preview: remove the state, nothing was signalled
     try {
       await deps.filesystem.deleteFile(pidFile);
     } catch {
@@ -373,26 +420,7 @@ export async function stopPreview(
     };
   }
 
-  // The PID is alive, but it may belong to an unrelated process that reused it. Signal it only when the port the
-  // preview was started on answers this preview's token; otherwise the state is stale and nothing is killed.
-  const answered = await (deps.probeToken ?? probePreviewToken)(state.port);
-  if (answered !== state.token) {
-    try {
-      await deps.filesystem.deleteFile(pidFile);
-    } catch {
-      // Best-effort cleanup
-    }
-    return {
-      action: "stale-removed",
-      pid: state.pid,
-      tenantId: config.tenantId,
-    };
-  }
-
-  // Kill the process — check return value
-  const killed = deps.processExecutor.kill(state.pid);
-
-  if (!killed) {
+  if (outcome === "kill-failed") {
     return {
       action: "stop-failed",
       tenantId: config.tenantId,

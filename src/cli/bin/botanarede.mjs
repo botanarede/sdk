@@ -212,8 +212,9 @@ async function handleDev(options) {
 
   const { startPreview, NodeProcessExecutor, NodeFilesystem } = await import("../../operations/index.mjs");
   const stateDir = pathResolve(projectDir, ".cms");
-  // The preview process is this CLI's own loopback static server (no external framework); quoted for paths with spaces.
-  const command = `"${process.execPath}" "${__filename}" serve --port ${port}`;
+  // The preview process is this CLI's own loopback static server (no external framework); argv, so no shell and
+  // paths with spaces need no quoting.
+  const command = [process.execPath, __filename, "serve", "--port", String(port)];
 
   const result = await startPreview(
     { tenantId, projectPath: projectDir, command, port, stateDir },

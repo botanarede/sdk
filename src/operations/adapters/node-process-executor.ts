@@ -1,14 +1,34 @@
 /**
  * Node Process Executor — production adapter using child_process.
  *
- * Architecture: private adapter, not re-exported from package.
+ * Architecture: Node.js adapter, exported from the `/operations` subpath only (not from the root entry).
  * Provides the real implementation of ProcessExecutor for production use.
+ *
+ * No shell is involved: a command is an argv array, and every element reaches the process as one argument, so
+ * `$(...)`, `;`, quotes and spaces in an argument are literal text.
  */
 import { execFile, spawn } from "node:child_process";
-import type { ProcessExecutor, ProcessResult, ProcessOptions, SpawnedProcess } from "../process-executor.js";
+import type {
+  ProcessExecutor,
+  ProcessResult,
+  ProcessOptions,
+  ProcessCommand,
+  SpawnedProcess,
+} from "../process-executor.js";
 
 /** Timeout for spawn event (ms) */
 const SPAWN_TIMEOUT_MS = 10_000;
+
+/**
+ * Split a command into the executable and its arguments.
+ * An array is used as is; a string (deprecated) is split on whitespace, with no quoting and no shell.
+ */
+function toArgv(command: ProcessCommand): readonly [string, ...string[]] {
+  const parts = typeof command === "string" ? command.trim().split(/\s+/) : command;
+  const [executable, ...args] = parts;
+  if (!executable) throw new Error("Empty command");
+  return [executable, ...args];
+}
 
 /**
  * Production ProcessExecutor using Node.js child_process.
@@ -16,13 +36,16 @@ const SPAWN_TIMEOUT_MS = 10_000;
  * Never throws from exec — captures exit code and output streams.
  */
 export class NodeProcessExecutor implements ProcessExecutor {
-  async exec(command: string, options: ProcessOptions): Promise<ProcessResult> {
-    return new Promise<ProcessResult>((resolve) => {
-      // Split command into executable and arguments
-      const parts = command.split(/\s+/);
-      const executable = parts[0];
-      const args = parts.slice(1);
+  async exec(command: ProcessCommand, options: ProcessOptions): Promise<ProcessResult> {
+    let argv: readonly [string, ...string[]];
+    try {
+      argv = toArgv(command);
+    } catch (error) {
+      return { exitCode: 1, stdout: "", stderr: error instanceof Error ? error.message : String(error) };
+    }
+    const [executable, ...args] = argv;
 
+    return new Promise<ProcessResult>((resolve) => {
       const child = execFile(
         executable,
         args,
@@ -30,7 +53,6 @@ export class NodeProcessExecutor implements ProcessExecutor {
           cwd: options.cwd,
           env: { ...process.env, ...options.env },
           maxBuffer: 10 * 1024 * 1024, // 10MB
-          shell: true,
         },
         (error, stdout, stderr) => {
           if (error && "code" in error && typeof error.code === "number") {
@@ -62,23 +84,21 @@ export class NodeProcessExecutor implements ProcessExecutor {
     });
   }
 
-  async spawn(command: string, options: ProcessOptions): Promise<SpawnedProcess> {
-    const parts = command.split(/\s+/);
-    const executable = parts[0];
-    const args = parts.slice(1);
+  async spawn(command: ProcessCommand, options: ProcessOptions): Promise<SpawnedProcess> {
+    const [executable, ...args] = toArgv(command);
+    const label = [executable, ...args].join(" ");
 
     const child = spawn(executable, args, {
       cwd: options.cwd,
       env: { ...process.env, ...options.env },
       detached: true,
       stdio: "ignore",
-      shell: true,
     });
 
     // Wait for the spawn event (or error) with a timeout
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
-        reject(new Error(`Spawn timed out after ${SPAWN_TIMEOUT_MS}ms: ${command}`));
+        reject(new Error(`Spawn timed out after ${SPAWN_TIMEOUT_MS}ms: ${label}`));
       }, SPAWN_TIMEOUT_MS);
 
       child.on("spawn", () => {
@@ -96,7 +116,7 @@ export class NodeProcessExecutor implements ProcessExecutor {
     child.unref();
 
     if (child.pid === undefined) {
-      throw new Error(`Failed to spawn process: ${command}`);
+      throw new Error(`Failed to spawn process: ${label}`);
     }
 
     return { pid: child.pid };
@@ -114,12 +134,12 @@ export class NodeProcessExecutor implements ProcessExecutor {
 
   kill(pid: number): boolean {
     try {
-      // Use negative PID to kill the entire process group (shell:true spawns
-      // a shell that becomes process group leader with detached:true)
+      // Use negative PID to kill the entire process group (detached: true makes the child its group leader,
+      // so grandchildren it started go with it)
       process.kill(-pid, "SIGTERM");
       return true;
     } catch {
-      // Fallback: try killing the shell PID directly
+      // Fallback: try killing the process directly
       try {
         process.kill(pid, "SIGTERM");
         return true;

@@ -7,6 +7,7 @@
  * Preview operations return typed discriminated results; they never throw
  * for expected states (already-running, stale PID, not-running).
  */
+import type { ProcessCommand } from "./process-executor.js";
 
 // ---------------------------------------------------------------------------
 // Preview Configuration
@@ -21,10 +22,10 @@ export interface PreviewConfig {
   /** Absolute path to the project root */
   readonly projectPath: string;
   /**
-   * The command line of the preview process, started detached (the CLI's own loopback static server;
-   * no external framework). Quote paths that may hold spaces.
+   * The preview process, started detached (the CLI's own loopback static server; no external framework): an argv
+   * array, run without a shell. A string is deprecated: it is split on whitespace (see `ProcessCommand`).
    */
-  readonly command: string;
+  readonly command: ProcessCommand;
   /** Port for the development server (default: 3000) */
   readonly port?: number;
   /** Environment variables to pass to the dev server */

@@ -10,6 +10,7 @@
  * effects while preserving the last valid stored configuration.
  */
 import type { TenantConfiguration } from "../schema/index.js";
+import type { ProcessCommand } from "./process-executor.js";
 
 // ---------------------------------------------------------------------------
 // Workflow Stages
@@ -42,7 +43,7 @@ export interface OnboardConfig {
   readonly previewOptions?: {
     readonly projectPath: string;
     /** Command line of the preview process (see `PreviewConfig.command`). */
-    readonly command: string;
+    readonly command: ProcessCommand;
     readonly port?: number;
     readonly env?: Readonly<Record<string, string>>;
     readonly stateDir: string;
@@ -64,7 +65,7 @@ export interface UpdateConfig {
   readonly previewOptions?: {
     readonly projectPath: string;
     /** Command line of the preview process (see `PreviewConfig.command`). */
-    readonly command: string;
+    readonly command: ProcessCommand;
     readonly port?: number;
     readonly env?: Readonly<Record<string, string>>;
     readonly stateDir: string;

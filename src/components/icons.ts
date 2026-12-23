@@ -5,7 +5,18 @@
 import { createElement } from "react";
 import type { ReactElement } from "react";
 
-export type IconName = "instagram" | "whatsapp" | "facebook" | "youtube" | "phone" | "mail";
+export type IconName =
+  | "instagram"
+  | "whatsapp"
+  | "facebook"
+  | "youtube"
+  | "phone"
+  | "mail"
+  | "calendar"
+  | "clock"
+  | "map-pin"
+  | "utensils"
+  | "wine";
 
 type Shape = readonly [tag: "path" | "rect" | "circle", attributes: Readonly<Record<string, string | number>>];
 
@@ -30,6 +41,35 @@ const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   mail: [
     ["rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
     ["path", { d: "M3 7l9 6 9-6" }],
+  ],
+  // The five below follow Lucide (ISC licence), see NOTICE.
+  calendar: [
+    ["path", { d: "M8 2v4" }],
+    ["path", { d: "M16 2v4" }],
+    ["rect", { x: 3, y: 4, width: 18, height: 18, rx: 2 }],
+    ["path", { d: "M3 10h18" }],
+  ],
+  clock: [
+    ["circle", { cx: 12, cy: 12, r: 10 }],
+    ["path", { d: "M12 6v6l4 2" }],
+  ],
+  "map-pin": [
+    [
+      "path",
+      { d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" },
+    ],
+    ["circle", { cx: 12, cy: 10, r: 3 }],
+  ],
+  utensils: [
+    ["path", { d: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" }],
+    ["path", { d: "M7 2v20" }],
+    ["path", { d: "M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" }],
+  ],
+  wine: [
+    ["path", { d: "M8 22h8" }],
+    ["path", { d: "M7 10h10" }],
+    ["path", { d: "M12 15v7" }],
+    ["path", { d: "M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z" }],
   ],
 };
 

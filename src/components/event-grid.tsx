@@ -7,6 +7,8 @@
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { icon } from "./icons.js";
+import type { IconName } from "./icons.js";
 import {
   isLoading,
   isError,
@@ -43,6 +45,15 @@ export function formatEventDate(value: string, locale?: string, timeZone?: strin
   if (Number.isNaN(parsed)) return value;
   return new Intl.DateTimeFormat(locale, { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(
     new Date(parsed),
+  );
+}
+
+/** Decorative icon before a line of text; the text carries the meaning. */
+function iconSpan(name: IconName) {
+  return createElement(
+    "span",
+    { "aria-hidden": true, style: { display: "inline-block", verticalAlign: "-0.15em", marginRight: "0.25rem" } },
+    icon(name, 14),
   );
 }
 
@@ -254,14 +265,18 @@ export function EventGrid(props: CmsComponentProps) {
             createElement(
               "p",
               { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+              iconSpan("calendar"),
               formatEventDate(item.date, locale, timeZone),
-              item.time ? ` • ${item.time}` : "",
+              item.time ? " • " : "",
+              item.time ? iconSpan("clock") : null,
+              item.time ?? "",
             ),
             item.location
               ? createElement(
                   "p",
                   { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
-                  `📍 ${item.location}`,
+                  iconSpan("map-pin"),
+                  item.location,
                 )
               : null,
             item.description

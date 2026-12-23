@@ -38,11 +38,14 @@ export const PACKAGE_FILES = [
   "dist/templates",
   "README.md",
   "LICENSE",
+  // Required by the ISC licence of the Lucide-derived icon shapes shipped in dist/components.
+  "NOTICE",
 ];
 export const PACK_ALLOW_LIST = [
   /^package\.json$/,
   /^README\.md$/,
   /^LICENSE$/,
+  /^NOTICE$/,
   /^dist\/index\.(?:mjs|d\.ts)$/,
   /^dist\/[a-zA-Z0-9_]+-[a-zA-Z0-9_-]+\.(?:mjs|d\.ts)$/,
   /^dist\/(?:contracts|behaviors|interactions|motion|react|components|theme|render)\/index\.(?:mjs|d\.ts)$/,

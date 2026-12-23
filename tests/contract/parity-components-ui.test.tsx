@@ -94,6 +94,20 @@ describe("EventGrid structured data", () => {
     });
   });
 
+  it("starts a date-only item on that calendar day in the venue zone", () => {
+    const [event] = eventJsonLd(
+      [{ id: "e2", title: "Day only", date: "2026-10-03", time: "20:00" }],
+      { type: "Event" },
+      "America/Sao_Paulo",
+    );
+    expect(event).toMatchObject({ startDate: "2026-10-03T20:00:00-03:00" });
+  });
+
+  it("keeps startDate a valid day for a date-only value that rolls over (2026-02-31 is 2026-03-03)", () => {
+    const [event] = eventJsonLd([{ id: "e3", title: "Rolled", date: "2026-02-31" }], { type: "Event" }, "UTC");
+    expect(event).toMatchObject({ startDate: "2026-03-03T00:00:00+00:00" });
+  });
+
   it("is rendered as JSON-LD with the cards, and a see-all link sits next to the heading", () => {
     const { container } = render(
       createElement(EventGrid, {

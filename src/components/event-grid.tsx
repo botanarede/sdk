@@ -35,17 +35,25 @@ interface EventItem {
   link?: string;
 }
 
+/** A calendar day without a time, `YYYY-MM-DD`: it names the same day in every time zone. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Stored date as a day in `locale`/`timeZone`; unchanged when no locale is
- * configured or the value does not parse.
+ * configured or the value does not parse. A date-only value (`YYYY-MM-DD`) is a
+ * calendar day, so it shows as that day in any `timeZone` instead of shifting
+ * with the UTC midnight it parses to.
  */
 export function formatEventDate(value: string, locale?: string, timeZone?: string): string {
   if (!locale) return value;
   const parsed = Date.parse(value);
   if (Number.isNaN(parsed)) return value;
-  return new Intl.DateTimeFormat(locale, { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(
-    new Date(parsed),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: DATE_ONLY.test(value) ? "UTC" : timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(parsed));
 }
 
 /** Decorative icon before a line of text; the text carries the meaning. */
@@ -100,14 +108,17 @@ export function eventJsonLd(
     const parsed = Date.parse(item.date);
     let startDate = item.date;
     if (!Number.isNaN(parsed)) {
-      const day = new Intl.DateTimeFormat("en-CA", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date(parsed));
+      // A date-only value is the calendar day itself; its offset is read at noon UTC of that day.
+      // shortcut: a zone that changes offset within that day gets the offset of noon UTC, upgrade if such a venue appears.
+      const dateOnly = DATE_ONLY.test(item.date);
+      const day = dateOnly
+        ? new Date(parsed).toISOString().slice(0, 10)
+        : new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+            new Date(parsed),
+          );
       const time = item.time && /^\d{2}:\d{2}$/.test(item.time) ? item.time : "00:00";
-      startDate = `${day}T${time}:00${zoneOffset(new Date(parsed), timeZone)}`;
+      const instant = dateOnly ? new Date(parsed + 12 * 3_600_000) : new Date(parsed);
+      startDate = `${day}T${time}:00${zoneOffset(instant, timeZone)}`;
     }
     const location = options.location ?? (item.location ? { "@type": "Place", name: item.location } : undefined);
     return {

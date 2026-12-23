@@ -1,0 +1,182 @@
+# Connectors
+
+`@botanarede/sdk/connectors` holds the contract an integration adapter is written against: shapes only, no network code,
+no endpoint and no provider. `@botanarede/sdk/connectors/testing` holds the conformance kit that proves an adapter
+follows it. Both are framework-free and import only `zod`.
+
+An adapter never reads the environment and never opens a network connection of its own. The host that runs it supplies
+its settings, its opened credentials and a `fetch` bound to one base address; the adapter names only paths.
+
+## Manifest
+
+A manifest declares what an adapter is and what it needs. `defineConnectorManifest()` validates it and returns it typed;
+it does no I/O and throws `ConnectorManifestError` (paths and reasons, never values) for an invalid manifest.
+
+| Field          | Meaning                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| `adapterId`    | Neutral id, `^[a-z][a-z0-9-]{1,63}$`. No provider, product or tenant name.                     |
+| `version`      | The adapter's own version string.                                                              |
+| `contract`     | Integer contract version the manifest was written against (`CONNECTOR_CONTRACT_VERSION`).      |
+| `port`         | The port the adapter implements, with the same pattern as `adapterId` (for example `studio`).  |
+| `capabilities` | Capability ids the adapter serves, from the catalogue below. No duplicates.                    |
+| `settings`     | Fields a deployment or tenant sets. Field keys are unique across `settings` and `credentials`. |
+| `credentials`  | Fields that carry secrets.                                                                     |
+
+```ts
+import { CONNECTOR_CONTRACT_VERSION, defineConnectorManifest } from "@botanarede/sdk/connectors";
+
+export const manifest = defineConnectorManifest({
+  adapterId: "example-studio",
+  version: "1.0.0",
+  contract: CONNECTOR_CONTRACT_VERSION,
+  port: "studio",
+  capabilities: [],
+  settings: [{ key: "endpoint", label: "Endpoint", type: "endpoint", required: true }],
+  credentials: [{ key: "apiKey", label: "API key", type: "secret", required: true }],
+});
+```
+
+## Fields and config parsing
+
+A field is `{ key, label, type, required, options? }`. `key` matches `^[a-z][a-zA-Z0-9]{0,63}$`.
+
+| Type       | Value                                                                       |
+| ---------- | --------------------------------------------------------------------------- |
+| `text`     | String, at most 1000 characters.                                            |
+| `integer`  | Safe integer.                                                               |
+| `select`   | One of `options`, which a `select` field requires and no other type allows. |
+| `secret`   | String, at most 4096 characters. Write-only: a host never shows it back.    |
+| `endpoint` | A short id (`^[a-z0-9][a-z0-9_-]{0,63}$`) the host resolves. Never a URL.   |
+
+`parseConnectorConfig(manifest, { settings, credentials })` returns `{ ok: true, settings, credentials }` or
+`{ ok: false, errors }`. Each error is `{ field: "settings.<key>" | "credentials.<key>", code }` with `code` one of
+`required`, `invalid_type` and `invalid_value`. Only declared keys are read, and an error never carries the value. A
+missing, `null` or empty value counts as absent. The platform API and a self-hosted host call the same function.
+
+## Capability catalogue and naming
+
+A capability id is `<domain>.<collection>.<method>`: three camelCase segments, matching
+`^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*){2}$`. The method follows the standard method names of the
+[API Improvement Proposals](https://google.aip.dev/130) (`list`, `get`, `create`, `update`, `delete`), plus `search` and
+`cancel` where no standard method fits. Each catalogue entry is `{ id, effect }` with `effect` `read` or `write`.
+
+The catalogue is append-only. An id never changes meaning; a breaking change is a new id. `STUDIO_CAPABILITIES`:
+
+| Id                            | Effect  |
+| ----------------------------- | ------- |
+| `studio.sessions.list`        | `read`  |
+| `studio.plans.list`           | `read`  |
+| `studio.members.search`       | `read`  |
+| `studio.contracts.list`       | `read`  |
+| `studio.leads.create`         | `write` |
+| `studio.trialBookings.create` | `write` |
+
+An id is added to the catalogue together with the port method that serves it.
+
+## List shape
+
+Every list capability takes `{ pageSize?, pageToken? }` and returns `{ items, nextPageToken?, totalSize? }`.
+
+- `pageSize` is an integer of at least 1. The default is 50 unless a capability documents another; a value above 100 is
+  lowered to 100 (`normalizeListInput()` does both).
+- `nextPageToken` is an opaque, non-empty string. The last page has none.
+- Filters are typed input fields next to these two. A filter expression string is never accepted.
+
+`ListInputSchema`, `listOutputSchema(item)` and `normalizeListInput()` implement the shape.
+
+## Error codes
+
+A port answers a provider's reply with a code instead of throwing. `CONNECTOR_ERROR_CODES` is closed and append-only:
+
+| Code                 | Meaning                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| `invalid_key`        | The provider refused the credentials.                                   |
+| `invalid_key_format` | The provider refused the credentials as malformed.                      |
+| `rate_limited`       | The provider asked the caller to slow down.                             |
+| `unreachable`        | No usable answer: network failure, timeout, redirect or a server error. |
+| `provider_error`     | Any other failure of the provider's answer.                             |
+
+## The host fetch
+
+`ConnectorFetch` is `(path, init?) => Promise<ConnectorFetchResult>`. The result is `{ kind: "ok", status, body }` (a
+parsed JSON body), `{ kind: "invalid", status }` (an answer whose body is not JSON) or one of `redirect`, `timeout`,
+`too_large` and `network`. It never throws. A path starts with a single `/` and holds no fragment; the host binds it to
+its one base address.
+
+`ConnectorContext` is `{ settings, credentials, fetch }`: everything the host injects into one adapter call.
+
+## The studio port
+
+`StudioSystemPort` has `capabilities()` and `testRead(context)`. `testRead` answers `{ kind: "ok", count }` or
+`{ kind: <error code> }` and never throws for a provider's answer. The result carries no credential, token, header or
+provider text.
+
+## Conformance kit
+
+`runConformance(port, fake?, options?)` returns `{ passed, checks }`, where each check is `{ name, ok, detail? }`. It
+imports no test framework: assert on `report.passed` (or on the failing check names) in any runner. `detail` names what
+failed and never carries a value read from the adapter.
+
+```ts
+import { runConformance, createStudioFake } from "@botanarede/sdk/connectors/testing";
+import { it, expect } from "vitest";
+
+it("follows the connector contract", async () => {
+  const report = await runConformance(port, createStudioFake(), { manifest });
+  expect(report.checks.filter((check) => !check.ok)).toEqual([]);
+});
+```
+
+| Check                                              | Fails when                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                  |
+| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                |
+| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                               |
+| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                |
+| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                       |
+| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count. |
+| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                           |
+| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                |
+| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                             |
+| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000.                                                                 |
+| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                 |
+
+The list checks run for each entry of `options.lists`, a `{ name, list }` pair. Give the subject more than 100 items so
+the page-size check can observe the lowering; `createStudioFakeList(total)` is a correct list function over synthetic
+items.
+
+### The studio fake
+
+`createStudioFake(options?)` returns a scripted `ConnectorFetch` with synthetic data only. Each scenario (`ok` or one error
+code) has one or more variants, and the kit runs every variant and expects the same result from each. A variant is a list
+of answers given in call order; the last answer repeats. `fake.script(scenario, variant = 0)` selects one and clears
+`fake.calls`, the recorded `{ path, init }` of every request. `fake.context(manifest)` builds a `ConnectorContext` with
+synthetic settings and credentials for a manifest.
+
+| Scenario             | Default variants                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `ok`                 | A `200` with `{ token }`, then a `200` with `{ items }` of three entries.                    |
+| `invalid_key`        | Status 401 with no JSON body; status 401 with a JSON body.                                   |
+| `invalid_key_format` | Status 422 with no JSON body; status 422 with a JSON body.                                   |
+| `rate_limited`       | Status 429 with no JSON body; status 429 with a JSON body.                                   |
+| `unreachable`        | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
+| `provider_error`     | Status 400 with no JSON body; status 400 with a JSON body; `too_large`.                      |
+
+An adapter whose provider answers in another shape scripts its own variants and states what they stand for:
+
+```ts
+const fake = createStudioFake({
+  answers: {
+    ok: [
+      [
+        { kind: "ok", status: 200, body: { session: "synthetic-session" } },
+        { kind: "ok", status: 200, body: { rows: [{}, {}] } },
+      ],
+    ],
+  },
+  expectedCount: 2,
+  sensitive: ["synthetic-session"],
+});
+```
+
+`sensitive` lists values (such as a token inside a scripted answer) that must never appear in a result.

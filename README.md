@@ -14,18 +14,20 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Entry points
 
-| Import                                 | Contents                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| `@botanarede/sdk`                      | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO |
-| `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors   |
-| `@botanarede/sdk/behaviors`            | Framework-free behaviours core: dispatch, static handlers, manifest, gate    |
-| `@botanarede/sdk/react`                | Provider and hooks                                                           |
-| `@botanarede/sdk/components`           | Props-driven React presentation blocks                                       |
-| `@botanarede/sdk/theme`                | Design tokens and presets                                                    |
-| `@botanarede/sdk/operations`           | Local build/preview and Node adapters (no host deploy)                       |
-| `@botanarede/sdk/render`               | Render engine (`renderRelease`, `renderPage`)                                |
-| `@botanarede/sdk/render/engine`        | The same engine with its React pair inlined, for server-side rendering       |
-| `@botanarede/sdk/render/engine-assets` | The browser runtime bundle and icon shipped with the package                 |
+| Import                                 | Contents                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| `@botanarede/sdk`                      | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO    |
+| `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors      |
+| `@botanarede/sdk/behaviors`            | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
+| `@botanarede/sdk/react`                | Provider and hooks                                                              |
+| `@botanarede/sdk/components`           | Props-driven React presentation blocks                                          |
+| `@botanarede/sdk/theme`                | Design tokens and presets                                                       |
+| `@botanarede/sdk/operations`           | Local build/preview and Node adapters (no host deploy)                          |
+| `@botanarede/sdk/render`               | Render engine (`renderRelease`, `renderPage`)                                   |
+| `@botanarede/sdk/render/engine`        | The same engine with its React pair inlined, for server-side rendering          |
+| `@botanarede/sdk/render/engine-assets` | The browser runtime bundle and icon shipped with the package                    |
+| `@botanarede/sdk/connectors`           | Connector contracts: manifest, config parsing, capability catalogue, list shape |
+| `@botanarede/sdk/connectors/testing`   | Conformance kit and scripted fake for connector adapters (no test framework)    |
 
 ## Peer dependencies
 

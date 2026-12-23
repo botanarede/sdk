@@ -33,6 +33,7 @@ export const PACKAGE_FILES = [
   "dist/operations",
   "dist/render",
   "dist/dock",
+  "dist/connectors",
   "dist/forms",
   "dist/cli",
   "dist/templates",
@@ -52,6 +53,7 @@ export const PACK_ALLOW_LIST = [
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/react\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/connectors\/index\.(?:mjs|d\.ts)$/,
   /^dist\/forms\/index\.(?:mjs|d\.ts)$/,
   /^dist\/behaviors\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/index\.(?:mjs|d\.ts)$/,
@@ -350,6 +352,7 @@ async function main() {
       manifest.name + "/motion",
       manifest.name + "/operations",
       manifest.name + "/dock",
+      manifest.name + "/connectors",
     ];
     stage = "import core entries";
     importEntries(core);

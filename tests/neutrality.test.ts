@@ -107,3 +107,30 @@ describe("neutrality guard", () => {
     expect(result.stdout).toContain("TENANT_DENYLIST unset");
   });
 });
+
+describe("connector contracts scan", () => {
+  it.each([
+    ["platform route", 'const path = "/api/internal/thing";', "platform route"],
+    ["vault word", "// the vault opens the pair", "vault or credential-opening flow"],
+    ["decrypt word", "const plain = decryptPair(row);", "vault or credential-opening flow"],
+    ["AAD word", "// AAD binds the tenant", "vault or credential-opening flow"],
+    ["variable name", 'const name = "STUDIO_SYSTEM_BASE_URL";', "secret or variable name"],
+    ["secret name", 'const name = "studio-system-login-path";', "secret or variable name"],
+    ["URL literal", 'const base = "https://example.test/v1";', "URL or host literal"],
+    ["IP literal", 'const base = "10.0.0.1";', "URL or host literal"],
+    ["registry word", "// the adapter registry holds create()", "registry internals"],
+  ])("fails on a %s in src/connectors", async (_name, content, label) => {
+    const result = await runFixture({ "src/connectors/leak.ts": `${content}\n` });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`src/connectors/leak.ts:1: connector contract reveals implementation (${label})`);
+  });
+
+  it("passes neutral connector sources and does not apply the scan outside src/connectors", async () => {
+    const result = await runFixture({
+      "src/connectors/ok.ts": "export const CONNECTOR_CONTRACT_VERSION = 1; // shapes only\n",
+      "src/other/vault.ts": 'export const route = "/api/x"; // vault registry\n',
+      "docs/connectors.md": "The registry and the vault live in the platform.\n",
+    });
+    expect(result.status).toBe(0);
+  });
+});

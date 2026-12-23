@@ -13,6 +13,7 @@ const CORE_SUBPATHS = [
   "@botanarede/sdk",
   "@botanarede/sdk/contracts",
   "@botanarede/sdk/behaviors",
+  "@botanarede/sdk/connectors",
   "@botanarede/sdk/forms",
   "@botanarede/sdk/interactions",
   "@botanarede/sdk/motion",

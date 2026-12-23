@@ -437,6 +437,36 @@ describe("Preview Operations", () => {
       expect(written.token).not.toBe(TOKEN);
     });
 
+    it("does not orphan a live preview that was spawned a moment ago and does not listen yet", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      processExecutor.addRunning(4242);
+      const starting = { ...liveState(4242), startedAt: new Date(Date.now() - 1000).toISOString() };
+      filesystem.files.set(stateFilePath(config), JSON.stringify(starting));
+
+      const result = await startPreview(config, { ...deps, probeToken: async () => null });
+
+      expect(result).toEqual({ action: "already-running", pid: 4242, port: 3456, tenantId: "test-tenant" });
+      expect(processExecutor.calls.length).toBe(0);
+      expect(filesystem.files.has(stateFilePath(config))).toBe(true);
+    });
+
+    it("does not give a fresh state to a dead PID or a future startedAt", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      const fresh = new Date().toISOString();
+      const future = new Date(Date.now() + 3_600_000).toISOString();
+      processExecutor.addRunning(4243);
+      for (const [pid, startedAt] of [
+        [4242, fresh],
+        [4243, future],
+      ] as const) {
+        filesystem.files.set(stateFilePath(config), JSON.stringify({ ...liveState(pid), startedAt }));
+        const result = await startPreview(config, { ...deps, probeToken: async () => null });
+        expect(result.action).toBe("started");
+      }
+    });
+
     it("reports already-running when the recorded port answers the state's token", async () => {
       const { deps, processExecutor, filesystem } = createDeps();
       const config = createPreviewConfig();

@@ -6,7 +6,7 @@
  * Actionable reports, truthful state.
  *
  * Manages a single preview dev server per tenant via PID state files.
- * Detects already-running and stale processes. Never creates duplicates.
+ * Detects already-running (verified or still starting) and stale processes; see `startPreview` for the exact rule.
  * Never throws — always resolves with a typed PreviewResult.
  */
 import type { ProcessExecutor } from "./process-executor.js";
@@ -17,8 +17,21 @@ import { PREVIEW_PROBE_PATH, PREVIEW_TOKEN_ENV } from "./preview-types.js";
 /** Mode of the state file: the owner reads and writes it, nobody else. */
 const STATE_FILE_MODE = 0o600;
 
-/** How long `stopPreview` waits for the port to answer its token (ms). */
+/** How long `startPreview` and `stopPreview` wait for the port to answer its token (ms). */
 const PROBE_TIMEOUT_MS = 2000;
+
+/**
+ * Time after `startedAt` during which a live PID that does not answer yet still counts as a preview that is starting,
+ * so a second `start` does not orphan it (ms). Applies to `startPreview` only (shortcut: a fixed grace, not a
+ * readiness handshake; upgrade when the server reports readiness to the state file).
+ */
+const STARTUP_GRACE_MS = 15_000;
+
+/** True when `state` was written less than {@link STARTUP_GRACE_MS} before `now` (a future `startedAt` is not trusted). */
+function isStarting(state: PreviewState, now: number): boolean {
+  const age = now - Date.parse(state.startedAt);
+  return age >= 0 && age < STARTUP_GRACE_MS;
+}
 
 /**
  * Ask 127.0.0.1:`port` for the preview token; null when nothing answers, or the answer is not a token.
@@ -166,10 +179,12 @@ async function signalVerifiedPreview(
 /**
  * Start a preview dev server for the configured tenant.
  *
- * - If a managed process is already running (alive and its port answers the state's token), returns
- *   `already-running`.
- * - If a stale PID is found, or a live PID whose port does not answer the token, removes the state and starts fresh.
- * - Never creates a duplicate process.
+ * - If a managed process is already running (alive and its port answers the state's token), or was spawned less than
+ *   15 s ago and is still starting, returns `already-running`.
+ * - If a stale PID is found, or a live PID older than that whose port does not answer the token, removes the state
+ *   and starts fresh; the unverified process is never signalled.
+ * - Never creates a duplicate of a preview it can verify or that is still starting. A preview that is alive but no
+ *   longer answers its token is treated as gone (shortcut: it is left running and untracked).
  * - If state file exists but cannot be read, returns `state-unreadable`.
  * - If state write fails after spawn, kills the process and returns `start-failed`.
  *
@@ -221,8 +236,12 @@ export async function startPreview(config: PreviewConfig, deps: PreviewDependenc
     const state = parseState(json, config.tenantId);
 
     if (state !== null) {
-      // A live PID is the running preview only when its port answers this state's token
-      if (await isVerifiedPreview(state, deps)) {
+      // A live PID is the running preview when its port answers this state's token, or when it was spawned a moment
+      // ago and may not listen yet (removing its state would orphan it and start a second one)
+      if (
+        (await isVerifiedPreview(state, deps)) ||
+        (isStarting(state, Date.now()) && deps.processExecutor.isRunning(state.pid))
+      ) {
         // Already running — do not create a duplicate
         return {
           action: "already-running",

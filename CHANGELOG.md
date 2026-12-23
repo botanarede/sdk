@@ -10,13 +10,14 @@ Start trusts a live PID only when its port answers the preview token (audit item
 
 - `startPreview` reported `already-running` for any live PID in the state file, so a PID reused by an unrelated
   process, or a port held by a foreign server, blocked a new preview. It now reports `already-running` only when the
-  PID is alive and `127.0.0.1:<port>` answers the state's token; otherwise it removes the state, signals nothing and
-  starts a fresh preview.
+  PID is alive and `127.0.0.1:<port>` answers the state's token (or the state is under 15 s old, see below);
+  otherwise it removes the state, signals nothing and starts a fresh preview.
 - `startPreview` and `stopPreview` share one verification (alive, and the port answers the token). `stopPreview`
   verifies twice, the second time right before the signal, and refuses to signal on any mismatch, which narrows the
   window in which the preview exits and its PID is reused between the check and the signal.
-- A preview that has spawned but does not yet listen counts as unverified, so a second `start` in that moment starts
-  another preview instead of reporting `already-running`.
+- A live PID whose state was written less than 15 s ago counts as a preview that is still starting: a second `start`
+  reports `already-running` instead of orphaning it. After that, a live PID that does not answer the token is treated
+  as gone: `start` removes the state and starts a new preview, and the old process is left running and untracked.
 
 ## 0.1.5 - 2026-12-23
 

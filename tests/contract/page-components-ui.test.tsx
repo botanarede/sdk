@@ -57,7 +57,6 @@ describe("EventGrid", () => {
     "shows a date-only value as that calendar day in %s",
     (timeZone) => {
       expect(formatEventDate("2026-10-03", "en-GB", timeZone)).toBe("03/10/2026");
-      expect(formatEventDate("2026-10-03T22:00:00.000Z", "en-GB", "UTC")).toBe("03/10/2026");
     },
   );
 

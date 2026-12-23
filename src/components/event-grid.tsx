@@ -7,6 +7,7 @@
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { isPlainCssValue } from "../core/css-value.js";
 import { icon } from "./icons.js";
 import type { IconName } from "./icons.js";
 import {
@@ -181,8 +182,9 @@ export function EventGrid(props: CmsComponentProps) {
   const moreLinkAtBottom = props.moreLinkPosition === "bottom";
   // Look options, all absent by default (the markup is then unchanged): title colours, an italic card title, a
   // full-width uppercase card button and the "more" link drawn as a button.
-  const titleColor = props.titleColor as string | undefined;
-  const cardTitleColor = props.cardTitleColor as string | undefined;
+  // A colour that is not a plain CSS value is ignored (the default stays): `renderRelease` does not run the contract.
+  const titleColor = isPlainCssValue(props.titleColor) ? props.titleColor : undefined;
+  const cardTitleColor = isPlainCssValue(props.cardTitleColor) ? props.cardTitleColor : undefined;
   const cardTitleItalic = props.cardTitleItalic === true;
   const blockTicketButton = props.ticketButton === "block";
   const moreLinkLinkStyle =

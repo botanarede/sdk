@@ -7,6 +7,7 @@
  * Architecture: concrete contracts derived from current production code.
  */
 import { z } from "zod";
+import { isPlainCssValue } from "../core/css-value.js";
 import type { ComponentContract } from "./component-contract.js";
 
 // ---------------------------------------------------------------------------
@@ -111,11 +112,8 @@ const GallerySectionSchema = z.object({
   images: z.array(GalleryImageItemSchema),
 });
 
-/** A plain CSS value (colour): the same rule as the theme's: no quote, `;`, braces, angle brackets, backslash or `url(`. */
-const PlainCssValueSchema = z
-  .string()
-  .regex(/^[#A-Za-z0-9(),.%\s/-]{1,64}$/, "Not a plain CSS value")
-  .refine((value) => !/url\s*\(/i.test(value), "Not a plain CSS value");
+/** A plain CSS value (colour): the theme's rule, shared in `core/css-value`. */
+const PlainCssValueSchema = z.string().refine(isPlainCssValue, "Not a plain CSS value");
 
 const QuickLinkSchema = z.object({
   label: z.string(),

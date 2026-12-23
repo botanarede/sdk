@@ -61,6 +61,12 @@ describe("EventGrid look options", () => {
     }
   });
 
+  it("ignores a colour that is not a plain CSS value when rendered without validation", () => {
+    const unsafe = html({ titleColor: "red;background:url(x)", cardTitleColor: "" });
+    expect(unsafe).toBe(html());
+    expect(html({ titleColor: "red\\", cardTitleColor: 'a"b' })).toBe(html());
+  });
+
   it("accepts the options in the contract and refuses unknown variants and unsafe colours", () => {
     const parse = (extra: Record<string, unknown>) => EventGridContract.configSchema.safeParse(extra).success;
     expect(

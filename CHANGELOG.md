@@ -81,7 +81,7 @@ EventGrid look options.
 
 - New optional `EventGrid` props, all absent by default (the markup is then byte for byte as before): `titleColor`
   (the section title) and `cardTitleColor` (the card titles) take a plain CSS value (the theme's rule: no quote, `;`,
-  braces, angle brackets or `url(`); `cardTitleItalic: true` sets the card titles in italic; `ticketButton: "block"`
+  braces, angle brackets, backslash or `url(`; the component ignores a value that breaks it); `cardTitleItalic: true` sets the card titles in italic; `ticketButton: "block"`
   draws the ticket button full width with uppercase text; `moreLinkVariant: "button"` draws the "more" link as an
   accent button, in both positions. They are section props, not theme keys: the engine and the theme are unchanged.
 

@@ -7,6 +7,7 @@
  * File shape of the operator's private file and of the stored document: `{ "site": SiteSettings, "tenant": TenantConfiguration }`.
  */
 import { z } from "zod";
+import { isPlainCssValue } from "../core/css-value.js";
 import { SURFACE_NAMES, TenantConfigurationSchema } from "./tenant-config.js";
 
 // ---------------------------------------------------------------------------
@@ -27,10 +28,7 @@ const FAMILY_NAME = /^[A-Za-z0-9 _-]{1,64}$/;
 export const GENERIC_FONT_FAMILIES = ["serif", "sans-serif", "monospace", "cursive", "system-ui"] as const;
 const GENERIC_FAMILY = new Set<string>(GENERIC_FONT_FAMILIES);
 /** A plain CSS value (colour): no quote, `;`, braces, angle brackets or backslash, and no `url(`. */
-const CSS_VALUE = z
-  .string()
-  .regex(/^[#A-Za-z0-9(),.%\s/-]{1,64}$/, "Not a plain CSS value")
-  .refine((value) => !/url\s*\(/i.test(value), "Not a plain CSS value");
+const CSS_VALUE = z.string().refine(isPlainCssValue, "Not a plain CSS value");
 
 const FontFaceSchema = z
   .object({

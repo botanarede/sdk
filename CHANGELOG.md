@@ -15,6 +15,14 @@ Icons in EventGrid.
   (map-pin). The text is unchanged, except that the location's `📍` emoji gives way to the map-pin icon. No new prop.
   A page without an `EventGrid` renders byte for byte as before.
 
+Scaffold version range.
+
+- `botanarede init` writes `"@botanarede/sdk": "^<version of the running SDK>"` into the new project's
+  `package.json` (it wrote `^0.0.0`, which no published version satisfies, so `npm install` failed with ETARGET).
+  `ScaffoldDependencies` gains the required `sdkVersion` field; the bin reads it from the package's own
+  `package.json`. New `pnpm verify:consumer` (also a CI step) checks a new project from the packed tarball: init,
+  install, build, dev answers 200, stop.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

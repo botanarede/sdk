@@ -87,6 +87,12 @@ function resolveTemplatesDir() {
   return pathResolve(__dirname, "..", "..", "templates");
 }
 
+/** The version of the package this CLI ships in (the bin is at dist/cli/bin/, the package.json three levels up). */
+async function readSdkVersion() {
+  const raw = await readFile(pathResolve(__dirname, "..", "..", "..", "package.json"), "utf-8");
+  return JSON.parse(raw).version;
+}
+
 /** The site document file of a project. */
 const SITE_FILE = "site.json";
 
@@ -148,10 +154,11 @@ async function handleInit(options) {
   const { siteProblems } = await import("../../operations/index.mjs");
   const engine = await loadEngine();
   const checkDocument = (document) => siteProblems(document, engine);
+  const sdkVersion = await readSdkVersion();
 
   const result = await scaffoldProject(
     { targetDir, template, projectName },
-    { filesystem, templatesDir, checkDocument },
+    { filesystem, templatesDir, checkDocument, sdkVersion },
   );
 
   if (!result.ok) {

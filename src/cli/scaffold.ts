@@ -25,7 +25,7 @@ const TEMPLATE_FILES: Record<TemplateId, string> = {
   "hello-world": "hello-world.json",
 };
 
-function generatePackageJson(projectName: string): string {
+function generatePackageJson(projectName: string, sdkVersion: string): string {
   return `${JSON.stringify(
     {
       name: projectName,
@@ -33,7 +33,7 @@ function generatePackageJson(projectName: string): string {
       private: true,
       type: "module",
       scripts: { dev: `${CLI_BIN_NAME} dev`, build: `${CLI_BIN_NAME} build` },
-      dependencies: { [SDK_PACKAGE_NAME]: "^0.0.0" },
+      dependencies: { [SDK_PACKAGE_NAME]: `^${sdkVersion}` },
     },
     null,
     2,
@@ -55,6 +55,8 @@ export interface ScaffoldDependencies {
   readonly filesystem: FilesystemPort;
   /** Absolute path to the templates directory */
   readonly templatesDir: string;
+  /** The running SDK's own version; the generated project depends on `^<sdkVersion>`. */
+  readonly sdkVersion: string;
   /**
    * The engine's checks of a site document (`checkExportConfig`, logo-only rules, a trial render); empty = valid.
    * Injected because the CLI entry may not import the render engine (boundary rules).
@@ -127,7 +129,7 @@ export async function scaffoldProject(config: ScaffoldConfig, deps: ScaffoldDepe
   const name = projectName ?? template;
   const files: ReadonlyArray<readonly [string, string]> = [
     ["site.json", raw],
-    ["package.json", generatePackageJson(name)],
+    ["package.json", generatePackageJson(name, deps.sdkVersion)],
     [".gitignore", generateGitignore()],
   ];
   const filesCreated: string[] = [];

@@ -156,10 +156,10 @@ async function isVerifiedPreview(state: PreviewState, deps: PreviewDependencies)
 }
 
 /**
- * Signal the preview of `state` only when it is verified: probe, then probe again right before the signal, and
- * refuse on any mismatch. The second probe narrows the window in which the preview could exit and its PID be
- * reused between check and signal; it cannot close it (shortcut: no pidfd or process-start-time check, upgrade
- * when the platform offers a portable one).
+ * Signal the preview of `state` only when it is verified: probe, probe again, re-check liveness synchronously after
+ * the last await, then signal with no await in between; refuse on any mismatch. This narrows the window in which the
+ * preview could exit and its PID be reused between check and signal; it cannot close it (shortcut: no pidfd or
+ * process-start-time check, upgrade when the platform offers a portable one).
  *
  * @returns `stale` when nothing was signalled because the preview is not verified, `killed`, or `kill-failed`.
  */
@@ -169,6 +169,8 @@ async function signalVerifiedPreview(
 ): Promise<"stale" | "killed" | "kill-failed"> {
   if (!(await isVerifiedPreview(state, deps))) return "stale";
   if (!(await isVerifiedPreview(state, deps))) return "stale";
+  // Last check after the last await: liveness again, and the signal follows with nothing asynchronous in between.
+  if (!deps.processExecutor.isRunning(state.pid)) return "stale";
   return deps.processExecutor.kill(state.pid) ? "killed" : "kill-failed";
 }
 

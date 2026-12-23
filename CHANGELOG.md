@@ -18,6 +18,9 @@ Start trusts a live PID only when its port answers the preview token (audit item
 - A live PID whose state was written less than 15 s ago counts as a preview that is still starting: a second `start`
   reports `already-running` instead of orphaning it. After that, a live PID that does not answer the token is treated
   as gone: `start` removes the state and starts a new preview, and the old process is left running and untracked.
+- `stopPreview` re-checks that the PID is alive after its last token probe and signals with no asynchronous step in
+  between. A preview that exits while the second probe is in flight is reported `stale-removed` and nothing is
+  signalled.
 
 `botanarede init` pins the exact SDK version (audit item R-001).
 

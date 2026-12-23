@@ -131,6 +131,7 @@
     "format": "prettier --write .",
     "build": "tsdown && node scripts/build-render-runtime.mjs && node scripts/normalize-declarations.mjs && node scripts/copy-templates.mjs && node scripts/copy-cli.mjs && node scripts/validate-templates.mjs",
     "verify": "node scripts/verify-boundaries.mjs && node scripts/verify-artifacts.mjs && node scripts/verify-neutrality.mjs && node scripts/verify-package.mjs && node scripts/verify-cli.mjs",
+    "verify:consumer": "node scripts/verify-consumer.mjs",
     "prepublishOnly": "pnpm verify && node scripts/verify-package.mjs --release"
   },
   "dependencies": {

@@ -56,6 +56,9 @@ jobs:
       - run: pnpm test
       - run: pnpm verify
 
+      # A new project from the packed tarball: init, install, build, dev answers 200, stop (needs the npm registry).
+      - run: pnpm verify:consumer
+
       - name: Pack listing
         run: npm pack --dry-run 2>&1 | sed -n '/Tarball Contents/,/Tarball Details/p'
 

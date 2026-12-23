@@ -103,7 +103,10 @@ const noProblems = () => [] as string[];
 describe("scaffoldProject", () => {
   let filesystem: InMemoryFilesystem;
   const templatesDir = "/templates";
-  const deps = () => ({ filesystem, templatesDir, checkDocument: noProblems });
+  const SDK_VERSION = (
+    JSON.parse(readFileSync(resolve(__dirname, "../../package.json"), "utf8")) as { version: string }
+  ).version;
+  const deps = () => ({ filesystem, templatesDir, sdkVersion: SDK_VERSION, checkDocument: noProblems });
 
   beforeEach(() => {
     filesystem = new InMemoryFilesystem();
@@ -132,7 +135,8 @@ describe("scaffoldProject", () => {
     const pkgJson = JSON.parse(filesystem.getFile("/projects/new-site/package.json")!);
     expect(pkgJson.name).toBe("my-site");
     expect(pkgJson.scripts).toEqual({ dev: `${CLI_BIN_NAME} dev`, build: `${CLI_BIN_NAME} build` });
-    expect(pkgJson.dependencies).toEqual({ [SDK_PACKAGE_NAME]: "^0.0.0" });
+    expect(pkgJson.dependencies).toEqual({ [SDK_PACKAGE_NAME]: `^${SDK_VERSION}` });
+    expect(pkgJson.dependencies[SDK_PACKAGE_NAME]).not.toBe("^0.0.0");
     expect(pkgJson.devDependencies).toBeUndefined();
     expect(JSON.stringify(pkgJson)).not.toContain("next");
 
@@ -177,7 +181,7 @@ describe("scaffoldProject", () => {
   it("fails with TEMPLATE_VALIDATION_FAILED when the engine checks report a problem and writes nothing", async () => {
     const result = await scaffoldProject(
       { targetDir: "/projects/new-site", template: "hello-world" },
-      { filesystem, templatesDir, checkDocument: () => ["logo-only: no sections"] },
+      { filesystem, templatesDir, sdkVersion: SDK_VERSION, checkDocument: () => ["logo-only: no sections"] },
     );
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -229,7 +233,7 @@ describe("scaffoldProject", () => {
     };
     const result = await scaffoldProject(
       { targetDir: "/projects/broken", template: "hello-world" },
-      { filesystem: smartFailingFs, templatesDir, checkDocument: noProblems },
+      { filesystem: smartFailingFs, templatesDir, sdkVersion: SDK_VERSION, checkDocument: noProblems },
     );
     expect(result.ok).toBe(false);
     if (result.ok) return;

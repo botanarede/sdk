@@ -122,6 +122,10 @@
       "types": "./dist/connectors/index.d.ts",
       "import": "./dist/connectors/index.mjs"
     },
+    "./connectors/testing": {
+      "types": "./dist/connectors/testing/index.d.ts",
+      "import": "./dist/connectors/testing/index.mjs"
+    },
     "./forms": {
       "types": "./dist/forms/index.d.ts",
       "import": "./dist/forms/index.mjs"

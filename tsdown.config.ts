@@ -135,6 +135,16 @@ export default defineConfig([
     },
   },
   {
+    // Conformance kit for connector adapters: no test framework, no network. Imports only zod.
+    entry: { "connectors/testing/index": "src/connectors/testing/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Framework-free dock core: state, keyboard map and static markup.
     entry: { "dock/index": "src/dock/index.ts" },
     format: "esm",

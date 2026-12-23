@@ -53,7 +53,7 @@ export const PACK_ALLOW_LIST = [
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/react\/index\.(?:mjs|d\.ts)$/,
-  /^dist\/connectors\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/connectors\/(?:testing\/)?index\.(?:mjs|d\.ts)$/,
   /^dist\/forms\/index\.(?:mjs|d\.ts)$/,
   /^dist\/behaviors\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/index\.(?:mjs|d\.ts)$/,
@@ -353,6 +353,7 @@ async function main() {
       manifest.name + "/operations",
       manifest.name + "/dock",
       manifest.name + "/connectors",
+      manifest.name + "/connectors/testing",
     ];
     stage = "import core entries";
     importEntries(core);

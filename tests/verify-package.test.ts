@@ -81,6 +81,8 @@ describe("pack allow-list and implementation signatures", () => {
     "dist/theme/index.mjs",
     "dist/connectors/index.mjs",
     "dist/connectors/index.d.ts",
+    "dist/connectors/testing/index.mjs",
+    "dist/connectors/testing/index.d.ts",
     "dist/dock/index.mjs",
     "dist/dock/index.d.ts",
     "dist/dock/react/index.mjs",

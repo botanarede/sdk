@@ -21,6 +21,10 @@ const EXPECTED_EXPORTS = {
   "./dock": { types: "./dist/dock/index.d.ts", import: "./dist/dock/index.mjs" },
   "./dock/react": { types: "./dist/dock/react/index.d.ts", import: "./dist/dock/react/index.mjs" },
   "./connectors": { types: "./dist/connectors/index.d.ts", import: "./dist/connectors/index.mjs" },
+  "./connectors/testing": {
+    types: "./dist/connectors/testing/index.d.ts",
+    import: "./dist/connectors/testing/index.mjs",
+  },
   "./forms": { types: "./dist/forms/index.d.ts", import: "./dist/forms/index.mjs" },
 };
 

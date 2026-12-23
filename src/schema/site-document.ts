@@ -128,6 +128,14 @@ const HeroSchema = z
   })
   .strict();
 
+/** Page layout tokens: one integer the engine writes into closed CSS, never a CSS value from the document. */
+const LayoutSchema = z
+  .object({
+    /** The page content column width in px (960 to 1600); the header and footer stay full width. Absent: no column. */
+    contentWidth: z.number().int().min(960).max(1600).optional(),
+  })
+  .strict();
+
 export const ThemeSchema = z
   .object({
     /** `@font-face` rules for supplied WOFF2 assets. */
@@ -154,6 +162,8 @@ export const ThemeSchema = z
     footer: ChromeSurfaceSchema.optional(),
     /** The hero carousel's title colour and size and arrow style. Absent: the carousel looks as before. */
     hero: HeroSchema.optional(),
+    /** The page content column: sections sit in a centred column of `contentWidth` px. Absent: sections use the full width. */
+    layout: LayoutSchema.optional(),
     /** Motion preset: `standard` switches on the SDK's short transitions and focus ring; `none` or absent emits nothing. */
     motion: z.enum(["none", "standard"]).optional(),
   })

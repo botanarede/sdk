@@ -7,6 +7,7 @@
  */
 import { createElement, Fragment } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { safeHref } from "../core/safe-href.js";
 import { isLoading, isError, getErrorMessage, css, loadingStyle, errorStyle, externalLinkProps } from "./helpers.js";
 import { icon } from "./icons.js";
 
@@ -27,7 +28,7 @@ export function FloatingContact(props: CmsComponentProps) {
     );
   }
 
-  const href = props.href as string | undefined;
+  const href = safeHref(props.href);
   const label = props.label as string | undefined;
   const iconName = (props.icon as "whatsapp" | "phone" | "mail" | undefined) ?? "phone";
   if (!href || !label) return null;

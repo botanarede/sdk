@@ -7,6 +7,7 @@
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { safeHref } from "../core/safe-href.js";
 import {
   isLoading,
   isError,
@@ -98,7 +99,7 @@ export function TextMedia(props: CmsComponentProps) {
               "a",
               {
                 key: index,
-                href: link.href,
+                href: safeHref(link.href),
                 ...externalLinkProps(link.href),
                 style: { ...linkStyle, fontWeight: 600 },
               },

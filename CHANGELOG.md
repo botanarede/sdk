@@ -85,6 +85,18 @@ EventGrid look options.
   draws the ticket button full width with uppercase text; `moreLinkVariant: "button"` draws the "more" link as an
   accent button, in both positions. They are section props, not theme keys: the engine and the theme are unchanged.
 
+Link scheme allowlist (F-005).
+
+- One internal allowlist (`src/core/safe-href.ts`, not exported from an entry) now guards every anchor `href` that
+  comes from a document: `http`, `https`, `mailto`, `tel`, relative targets and `#` fragments pass unchanged;
+  `javascript:`, `data:`, `vbscript:` and every other scheme are refused, including spellings a browser reads as the
+  same scheme (case, leading or embedded control characters and spaces). A refused link renders without `href`
+  (`EventGrid` card title and ticket button, `FloatingContact` and the footer map link and map image link are dropped
+  instead). The sinks are the `EventGrid` more link, card title and ticket button, `HeroCarousel` call to action and
+  actions, `CtaBanner`, `LunchSection`, `TextMedia`, `FloatingContact`, `AlbumGrid`, the `SiteFooter` quick, social,
+  map and restricted links, and the site header menu and sheet. A document whose links are all allowed renders byte
+  for byte as before. This is output hardening: who may publish a document stays decided by the backend.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

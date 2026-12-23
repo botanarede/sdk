@@ -8,6 +8,7 @@ import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
 import { isPlainCssValue } from "../core/css-value.js";
+import { safeHref } from "../core/safe-href.js";
 import { icon } from "./icons.js";
 import type { IconName } from "./icons.js";
 import {
@@ -207,7 +208,7 @@ export function EventGrid(props: CmsComponentProps) {
           { style: { textAlign: "center" as const, marginTop: "1.5rem" } },
           createElement(
             "a",
-            { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+            { href: safeHref(moreLink.href), ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
             moreLink.label,
           ),
         )
@@ -235,7 +236,7 @@ export function EventGrid(props: CmsComponentProps) {
           moreLink && !moreLinkAtBottom
             ? createElement(
                 "a",
-                { href: moreLink.href, ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
+                { href: safeHref(moreLink.href), ...externalLinkProps(moreLink.href), style: moreLinkLinkStyle },
                 moreLink.label,
               )
             : null,
@@ -298,7 +299,7 @@ export function EventGrid(props: CmsComponentProps) {
                   ...(cardTitleItalic ? { fontStyle: "italic" } : {}),
                 },
               },
-              item.link
+              safeHref(item.link)
                 ? createElement(
                     "a",
                     { href: item.link, style: { color: cardTitleColor ?? css.text, textDecoration: "none" } },
@@ -326,7 +327,7 @@ export function EventGrid(props: CmsComponentProps) {
             item.description
               ? createElement("p", { style: { fontSize: "0.875rem", color: css.text } }, item.description)
               : null,
-            item.link && ticketLabel
+            safeHref(item.link) && ticketLabel
               ? createElement(
                   "a",
                   {

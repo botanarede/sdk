@@ -9,6 +9,7 @@
  */
 import { createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
+import Markdown from "react-markdown";
 import { SiteDocument, type SectionData, type SitePayload } from "../site-app.js";
 import { readDataFile } from "./data-file.js";
 import { refreshBindings } from "./data-refresh.js";
@@ -21,7 +22,16 @@ if (node?.textContent) {
   const onReady = (update: (data: SectionData) => void) => {
     void refreshBindings(payload, update, { read: readDataFile, now: () => new Date() });
   };
-  hydrateRoot(document, createElement(SiteDocument, { lang: document.documentElement.lang, payload, api, onReady }), {
+  // The bundle inlines react-markdown, so the browser renders Markdown exactly as the server did.
+  const renderMarkdown = (markdown: string) => createElement(Markdown, { children: markdown });
+  const tree = createElement(SiteDocument, {
+    lang: document.documentElement.lang,
+    payload,
+    api,
+    onReady,
+    renderMarkdown,
+  });
+  hydrateRoot(document, tree, {
     onRecoverableError: (error) => console.error("CMS_HYDRATION_MISMATCH", error),
     onUncaughtError: (error) => console.error("CMS_UNCAUGHT", error),
   });

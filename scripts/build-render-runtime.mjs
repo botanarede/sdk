@@ -94,6 +94,8 @@ await build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   alias: { "react-dom/server": "react-dom/server.edge" },
   deps: { alwaysBundle: [/.*/] },
+  // The Markdown renderer is a dynamic import in the source (an optional peer); the engine inlines it into one module.
+  outputOptions: { codeSplitting: false },
   outExtensions: () => ({ js: ".mjs" }),
 });
 const engineFiles = (await readdir(engineOut)).sort();

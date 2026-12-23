@@ -42,6 +42,7 @@ import {
 } from "./seo.js";
 import { INERT_API } from "./inert-api.js";
 import { danglingEngineUrls, normalizeBasePath, prefixHtmlUrls, prefixPayloadUrls, prefixUrl } from "./base-path.js";
+import { renderMarkdownServer } from "./markdown-renderer.js";
 import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
@@ -691,7 +692,14 @@ function documentHtml(
     `<style>${themeCss(document.site, prepared.surfaces, prepared.reveals, pageId, prepared.basePath)}</style>` +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
-  const tree = renderToString(createElement(SiteDocumentTree, { lang: document.site.locale, payload, api: INERT_API }));
+  const tree = renderToString(
+    createElement(SiteDocumentTree, {
+      lang: document.site.locale,
+      payload,
+      api: INERT_API,
+      renderMarkdown: renderMarkdownServer,
+    }),
+  );
   const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prefixUrl(prepared.basePath, prepared.runtimePath)}"></script>`;
   // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
   const headAt = tree.indexOf("<head>");

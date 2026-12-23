@@ -29,13 +29,13 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Peer dependencies
 
-| Peer             | Version    | Required for                                         |
-| ---------------- | ---------- | ---------------------------------------------------- |
-| `zod`            | `^4.0.0`   | Every entry                                          |
-| `react`          | `>=19`     | `/react`, `/components`, `/render` (optional)        |
-| `react-dom`      | `>=19`     | `/react`, `/components`, `/render` (optional)        |
-| `react-markdown` | `>=10`     | Markdown blocks in `/components` (optional)          |
-| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional) |
+| Peer             | Version    | Required for                                                                     |
+| ---------------- | ---------- | -------------------------------------------------------------------------------- |
+| `zod`            | `^4.0.0`   | Every entry                                                                      |
+| `react`          | `>=19`     | `/react`, `/components`, `/render` (optional)                                    |
+| `react-dom`      | `>=19`     | `/react`, `/components`, `/render` (optional)                                    |
+| `react-markdown` | `>=10`     | `/react` (`CmsMarkdown`); `/render` for pages with a Markdown section (optional) |
+| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                             |
 
 ## Behaviours
 

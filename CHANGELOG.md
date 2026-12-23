@@ -23,6 +23,20 @@ Scaffold version range.
   `package.json`. New `pnpm verify:consumer` (also a CI step) checks a new project from the packed tarball: init,
   install, build, dev answers 200, stop.
 
+Fix: `react-markdown` stays an optional peer for `/render`.
+
+- `@botanarede/sdk/render` no longer fails with `Cannot find package 'react-markdown'` when that peer is not installed.
+  The engine loads it once at import time (a top-level `await` of a dynamic import) and only a missing package is
+  tolerated. With the peer installed the rendered output is byte for byte the same, as is the browser runtime's
+  behaviour (the runtime bundle inlines react-markdown; its hashed file name changes with the engine source). A page
+  with a `MarkdownPage` section rendered without the peer fails with a message naming `react-markdown`; a page
+  without one renders.
+- `SiteDocumentProps` gains the optional `renderMarkdown`, which the host passes to render `MarkdownPage` sections.
+- `@botanarede/sdk/react` still needs `react-markdown`: `CmsMarkdown` is exported from that entry and imports it
+  statically. The README peer table now says so. `/components`, `/render/engine` (react-markdown inlined) and the
+  framework-free entries do not need it.
+- A packed-tarball test imports every entry with only the required peers and checks the result per entry.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

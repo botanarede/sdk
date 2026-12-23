@@ -18,7 +18,6 @@ import { CmsProvider } from "../react/cms-provider.js";
 import { useStaticBehaviorEnvironment } from "../react/use-static-behavior-environment.js";
 import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
 import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
-import Markdown from "react-markdown";
 import {
   SITE_CHROME_CSS,
   SITE_CHROME_CURRENT_CSS,
@@ -85,17 +84,18 @@ export interface SiteDocumentProps {
   readonly api: CmsApiClient;
   /** Browser: called once after mount with a setter that replaces the bound data of sections. */
   readonly onReady?: (update: (data: SectionData) => void) => void;
+  /** The Markdown renderer (react-markdown defaults, no raw HTML) of `MarkdownPage` sections; the host supplies it. */
+  readonly renderMarkdown?: (markdown: string) => ReactNode;
 }
 
 const EMPTY_SERVICES = Object.freeze({}) as never;
-
-const renderMarkdown = (markdown: string): ReactNode => createElement(Markdown, { children: markdown });
 
 function componentMap(
   locale: string,
   api: CmsApiClient,
   basePath: string | undefined,
   apiConfigured: boolean,
+  renderMarkdown: ((markdown: string) => ReactNode) | undefined,
 ): ComponentMap {
   const map: Record<string, ComponentType<CmsComponentProps>> = {};
   for (const [name, value] of Object.entries(Components)) {
@@ -103,8 +103,10 @@ function componentMap(
   }
   // The SDK markdown renderer (react-markdown defaults, no raw HTML), as `CmsMarkdown`.
   const MarkdownPage = map.MarkdownPage!;
-  map.MarkdownPage = (props: CmsComponentProps) =>
-    createElement(MarkdownPage, { ...props, renderMarkdown: renderMarkdown } as CmsComponentProps);
+  if (renderMarkdown) {
+    map.MarkdownPage = (props: CmsComponentProps) =>
+      createElement(MarkdownPage, { ...props, renderMarkdown } as CmsComponentProps);
+  }
   map.DeclaredForm = (props: CmsComponentProps) =>
     createElement(DeclaredForm, { locale, ...(props as unknown as Omit<DeclaredFormProps, "api">), api });
   // Card links carry the release base path, so they are right without JavaScript too.
@@ -168,16 +170,18 @@ function PageContent({
   payload,
   api,
   data,
+  renderMarkdown,
 }: {
   readonly payload: SitePayload;
   readonly api: CmsApiClient;
   readonly data: SectionData;
+  readonly renderMarkdown: ((markdown: string) => ReactNode) | undefined;
 }) {
   // apiConfigured is true when payload.apiHeaders is present (from thread), false otherwise.
   const apiConfigured = !!payload.apiHeaders;
   const components = useMemo(
-    () => componentMap(payload.locale, api, payload.basePath, apiConfigured),
-    [payload.locale, payload.basePath, api, apiConfigured],
+    () => componentMap(payload.locale, api, payload.basePath, apiConfigured, renderMarkdown),
+    [payload.locale, payload.basePath, api, apiConfigured, renderMarkdown],
   );
   // The static engine builds its environment from the handler registry, never an empty one.
   const environment = useStaticBehaviorEnvironment();
@@ -193,12 +197,12 @@ function PageContent({
 }
 
 /** The body children of a page, as the reference site's layout renders them. */
-export function SiteBody({ payload, api, onReady }: SiteDocumentProps): ReactNode {
+export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocumentProps): ReactNode {
   const [data, setData] = useState<SectionData>({});
   useEffect(() => {
     onReady?.((next) => setData((current) => ({ ...current, ...next })));
   }, [onReady]);
-  const content = createElement(PageContent, { payload, api, data });
+  const content = createElement(PageContent, { payload, api, data, renderMarkdown });
   const { chrome } = payload;
   // The route page's own route (a not-found page has no plan): the same on the server and in the browser.
   const route = payload.plan?.route;
@@ -266,7 +270,12 @@ export function SiteDocument(props: SiteDocumentProps & { readonly lang: string 
     createElement(
       "body",
       null,
-      createElement(SiteBody, { payload: props.payload, api: props.api, onReady: props.onReady }),
+      createElement(SiteBody, {
+        payload: props.payload,
+        api: props.api,
+        onReady: props.onReady,
+        renderMarkdown: props.renderMarkdown,
+      }),
     ),
   );
 }

@@ -110,12 +110,13 @@ describe("neutrality guard", () => {
 
 describe("connector contracts scan", () => {
   it.each([
-    ["platform route", "const path = `${base}/api/thing`;", "platform route"],
-    ["vault word", "// vault x", "vault or credential-opening flow"],
-    ["decrypt word", "const plain = decryptThing();", "vault or credential-opening flow"],
-    ["AAD word", "// AAD x", "vault or credential-opening flow"],
-    ["variable name", 'const name = "STUDIO_SYSTEM_EXAMPLE";', "secret or variable name"],
-    ["secret name", 'const name = "studio-system-example";', "secret or variable name"],
+    ["quoted route literal", 'const path = "/things/list";', "route literal"],
+    ["single-segment route literal", 'const path = "/things";', "route literal"],
+    ["single-segment templated route literal", "const path = `${base}/things`;", "route literal"],
+    ["templated route literal", "const path = `${base}/things/list`;", "route literal"],
+    ["vault word", "// vault x", "credential-storage vocabulary"],
+    ["decrypt word", "const plain = decryptThing();", "credential-storage vocabulary"],
+    ["environment read", "const value = process.env.EXAMPLE_VALUE;", "environment read"],
     ["URL literal", 'const base = "https://example.test/v1";', "URL or host literal"],
     ["IP literal", 'const base = "10.0.0.1";', "URL or host literal"],
     ["registry word", "// the adapter registry holds create()", "registry internals"],
@@ -125,10 +126,25 @@ describe("connector contracts scan", () => {
     expect(result.stderr).toContain(`src/connectors/leak.ts:1: connector contract reveals implementation (${label})`);
   });
 
+  it("fails on a platform name that only the denylist supplies, without echoing it", async () => {
+    const result = await runFixture(
+      { "src/connectors/names.ts": 'const name = "ACME_WIDGET_TOKEN";\n' },
+      "acme_widget_",
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("src/connectors/names.ts:1: contains denylist entry #1");
+    expect(result.stderr.toLowerCase()).not.toContain("acme_widget");
+  });
+
+  it("passes the same source when the denylist does not list the name", async () => {
+    const result = await runFixture({ "src/connectors/names.ts": 'const name = "ACME_WIDGET_TOKEN";\n' });
+    expect(result.status).toBe(0);
+  });
+
   it("passes neutral connector sources and does not apply the scan outside src/connectors", async () => {
     const result = await runFixture({
       "src/connectors/ok.ts": "export const CONNECTOR_CONTRACT_VERSION = 1; // shapes only\n",
-      "src/other/vault.ts": 'export const route = "/api/x"; // vault registry\n',
+      "src/other/vault.ts": 'export const route = "/things/x"; // vault registry\n',
       "docs/connectors.md": "The registry and the vault live in the platform.\n",
     });
     expect(result.status).toBe(0);

@@ -4,6 +4,20 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.1.7 - 2026-12-23
+
+Connector contracts and a conformance kit, both optional.
+
+- New subpath `@botanarede/sdk/connectors`: the contract an integration adapter is written against. It carries the
+  connector manifest and field schemas (`defineConnectorManifest`, `parseConnectorConfig`), the capability catalogue
+  and its naming rule, the shared list input and output shape, the closed set of error codes, the host `fetch` type and
+  the studio port. Shapes only: no network code, no endpoint, and it imports only `zod`.
+- New subpath `@botanarede/sdk/connectors/testing`: a runner-agnostic conformance kit (`runConformance`) that proves an
+  adapter follows the contract, plus a scripted studio fake (`createStudioFake`, `createStudioFakeList`) with synthetic
+  data. No test framework and no network.
+- `docs/connectors.md` documents the contract and the kit; the README lists both subpaths.
+- A consumer who does not import these subpaths is unaffected.
+
 ## 0.1.6 - 2026-12-23
 
 Start trusts a live PID only when its port answers the preview token (audit item R-002).

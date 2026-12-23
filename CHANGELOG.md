@@ -4,6 +4,20 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## Unreleased
+
+Start trusts a live PID only when its port answers the preview token (audit item R-002).
+
+- `startPreview` reported `already-running` for any live PID in the state file, so a PID reused by an unrelated
+  process, or a port held by a foreign server, blocked a new preview. It now reports `already-running` only when the
+  PID is alive and `127.0.0.1:<port>` answers the state's token; otherwise it removes the state, signals nothing and
+  starts a fresh preview.
+- `startPreview` and `stopPreview` share one verification (alive, and the port answers the token). `stopPreview`
+  verifies twice, the second time right before the signal, and refuses to signal on any mismatch, which narrows the
+  window in which the preview exits and its PID is reused between the check and the signal.
+- A preview that has spawned but does not yet listen counts as unverified, so a second `start` in that moment starts
+  another preview instead of reporting `already-running`.
+
 ## 0.1.5 - 2026-12-23
 
 Stop kills only the preview it started.

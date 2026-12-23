@@ -56,6 +56,13 @@ Fix: `react-markdown` stays an optional peer for `/render`.
   framework-free entries do not need it.
 - A packed-tarball test imports every entry with only the required peers and checks the result per entry.
 
+EventGrid date-only values.
+
+- Fix: an event `date` written as a day only (`YYYY-MM-DD`) now shows as that calendar day in any `timeZone`.
+  It used to parse as UTC midnight and, in a zone west of UTC such as `America/Sao_Paulo`, showed the day before. The
+  schema.org `startDate` follows the same rule (the day itself, with the zone's offset). A value with a time is
+  unchanged.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

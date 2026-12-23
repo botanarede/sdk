@@ -77,6 +77,14 @@ EventGrid date-only values.
   schema.org `startDate` follows the same rule (the day itself, with the zone's offset). A value with a time is
   unchanged.
 
+EventGrid look options.
+
+- New optional `EventGrid` props, all absent by default (the markup is then byte for byte as before): `titleColor`
+  (the section title) and `cardTitleColor` (the card titles) take a plain CSS value (the theme's rule: no quote, `;`,
+  braces, angle brackets or `url(`); `cardTitleItalic: true` sets the card titles in italic; `ticketButton: "block"`
+  draws the ticket button full width with uppercase text; `moreLinkVariant: "button"` draws the "more" link as an
+  accent button, in both positions. They are section props, not theme keys: the engine and the theme are unchanged.
+
 ## 0.1.4 - 2026-12-22
 
 First public release.

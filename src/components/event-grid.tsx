@@ -179,7 +179,24 @@ export function EventGrid(props: CmsComponentProps) {
   const structuredData = props.structuredData as EventStructuredData | undefined;
   const moreLink = props.moreLink as { label: string; href: string } | undefined;
   const moreLinkAtBottom = props.moreLinkPosition === "bottom";
-  const moreLinkLinkStyle = { color: css.accent, fontWeight: 600 };
+  // Look options, all absent by default (the markup is then unchanged): title colours, an italic card title, a
+  // full-width uppercase card button and the "more" link drawn as a button.
+  const titleColor = props.titleColor as string | undefined;
+  const cardTitleColor = props.cardTitleColor as string | undefined;
+  const cardTitleItalic = props.cardTitleItalic === true;
+  const blockTicketButton = props.ticketButton === "block";
+  const moreLinkLinkStyle =
+    props.moreLinkVariant === "button"
+      ? {
+          display: "inline-block",
+          padding: "0.5rem 1rem",
+          borderRadius: "0.375rem",
+          backgroundColor: css.accent,
+          color: css.accentContrast,
+          fontWeight: 600,
+          textDecoration: "none",
+        }
+      : { color: css.accent, fontWeight: 600 };
   // The link under the grid, centred; with the default position it sits in the heading row instead.
   const bottomLink =
     moreLink && moreLinkAtBottom
@@ -206,7 +223,13 @@ export function EventGrid(props: CmsComponentProps) {
               flexWrap: "wrap" as const,
             },
           },
-          heading ? createElement("h2", { style: headingStyle }, heading) : null,
+          heading
+            ? createElement(
+                "h2",
+                { style: titleColor ? { ...headingStyle, color: titleColor } : headingStyle },
+                heading,
+              )
+            : null,
           moreLink && !moreLinkAtBottom
             ? createElement(
                 "a",
@@ -264,11 +287,19 @@ export function EventGrid(props: CmsComponentProps) {
             { style: { padding: "1rem" } },
             createElement(
               "h3",
-              { style: { fontWeight: 600, fontSize: "1rem", marginBottom: "0.5rem" } },
+              {
+                style: {
+                  fontWeight: 600,
+                  fontSize: "1rem",
+                  marginBottom: "0.5rem",
+                  ...(cardTitleColor ? { color: cardTitleColor } : {}),
+                  ...(cardTitleItalic ? { fontStyle: "italic" } : {}),
+                },
+              },
               item.link
                 ? createElement(
                     "a",
-                    { href: item.link, style: { color: css.text, textDecoration: "none" } },
+                    { href: item.link, style: { color: cardTitleColor ?? css.text, textDecoration: "none" } },
                     item.title,
                   )
                 : item.title,
@@ -311,6 +342,14 @@ export function EventGrid(props: CmsComponentProps) {
                       borderRadius: "4px",
                       textDecoration: "none",
                       fontSize: "0.875rem",
+                      ...(blockTicketButton
+                        ? {
+                            display: "block",
+                            boxSizing: "border-box" as const,
+                            textAlign: "center" as const,
+                            textTransform: "uppercase" as const,
+                          }
+                        : {}),
                     },
                   },
                   ticketLabel,

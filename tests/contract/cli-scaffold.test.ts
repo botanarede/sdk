@@ -135,8 +135,9 @@ describe("scaffoldProject", () => {
     const pkgJson = JSON.parse(filesystem.getFile("/projects/new-site/package.json")!);
     expect(pkgJson.name).toBe("my-site");
     expect(pkgJson.scripts).toEqual({ dev: `${CLI_BIN_NAME} dev`, build: `${CLI_BIN_NAME} build` });
-    expect(pkgJson.dependencies).toEqual({ [SDK_PACKAGE_NAME]: `^${SDK_VERSION}` });
-    expect(pkgJson.dependencies[SDK_PACKAGE_NAME]).not.toBe("^0.0.0");
+    expect(pkgJson.dependencies).toEqual({ [SDK_PACKAGE_NAME]: SDK_VERSION });
+    expect(pkgJson.dependencies[SDK_PACKAGE_NAME]).not.toMatch(/^[\^~]/);
+    expect(pkgJson.dependencies[SDK_PACKAGE_NAME]).not.toBe("0.0.0");
     expect(pkgJson.devDependencies).toBeUndefined();
     expect(JSON.stringify(pkgJson)).not.toContain("next");
 

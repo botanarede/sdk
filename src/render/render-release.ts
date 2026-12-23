@@ -515,6 +515,8 @@ function themeCss(
     declarations.push(`--cms-hero-width:${hero.width ?? HERO_DEFAULT_WIDTH}px`);
     declarations.push(`--cms-hero-radius:${HERO_RADII[hero.radius ?? "sm"]}`);
   }
+  const contentWidth = theme?.layout?.contentWidth;
+  if (contentWidth !== undefined) declarations.push(`--cms-content-width:${contentWidth}px`);
   if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
   if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
 
@@ -553,6 +555,12 @@ function themeCss(
     (hero?.arrows === "light"
       ? `${HERO_SELECTOR}>button{background:var(--cms-hero-arrow-bg)!important;color:var(--cms-hero-arrow-color)!important}`
       : "");
+  // The column is `<main>` after the site header, so it exists only in the full kind (the logo-only kind has no header),
+  // and it keeps 1rem from each screen edge. The header and footer are not in it, and the page background stays on `body`.
+  const contentColumn =
+    contentWidth !== undefined
+      ? ".site-header~main{width:min(var(--cms-content-width),100% - 2rem);margin-inline:auto}"
+      : "";
   const surfaceRules = surfaces.map((name) => {
     const set = theme?.surfaces?.[name] ?? {};
     const variables = SURFACE_COLOR_KEYS.filter((key) => set[key] !== undefined).map(
@@ -562,7 +570,7 @@ function themeCss(
   });
   // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
   const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
+  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
 }
 
 const escapeAttribute = (value: string): string =>

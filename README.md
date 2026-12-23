@@ -112,6 +112,15 @@ plus one page rule on the carousel, only for `contained`; `width` and `radius` d
 clipped to the radius and the arrows, dots and overlay stay inside the box. The carousel's height stays its own
 `height` prop. The slide change and the mobile image are unchanged.
 
+`site.theme.layout.contentWidth` (optional, an integer in px, 960 to 1600) puts the page sections in a centred column of
+that width. The engine emits `--cms-content-width` and one page rule on the `<main>` that follows the site header
+(`min(contentWidth, 100% - 2rem)`, so it keeps 1rem from each screen edge: 358 px at 390 px). The header and footer stay
+full width and the page background, which sits on `body`, shows on both sides. A logo-only release has no site header,
+so the rule does not apply to it. There is no other key under `layout`, and a value outside the range or not an integer
+refuses the document. Without `layout` the page renders as before. A `full` hero fills the column; a `contained` hero is
+its own `width` (`min(width, 100% - 2rem)`) inside the column, so with a content width use a `full` hero to align it
+with the sections.
+
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
 the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,

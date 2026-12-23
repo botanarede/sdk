@@ -15,6 +15,16 @@ Process executor without a shell.
   no longer do. `PreviewConfig.command` and the workflow `previewOptions.command` accept the same `ProcessCommand`.
   `botanarede dev` passes an argv array. Processes still start detached and are stopped by process group.
 
+Contained page content width.
+
+- New optional `site.theme.layout.contentWidth`: an integer in px, 960 to 1600; the `layout` object is strict and has no
+  other key. When it is set the engine emits `--cms-content-width:<n>px` and one rule,
+  `.site-header~main{width:min(var(--cms-content-width),100% - 2rem);margin-inline:auto}`, after the hero rules: the
+  sections sit in a centred column that keeps 1rem from each screen edge, the header and footer stay full width and
+  the page background shows on both sides. A logo-only release has no site header, so the rule does not apply to it.
+  A `full` hero fills the column; use it with a content width. A document without `layout` renders byte for byte as
+  before.
+
 Icons in EventGrid.
 
 - The internal icon set (`src/components/icons.ts`, not exported) gains `calendar`, `clock`, `map-pin`, `utensils` and

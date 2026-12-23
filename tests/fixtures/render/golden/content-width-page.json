@@ -1,0 +1,161 @@
+{
+  "files": {
+    "/404.html": "84c444ea326be6ff504430c659d7bfac03f862fbe465eb3ccef50aa9ae6bdd66",
+    "/_cms/static/runtime.20254f270996e29b.js": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
+    "/contact.html": "010a4a11b79894f2fbc7bdfc00a0f388c2f3fa468a5eadf316f1948787f6ca94",
+    "/icon.svg": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
+    "/index.html": "3c26497cac1b920ed425c3b306ff5bbd3733128f9c76c2b8ddb2f61ef980a315",
+    "/lunch.html": "f54b42ffb1c0f82a67faae107a8f43eaf39602d59a63803f86113e389a10a76d",
+    "/members.html": "b4cd4fd14f89b4daffbd2888e7210763353abd28c948fb7994b0d199f88d4d0f",
+    "/menu.html": "128235abd76b501b7da445c9e79baa5e99b63dfd01fefcf4130b1b78f076c39b",
+    "/robots.txt": "8a45767137df3216eb261a8a2d3b9241eadda1d13ae2d136d1d6c44c0737a4c9",
+    "/sitemap.xml": "a7b33e54e215002abb9774098efb57b12878890c38ab68b74ed2225bfcedb903",
+    "/cms-release.json": "548daf5b8a4a40e8a43db192f636615688a597a65409d123b258e6f7c57cbe3c"
+  },
+  "manifest": {
+    "schema": 4,
+    "release": {
+      "id": "eacaccfad137677352263ca4170647f12c530b2a1eaade7c123dae483963193d",
+      "tenantId": "tenant-a",
+      "revision": 7,
+      "configRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "engineVersion": "0.0.0-test",
+      "kind": "full",
+      "builtAt": "2026-12-09T13:00:00.000Z",
+      "dataRevision": 3
+    },
+    "site": {
+      "origin": "https://tenant-a.example.test"
+    },
+    "files": {
+      "/404.html": {
+        "sha256": "84c444ea326be6ff504430c659d7bfac03f862fbe465eb3ccef50aa9ae6bdd66",
+        "bytes": 5254,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/_cms/static/runtime.20254f270996e29b.js": {
+        "sha256": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
+        "bytes": 24,
+        "type": "text/javascript; charset=utf-8",
+        "cache": "immutable"
+      },
+      "/contact.html": {
+        "sha256": "010a4a11b79894f2fbc7bdfc00a0f388c2f3fa468a5eadf316f1948787f6ca94",
+        "bytes": 12590,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/icon.svg": {
+        "sha256": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
+        "bytes": 42,
+        "type": "image/svg+xml",
+        "cache": "page"
+      },
+      "/index.html": {
+        "sha256": "3c26497cac1b920ed425c3b306ff5bbd3733128f9c76c2b8ddb2f61ef980a315",
+        "bytes": 13289,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/lunch.html": {
+        "sha256": "f54b42ffb1c0f82a67faae107a8f43eaf39602d59a63803f86113e389a10a76d",
+        "bytes": 7741,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/members.html": {
+        "sha256": "b4cd4fd14f89b4daffbd2888e7210763353abd28c948fb7994b0d199f88d4d0f",
+        "bytes": 7514,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/menu.html": {
+        "sha256": "128235abd76b501b7da445c9e79baa5e99b63dfd01fefcf4130b1b78f076c39b",
+        "bytes": 10598,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/robots.txt": {
+        "sha256": "8a45767137df3216eb261a8a2d3b9241eadda1d13ae2d136d1d6c44c0737a4c9",
+        "bytes": 94,
+        "type": "text/plain; charset=utf-8",
+        "cache": "page"
+      },
+      "/sitemap.xml": {
+        "sha256": "a7b33e54e215002abb9774098efb57b12878890c38ab68b74ed2225bfcedb903",
+        "bytes": 346,
+        "type": "application/xml; charset=utf-8",
+        "cache": "page"
+      }
+    },
+    "routes": {
+      "/": "/index.html",
+      "/menu": "/menu.html",
+      "/lunch": "/lunch.html",
+      "/contact": "/contact.html",
+      "/members": "/members.html"
+    },
+    "notFound": "/404.html",
+    "urlStyle": {
+      "cleanUrls": true,
+      "trailingSlash": false
+    },
+    "redirects": [
+      {
+        "from": "/old-menu",
+        "to": "/menu",
+        "status": 301
+      }
+    ],
+    "headerSets": {
+      "security": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-YVHXOiMvT5LDGp/HJ+id6q/s9GJMagJ4LQu2EYlEZDQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      }
+    },
+    "headerRules": [
+      {
+        "match": "/**",
+        "set": "security"
+      },
+      {
+        "match": "/_cms/static/**",
+        "cache": "immutable"
+      },
+      {
+        "match": "/_cms/data/**",
+        "cache": "data",
+        "noindex": true
+      },
+      {
+        "match": "/cms-release.json",
+        "cache": "no-cache",
+        "noindex": true
+      }
+    ],
+    "proxies": [
+      {
+        "pathPrefix": "/api/",
+        "upstream": "platform-api",
+        "required": true,
+        "cache": "no-store",
+        "noindex": true
+      }
+    ],
+    "requires": [
+      "headers",
+      "redirects",
+      "proxy",
+      "cleanUrls",
+      "notFound"
+    ],
+    "inlineScriptHashes": [
+      "sha256-YVHXOiMvT5LDGp/HJ+id6q/s9GJMagJ4LQu2EYlEZDQ="
+    ]
+  }
+}

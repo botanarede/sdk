@@ -139,7 +139,7 @@ describe("parseConnectorConfig", () => {
     ]);
   });
 
-  it.each(["https://example.test", "a/b", "host:8080", "Primary", " primary", "a b"])(
+  it.each(["https://example.test", "a/b", "host:8080", "Primary", " primary", "a b", "api.example.test", "10.0.0.1"])(
     "refuses the endpoint value %j (an id, never a URL)",
     (endpoint) => {
       const result = parseConnectorConfig(manifest(), { ...valid, settings: { endpoint } });
@@ -171,6 +171,21 @@ describe("parseConnectorConfig", () => {
 
   it("ignores inherited keys and non-object input", () => {
     const inherited = Object.create({ endpoint: "primary" }) as Record<string, unknown>;
-    expect(parseConnectorConfig(manifest(), { settings: inherited, credentials: "x" }).ok).toBe(false);
+    const result = parseConnectorConfig(manifest(), { settings: inherited, credentials: "x" });
+    expect(result.ok ? [] : result.errors).toEqual([
+      { field: "settings.endpoint", code: "required" },
+      { field: "credentials.publicKey", code: "required" },
+      { field: "credentials.privateKey", code: "required" },
+    ]);
+  });
+
+  it("keeps a prototype-named key from reaching the prototype of the result", () => {
+    const hand = {
+      settings: [{ key: "__proto__", label: "P", type: "text", required: false }],
+      credentials: [],
+    } as const;
+    const input = JSON.parse('{"settings":{"__proto__":"x"}}') as { settings: unknown };
+    const result = parseConnectorConfig(hand as unknown as ConnectorManifest, input);
+    expect(result.ok && Object.getPrototypeOf(result.settings)).toBeNull();
   });
 });

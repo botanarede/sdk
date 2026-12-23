@@ -45,7 +45,7 @@ const PLANNING_WORD_PATTERN = /\b(?:story|stories|epic)\b/i;
 // vault or credential-opening vocabulary, no secret or variable name, no host, and no registry internals.
 const CONNECTOR_SCOPE = /^src\/connectors\//;
 export const CONNECTOR_PATTERNS = [
-  { name: "platform route", pattern: /["'`]\/api\//i },
+  { name: "platform route", pattern: /(?<![\w.])\/api\//i },
   { name: "vault or credential-opening flow", pattern: /\b(?:vault|seal|sealed|unseal|decrypt\w*|encrypt\w*|AAD)\b/i },
   { name: "secret or variable name", pattern: /\b(?:STUDIO_SYSTEM_\w*|INTEGRATION_CREDENTIALS\w*)|studio-system-/ },
   { name: "URL or host literal", pattern: /\b(?:https?|wss?):\/\/|\blocalhost\b|\b\d{1,3}(?:\.\d{1,3}){3}\b/i },

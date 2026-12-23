@@ -9,7 +9,7 @@ export type ConnectorFieldType = (typeof CONNECTOR_FIELD_TYPES)[number];
 export const FIELD_KEY_PATTERN = /^[a-z][a-zA-Z0-9]{0,63}$/;
 
 /** An endpoint value is a short id: no scheme, no slash, no port, no whitespace. */
-export const ENDPOINT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+export const ENDPOINT_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 const TEXT_MAX_LENGTH = 1000;
 const SECRET_MAX_LENGTH = 4096;
@@ -70,7 +70,7 @@ export function parseFieldValues(
   bucket: "settings" | "credentials",
 ): { readonly values: Record<string, unknown>; readonly errors: ConnectorConfigError[] } {
   const source = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
-  const values: Record<string, unknown> = {};
+  const values: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   const errors: ConnectorConfigError[] = [];
   for (const field of fields) {
     const raw = Object.hasOwn(source, field.key) ? source[field.key] : undefined;

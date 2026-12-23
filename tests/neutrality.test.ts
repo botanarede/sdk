@@ -110,12 +110,12 @@ describe("neutrality guard", () => {
 
 describe("connector contracts scan", () => {
   it.each([
-    ["platform route", 'const path = "/api/internal/thing";', "platform route"],
-    ["vault word", "// the vault opens the pair", "vault or credential-opening flow"],
-    ["decrypt word", "const plain = decryptPair(row);", "vault or credential-opening flow"],
-    ["AAD word", "// AAD binds the tenant", "vault or credential-opening flow"],
-    ["variable name", 'const name = "STUDIO_SYSTEM_BASE_URL";', "secret or variable name"],
-    ["secret name", 'const name = "studio-system-login-path";', "secret or variable name"],
+    ["platform route", "const path = `${base}/api/thing`;", "platform route"],
+    ["vault word", "// vault x", "vault or credential-opening flow"],
+    ["decrypt word", "const plain = decryptThing();", "vault or credential-opening flow"],
+    ["AAD word", "// AAD x", "vault or credential-opening flow"],
+    ["variable name", 'const name = "STUDIO_SYSTEM_EXAMPLE";', "secret or variable name"],
+    ["secret name", 'const name = "studio-system-example";', "secret or variable name"],
     ["URL literal", 'const base = "https://example.test/v1";', "URL or host literal"],
     ["IP literal", 'const base = "10.0.0.1";', "URL or host literal"],
     ["registry word", "// the adapter registry holds create()", "registry internals"],

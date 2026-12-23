@@ -6,9 +6,9 @@
  * logo page, /missing is 404), then `botanarede stop`. Runs against dist/ after `pnpm build`; no network beyond
  * 127.0.0.1.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -60,6 +60,20 @@ try {
   }
   if (manifest.proxies.length !== 0 || manifest.requires.includes("proxy")) fail("the manifest has a proxy");
   if (manifest.release.kind !== "logo-only") fail(`release kind is ${manifest.release.kind}`);
+
+  // `stop` never kills a live PID that is not the preview: the state file below names an unrelated process.
+  const unrelated = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  try {
+    mkdirSync(join(project, ".cms"), { recursive: true });
+    const stateFile = join(project, ".cms", "preview-hello-world.json");
+    const state = { pid: unrelated.pid, tenantId: "hello-world", port: await freePort(), startedAt: "x", token: "t" };
+    writeFileSync(stateFile, JSON.stringify(state));
+    cli(["stop"]);
+    if (existsSync(stateFile)) fail("stop left the stale state file");
+    process.kill(unrelated.pid, 0); // throws when stop killed the unrelated process
+  } finally {
+    unrelated.kill();
+  }
 
   const port = await freePort();
   cli(["dev", "--port", String(port)]);

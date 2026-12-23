@@ -4,7 +4,7 @@
  * Architecture: private adapter, not re-exported from package.
  * Provides the real implementation of FilesystemPort for production use.
  */
-import { access, copyFile as fsCopyFile, mkdir, readFile, writeFile, unlink, readdir } from "node:fs/promises";
+import { access, chmod, copyFile as fsCopyFile, mkdir, readFile, writeFile, unlink, readdir } from "node:fs/promises";
 import type { FilesystemPort } from "../filesystem-port.js";
 
 /**
@@ -32,8 +32,10 @@ export class NodeFilesystem implements FilesystemPort {
     return await readFile(path, "utf-8");
   }
 
-  async writeFile(path: string, content: string): Promise<void> {
-    await writeFile(path, content, "utf-8");
+  async writeFile(path: string, content: string, options?: { readonly mode?: number }): Promise<void> {
+    await writeFile(path, content, { encoding: "utf-8", mode: options?.mode });
+    // `mode` applies only when the file is created, and the process umask masks it: set it explicitly.
+    if (options?.mode !== undefined) await chmod(path, options.mode);
   }
 
   async deleteFile(path: string): Promise<void> {

@@ -252,12 +252,13 @@ async function handleServe(options) {
   mkdirSync(pathResolve(projectDir, ".cms"), { recursive: true });
   const logFile = pathResolve(projectDir, ".cms", "dev.log");
   const write = (line) => appendFileSync(logFile, `${line}\n`);
-  const { runDevServer } = await import("../../operations/index.mjs");
+  const { runDevServer, previewTokenFromEnvironment } = await import("../../operations/index.mjs");
   const outputPath = pathResolve(projectDir, "out");
   await runDevServer({
     outputPath,
     documentPath: pathResolve(projectDir, SITE_FILE),
     port,
+    previewToken: previewTokenFromEnvironment(),
     build: () => runBuild("serve", projectDir, outputPath, write),
     log: (message) => write(`[botanarede:serve] ${message}`),
   });

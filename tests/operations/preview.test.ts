@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { startPreview, stopPreview } from "../../src/operations/preview.js";
+import { PREVIEW_TOKEN_ENV } from "../../src/operations/preview-types.js";
 import type { PreviewDependencies } from "../../src/operations/preview.js";
 import type { PreviewConfig, PreviewState } from "../../src/operations/preview-types.js";
 import type { ProcessCommand, ProcessExecutor } from "../../src/operations/process-executor.js";
@@ -82,8 +83,11 @@ class StubFilesystem implements FilesystemPort {
     return content;
   }
 
-  async writeFile(path: string, content: string): Promise<void> {
+  public modes: Map<string, number | undefined> = new Map();
+
+  async writeFile(path: string, content: string, options?: { readonly mode?: number }): Promise<void> {
     this.files.set(path, content);
+    this.modes.set(path, options?.mode);
   }
 
   async deleteFile(path: string): Promise<void> {
@@ -98,6 +102,8 @@ class StubFilesystem implements FilesystemPort {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+const TOKEN = "token-of-the-running-preview";
 
 function createPreviewConfig(overrides: Partial<PreviewConfig> = {}): PreviewConfig {
   return {
@@ -118,7 +124,8 @@ function createDeps(): {
   const processExecutor = new StubProcessExecutor();
   const filesystem = new StubFilesystem();
   return {
-    deps: { processExecutor, filesystem },
+    // The preview server of every state in these tests answers TOKEN.
+    deps: { processExecutor, filesystem, probeToken: async () => TOKEN },
     processExecutor,
     filesystem,
   };
@@ -228,6 +235,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       };
       filesystem.files.set(stateFilePath(config), JSON.stringify(state));
 
@@ -254,6 +262,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       };
       filesystem.files.set(stateFilePath(config), JSON.stringify(state));
 
@@ -314,6 +323,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       });
       filesystem.files.set(stateFilePath(config), badState);
 
@@ -332,6 +342,7 @@ describe("Preview Operations", () => {
         tenantId: "different-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       });
       filesystem.files.set(stateFilePath(config), badState);
 
@@ -350,6 +361,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 99999,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       });
       filesystem.files.set(stateFilePath(config), badState);
 
@@ -368,7 +380,92 @@ describe("Preview Operations", () => {
     });
   });
 
+  describe("preview token", () => {
+    it("gives the process a random token and records it in a state file of mode 0600", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+
+      await startPreview(config, deps);
+      const second = createDeps();
+      await startPreview(config, second.deps);
+
+      const state: PreviewState = JSON.parse(filesystem.files.get(stateFilePath(config))!);
+      expect(state.token.length).toBeGreaterThanOrEqual(32);
+      expect(processExecutor.calls[0].env?.[PREVIEW_TOKEN_ENV]).toBe(state.token);
+      expect(filesystem.modes.get(stateFilePath(config))).toBe(0o600);
+      const other: PreviewState = JSON.parse(second.filesystem.files.get(stateFilePath(config))!);
+      expect(other.token).not.toBe(state.token);
+    });
+
+    it("never overrides the token with a caller's environment", async () => {
+      const { deps, processExecutor } = createDeps();
+
+      await startPreview(createPreviewConfig({ env: { [PREVIEW_TOKEN_ENV]: "forged" } }), deps);
+
+      expect(processExecutor.calls[0].env?.[PREVIEW_TOKEN_ENV]).not.toBe("forged");
+    });
+  });
+
   describe("stopPreview", () => {
+    const runningState = (pid: number): PreviewState => ({
+      pid,
+      tenantId: "test-tenant",
+      port: 3456,
+      startedAt: "2026-01-01T00:00:00Z",
+      token: TOKEN,
+    });
+
+    it.each([
+      ["answers another token", async () => "someone-else"],
+      ["answers nothing", async () => null],
+    ])("never kills a live PID whose port %s, and removes the stale state", async (_name, probeToken) => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      processExecutor.addRunning(4242);
+      filesystem.files.set(stateFilePath(config), JSON.stringify(runningState(4242)));
+      let killed = 0;
+      const kill = processExecutor.kill.bind(processExecutor);
+      processExecutor.kill = (pid: number) => (killed++, kill(pid));
+
+      const result = await stopPreview(config, { ...deps, probeToken });
+
+      expect(result).toEqual({ action: "stale-removed", pid: 4242, tenantId: "test-tenant" });
+      expect(killed).toBe(0);
+      expect(processExecutor.isRunning(4242)).toBe(true);
+      expect(filesystem.files.has(stateFilePath(config))).toBe(false);
+    });
+
+    it("probes the port recorded in the state and kills once the token matches", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      processExecutor.addRunning(4242);
+      filesystem.files.set(stateFilePath(config), JSON.stringify(runningState(4242)));
+      const probed: number[] = [];
+
+      const result = await stopPreview(config, {
+        ...deps,
+        probeToken: async (port) => (probed.push(port), TOKEN),
+      });
+
+      expect(probed).toEqual([3456]);
+      expect(result.action).toBe("stopped");
+      expect(processExecutor.isRunning(4242)).toBe(false);
+    });
+
+    it("treats a state file without a token as invalid and kills nothing", async () => {
+      const { deps, processExecutor, filesystem } = createDeps();
+      const config = createPreviewConfig();
+      processExecutor.addRunning(4242);
+      const { token: _token, ...legacy } = runningState(4242);
+      filesystem.files.set(stateFilePath(config), JSON.stringify(legacy));
+
+      const result = await stopPreview(config, deps);
+
+      expect(result.action).toBe("not-running");
+      expect(processExecutor.isRunning(4242)).toBe(true);
+      expect(filesystem.files.has(stateFilePath(config))).toBe(false);
+    });
+
     it("stops a running preview and removes state file", async () => {
       const { deps, processExecutor, filesystem } = createDeps();
       const config = createPreviewConfig();
@@ -381,6 +478,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       };
       filesystem.files.set(stateFilePath(config), JSON.stringify(state));
 
@@ -406,6 +504,7 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       };
       filesystem.files.set(stateFilePath(config), JSON.stringify(state));
 
@@ -479,13 +578,14 @@ describe("Preview Operations", () => {
         tenantId: "test-tenant",
         port: 3000,
         startedAt: "2026-01-01T00:00:00Z",
+        token: TOKEN,
       };
       filesystem.files.set(stateFilePath(config), JSON.stringify(state));
       // Mark as running but don't add to runningPids (kill will return false)
       // Override isRunning to return true for this PID
       processExecutor.isRunning = (pid: number) => pid === 9999;
 
-      const result = await stopPreview(config, { processExecutor, filesystem });
+      const result = await stopPreview(config, { processExecutor, filesystem, probeToken: async () => TOKEN });
 
       expect(result.action).toBe("stop-failed");
       if (result.action === "stop-failed") {

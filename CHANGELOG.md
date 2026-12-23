@@ -6,6 +6,20 @@ only for a large milestone, by owner decision.
 
 ## Unreleased
 
+Stop kills only the preview it started.
+
+- `botanarede stop` (`stopPreview`) signalled whatever PID the state file held, so a PID reused by an unrelated
+  process was killed. `startPreview` now gives the preview process a random token (environment variable
+  `BOTANAREDE_PREVIEW_TOKEN`) and records it in the state file; the preview server answers it on
+  `GET /.botanarede/preview`, and `stopPreview` signals the PID only after `127.0.0.1:<port>` returns that token.
+  Otherwise it removes the stale state, kills nothing and reports `stale-removed`. `PreviewDependencies` gains the
+  optional `probeToken` (defaults to an HTTP request; tests inject a stub); `PreviewState` gains `token`;
+  `startStaticServer` and `runDevServer` take an optional preview token; `PREVIEW_TOKEN_ENV`, `PREVIEW_PROBE_PATH`
+  and `previewTokenFromEnvironment()` are exported from `/operations`.
+- `FilesystemPort.writeFile` takes an optional `{ mode }`; the state file is written with mode `0600`.
+- A state file from an earlier version has no token and is treated as invalid: `stop` removes it and kills nothing, so
+  stop a preview that an earlier version started by hand.
+
 Process executor without a shell.
 
 - `NodeProcessExecutor` (from `@botanarede/sdk/operations`) no longer starts a shell: `exec` and `spawn` take an argv

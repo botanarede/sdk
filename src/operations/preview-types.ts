@@ -51,7 +51,19 @@ export interface PreviewState {
   readonly port: number;
   /** Timestamp when the preview was started (ISO string) */
   readonly startedAt: string;
+  /**
+   * Random token given to the preview process (environment variable {@link PREVIEW_TOKEN_ENV}); the process
+   * answers it on {@link PREVIEW_PROBE_PATH}. `stopPreview` signals the recorded PID only after the port returns
+   * this token, so a PID reused by an unrelated process is never killed.
+   */
+  readonly token: string;
 }
+
+/** Environment variable that carries the preview token into the preview process. */
+export const PREVIEW_TOKEN_ENV = "BOTANAREDE_PREVIEW_TOKEN";
+
+/** Path on which the preview server answers `{"token": "<token>"}` (a path of the SDK, never a site page). */
+export const PREVIEW_PROBE_PATH = "/.botanarede/preview";
 
 // ---------------------------------------------------------------------------
 // Preview Results

@@ -17,6 +17,7 @@ import {
   startStaticServer,
   type StaticServer,
 } from "../../src/operations/adapters/node-static-server.js";
+import { PREVIEW_PROBE_PATH } from "../../src/operations/preview-types.js";
 import { routeRequest } from "../../src/operations/static-routing.js";
 import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/render/index.js";
 import { ENGINE } from "../render/render-helpers.js";
@@ -110,6 +111,19 @@ describe("dev server", () => {
     const moved = await fetch(`${base}/old-home`, { redirect: "manual" });
     expect(moved.status).toBe(301);
     expect(moved.headers.get("location")).toBe("/");
+  });
+
+  it("answers its preview token on the probe path only when it has one", async () => {
+    await build();
+    server = await startStaticServer(out(), 0, "tok-123");
+    const answered = await fetch(`http://${DEV_HOST}:${server.port}${PREVIEW_PROBE_PATH}`);
+    expect(answered.status).toBe(200);
+    expect(await answered.json()).toEqual({ token: "tok-123" });
+    expect(answered.headers.get("access-control-allow-origin")).toBeNull();
+    await server.close();
+
+    server = await startStaticServer(out(), 0);
+    expect((await fetch(`http://${DEV_HOST}:${server.port}${PREVIEW_PROBE_PATH}`)).status).toBe(404);
   });
 
   it("rebuilds after site.json changes and keeps the last good build when a rebuild fails", async () => {

@@ -37,8 +37,9 @@ export interface FilesystemPort {
   /**
    * Write a string to a file (overwriting if it exists).
    * Creates parent directories as needed.
+   * With `options.mode` the file has that permission mode afterwards (POSIX; an in-memory stub may ignore it).
    */
-  writeFile(path: string, content: string): Promise<void>;
+  writeFile(path: string, content: string, options?: { readonly mode?: number }): Promise<void>;
 
   /**
    * Delete a file. Does not throw if the file does not exist.

@@ -112,7 +112,7 @@ export function eventJsonLd(
       // shortcut: a zone that changes offset within that day gets the offset of noon UTC, upgrade if such a venue appears.
       const dateOnly = DATE_ONLY.test(item.date);
       const day = dateOnly
-        ? item.date
+        ? new Date(parsed).toISOString().slice(0, 10)
         : new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
             new Date(parsed),
           );

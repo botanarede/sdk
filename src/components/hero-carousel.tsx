@@ -12,6 +12,7 @@
  */
 import { createElement, useState, useEffect, useCallback, useRef } from "react";
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
+import { safeHref } from "../core/safe-href.js";
 import { createAutoplayController } from "../interactions/autoplay.js";
 import { cssTransitionAdapter, selectSlideTransition } from "../interactions/slide-transition.js";
 import type { SlideTransitionPort } from "../interactions/slide-transition.js";
@@ -477,7 +478,7 @@ export function HeroCarousel(props: CmsComponentProps) {
             ? createElement(
                 "a",
                 {
-                  href: overlay.ctaHref,
+                  href: safeHref(overlay.ctaHref),
                   style: { ...buttonStyle, textDecoration: "none", fontSize: "1rem", padding: "0.75rem 1.5rem" },
                 },
                 overlay.ctaLabel,
@@ -492,7 +493,7 @@ export function HeroCarousel(props: CmsComponentProps) {
                     "a",
                     {
                       key: `${action.href}-${action.label}`,
-                      href: action.href,
+                      href: safeHref(action.href),
                       ...(/^https?:\/\//.test(action.href) ? { target: "_blank", rel: "noopener noreferrer" } : {}),
                       style: { ...buttonStyle, textDecoration: "none", fontSize: "1rem", padding: "0.75rem 1.5rem" },
                     },

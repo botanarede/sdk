@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { safeHref } from "../core/safe-href.js";
 import {
   isLoading,
   isError,
@@ -150,7 +151,7 @@ export function LunchSection(props: CmsComponentProps) {
               "a",
               {
                 key: link.href,
-                href: link.href,
+                href: safeHref(link.href),
                 style: {
                   padding: "0.5rem 1rem",
                   borderRadius: "4px",

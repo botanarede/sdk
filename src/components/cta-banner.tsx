@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { imageAttributes } from "../core/image.js";
+import { safeHref } from "../core/safe-href.js";
 import {
   isLoading,
   isError,
@@ -71,7 +72,7 @@ export function CtaBanner(props: CmsComponentProps) {
           ? createElement(
               "a",
               {
-                href: ctaHref,
+                href: safeHref(ctaHref),
                 ...externalLinkProps(ctaHref),
                 style: {
                   ...buttonStyle,

@@ -5,6 +5,7 @@
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { SiteFooter } from "../components/site-footer.js";
+import { safeHref } from "../core/safe-href.js";
 import { openModal, closeModal } from "../interactions/modal.js";
 import type { SurfaceName } from "../schema/tenant-config.js";
 
@@ -89,7 +90,7 @@ export function SiteHeader({
       "nav",
       { "aria-label": "Main", className: "site-nav" },
       nav.map((item) =>
-        createElement("a", { key: item.href, href: item.href, ...currentOf(item, currentHref) }, item.label),
+        createElement("a", { key: item.href, href: safeHref(item.href), ...currentOf(item, currentHref) }, item.label),
       ),
     ),
     createElement(
@@ -130,7 +131,7 @@ export function SiteHeader({
                 "a",
                 {
                   key: `${item.href}-${item.label}`,
-                  href: item.href,
+                  href: safeHref(item.href),
                   ...currentOf(item, currentHref),
                   onClick: close,
                 },

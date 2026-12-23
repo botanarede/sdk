@@ -6,6 +6,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { safeHref } from "../core/safe-href.js";
 import {
   isLoading,
   isError,
@@ -70,6 +71,8 @@ export function SiteFooter(props: CmsComponentProps) {
   const copyrightYear = (props.copyrightYear as number | undefined) ?? 2026;
   const logo = props.logo as { url: string; alt?: string } | undefined;
   const location = props.location as FooterLocation | undefined;
+  // An unsafe map link is dropped: the map image stays, without a link.
+  const mapLink = safeHref(location?.mapLink);
   const restrictedLink = props.restrictedLink as QuickLink | undefined;
   const linksHeading = (props.linksHeading as string | undefined) ?? "Links";
   const socialHeading = (props.socialHeading as string | undefined) ?? "Social";
@@ -163,7 +166,11 @@ export function SiteFooter(props: CmsComponentProps) {
                 createElement(
                   "li",
                   { key: link.href, style: { marginBottom: "0.5rem" } },
-                  createElement("a", { href: link.href, style: { ...linkStyle, fontSize: "0.875rem" } }, link.label),
+                  createElement(
+                    "a",
+                    { href: safeHref(link.href), style: { ...linkStyle, fontSize: "0.875rem" } },
+                    link.label,
+                  ),
                 ),
               ),
             ),
@@ -189,7 +196,7 @@ export function SiteFooter(props: CmsComponentProps) {
                   createElement(
                     "a",
                     {
-                      href: item.url,
+                      href: safeHref(item.url),
                       style: { ...linkStyle, fontSize: "0.875rem" },
                       target: "_blank",
                       rel: "noopener noreferrer",
@@ -216,8 +223,8 @@ export function SiteFooter(props: CmsComponentProps) {
               : null,
             location.mapImage
               ? createElement(
-                  location.mapLink ? "a" : "div",
-                  location.mapLink ? { href: location.mapLink, target: "_blank", rel: "noopener noreferrer" } : null,
+                  mapLink ? "a" : "div",
+                  mapLink ? { href: mapLink, target: "_blank", rel: "noopener noreferrer" } : null,
                   createElement("img", {
                     src: location.mapImage,
                     alt: location.mapAlt ?? "",
@@ -229,11 +236,11 @@ export function SiteFooter(props: CmsComponentProps) {
                   }),
                 )
               : null,
-            location.mapLink && location.mapLinkLabel
+            mapLink && location.mapLinkLabel
               ? createElement(
                   "a",
                   {
-                    href: location.mapLink,
+                    href: mapLink,
                     target: "_blank",
                     rel: "noopener noreferrer",
                     style: { ...linkStyle, fontSize: "0.875rem", display: "inline-block", marginTop: "0.5rem" },
@@ -307,7 +314,7 @@ export function SiteFooter(props: CmsComponentProps) {
         ? createElement(
             "a",
             {
-              href: restrictedLink.href,
+              href: safeHref(restrictedLink.href),
               rel: "nofollow",
               style: { ...linkStyle, marginLeft: "0.75rem", fontSize: "0.75rem" },
             },

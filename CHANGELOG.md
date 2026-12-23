@@ -19,6 +19,13 @@ Start trusts a live PID only when its port answers the preview token (audit item
   reports `already-running` instead of orphaning it. After that, a live PID that does not answer the token is treated
   as gone: `start` removes the state and starts a new preview, and the old process is left running and untracked.
 
+`botanarede init` pins the exact SDK version (audit item R-001).
+
+- The scaffolded `package.json` depended on `^<running version>`. It now writes the exact running version, matching the
+  README's `--save-exact` advice: while the SDK is `0.x`, a caret range accepts later patch releases, and a patch may
+  break a site. Existing projects are not touched; to pin one, run `pnpm add --save-exact @botanarede/sdk`.
+- `pnpm verify:consumer` expects the exact version.
+
 ## 0.1.5 - 2026-12-23
 
 Stop kills only the preview it started.

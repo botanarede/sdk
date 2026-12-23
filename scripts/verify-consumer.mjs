@@ -2,7 +2,7 @@
  * verify-consumer.mjs — a new project built from the packed tarball, the way a consumer gets it.
  *
  * Packs the package (`npm pack`), runs `botanarede init` from the built dist, checks the generated SDK dependency is
- * `^<this package's version>`, installs the local tarball into the new project with npm, then runs the installed
+ * exactly this package's version, installs the local tarball into the new project with npm, then runs the installed
  * `botanarede` bin: `build`, `dev` (GET / answers 200 on 127.0.0.1) and `stop`. Needs `pnpm build` first and network
  * access to the npm registry for the peer dependencies. Run it with `pnpm verify:consumer`.
  */
@@ -53,7 +53,7 @@ try {
   const created = readdirSync(project).sort();
   if (created.join(",") !== ".gitignore,package.json,site.json") fail(`init wrote ${created.join(", ")}`);
   const range = JSON.parse(readFileSync(join(project, "package.json"), "utf8")).dependencies?.[pkg.name];
-  if (range !== `^${pkg.version}`) fail(`init wrote ${pkg.name}@${range}, expected ^${pkg.version}`);
+  if (range !== pkg.version) fail(`init wrote ${pkg.name}@${range}, expected the exact ${pkg.version}`);
 
   run("npm", ["install", "--no-audit", "--no-fund", tarball], project);
   installedBin = join(project, "node_modules", ".bin", "botanarede");
@@ -65,7 +65,7 @@ try {
   const home = await fetchRetry(`http://127.0.0.1:${port}/`);
   if (home.status !== 200) fail(`GET / answered ${home.status}`);
   console.log(
-    `Consumer check: ${pkg.name}@${pkg.version} init (^${pkg.version}), install from tarball, build, dev 200, stop — OK`,
+    `Consumer check: ${pkg.name}@${pkg.version} init (exact ${pkg.version}), install from tarball, build, dev 200, stop — OK`,
   );
 } finally {
   if (started) run(installedBin, ["stop"], project);

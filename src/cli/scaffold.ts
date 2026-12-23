@@ -33,7 +33,8 @@ function generatePackageJson(projectName: string, sdkVersion: string): string {
       private: true,
       type: "module",
       scripts: { dev: `${CLI_BIN_NAME} dev`, build: `${CLI_BIN_NAME} build` },
-      dependencies: { [SDK_PACKAGE_NAME]: `^${sdkVersion}` },
+      // Exact, like the README's `--save-exact`: while the SDK is 0.x a patch release may break a site.
+      dependencies: { [SDK_PACKAGE_NAME]: sdkVersion },
     },
     null,
     2,
@@ -55,7 +56,7 @@ export interface ScaffoldDependencies {
   readonly filesystem: FilesystemPort;
   /** Absolute path to the templates directory */
   readonly templatesDir: string;
-  /** The running SDK's own version; the generated project depends on `^<sdkVersion>`. */
+  /** The running SDK's own version; the generated project depends on exactly `<sdkVersion>`. */
   readonly sdkVersion: string;
   /**
    * The engine's checks of a site document (`checkExportConfig`, logo-only rules, a trial render); empty = valid.

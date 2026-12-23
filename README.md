@@ -141,7 +141,7 @@ it names no font provider. A theme reference to an asset, font family or surface
 The package installs a `botanarede` bin:
 
 ```bash
-botanarede init [dir] [--template <name>] [--name <name>]  # scaffold site.json, package.json and .gitignore
+botanarede init [dir] [--template <name>] [--name <name>]  # scaffold site.json, package.json (SDK pinned to the exact running version) and .gitignore
 botanarede build [--output <dir>]                         # render site.json into a static folder (default out/)
 botanarede dev [--port <number>]                          # build, serve out/ on 127.0.0.1 and rebuild on change
 botanarede stop                                           # stop the local server

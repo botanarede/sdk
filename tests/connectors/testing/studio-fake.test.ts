@@ -25,10 +25,27 @@ describe("createStudioFake", () => {
     expect(await fake.fetch("/a")).toEqual({ kind: "invalid", status: 401 });
     fake.script("unreachable");
     expect(await fake.fetch("/a")).toEqual({ kind: "network" });
+    fake.script("unreachable", 1);
+    expect(await fake.fetch("/a")).toEqual({ kind: "timeout" });
+    fake.script("unreachable", 99);
+    expect(await fake.fetch("/a")).toEqual({ kind: "network" });
+  });
+
+  it("counts the variants of a scenario and covers errors with a JSON body and every transport failure", async () => {
+    const fake = createStudioFake();
+    expect(STUDIO_FAKE_SCENARIOS.map((scenario) => fake.variants(scenario))).toEqual([1, 2, 2, 2, 5, 3]);
+    fake.script("invalid_key", 1);
+    expect(await fake.fetch("/a")).toMatchObject({ kind: "ok", status: 401 });
+    const kinds = [];
+    for (let variant = 0; variant < 3; variant += 1) {
+      fake.script("provider_error", variant);
+      kinds.push((await fake.fetch("/a")).kind);
+    }
+    expect(kinds).toEqual(["invalid", "ok", "too_large"]);
   });
 
   it("takes scripted answers from the options and answers a network error when a script is empty", async () => {
-    const fake = createStudioFake({ answers: { rate_limited: [{ kind: "timeout" }], provider_error: [] } });
+    const fake = createStudioFake({ answers: { rate_limited: [[{ kind: "timeout" }]], provider_error: [[]] } });
     fake.script("rate_limited");
     expect(await fake.fetch("/a")).toEqual({ kind: "timeout" });
     fake.script("provider_error");

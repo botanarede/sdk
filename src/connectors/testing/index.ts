@@ -5,4 +5,10 @@
 export { runConformance } from "./conformance.js";
 export type { ConformanceCheck, ConformanceListSubject, ConformanceOptions, ConformanceReport } from "./conformance.js";
 export { STUDIO_FAKE_SCENARIOS, createStudioFake, createStudioFakeList } from "./studio-fake.js";
-export type { StudioFake, StudioFakeCall, StudioFakeOptions, StudioFakeScenario } from "./studio-fake.js";
+export type {
+  StudioFake,
+  StudioFakeCall,
+  StudioFakeOptions,
+  StudioFakeScenario,
+  StudioFakeVariant,
+} from "./studio-fake.js";

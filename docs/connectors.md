@@ -127,18 +127,19 @@ it("follows the connector contract", async () => {
 });
 ```
 
-| Check                                              | Fails when                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `manifest is valid`                                | The manifest is missing or invalid.                                                  |
-| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                |
-| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.               |
-| `capabilities have no duplicate id`                | The port declares an id twice.                                                       |
-| `testRead maps <scenario>`                         | The result for `ok`, or for one error code, differs from the scripted answer.        |
-| `testRead never throws`                            | `testRead` throws in any scenario.                                                   |
-| `results carry no credential value`                | A result holds a synthetic credential or the scripted token.                         |
-| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme or a fragment).          |
-| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000.                 |
-| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong. |
+| Check                                              | Fails when                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                  |
+| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                |
+| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                               |
+| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                |
+| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                       |
+| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count. |
+| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                           |
+| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                |
+| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                             |
+| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000.                                                                 |
+| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                 |
 
 The list checks run for each entry of `options.lists`, a `{ name, list }` pair. Give the subject more than 100 items so
 the page-size check can observe the lowering; `createStudioFakeList(total)` is a correct list function over synthetic
@@ -146,28 +147,31 @@ items.
 
 ### The studio fake
 
-`createStudioFake(options?)` returns a scripted `ConnectorFetch` with synthetic data only. `fake.script(scenario)` selects
-`ok` or one error code and clears `fake.calls`, the recorded `{ path, init }` of every request. The fake answers in call
-order and repeats its last answer. `fake.context(manifest)` builds a `ConnectorContext` with synthetic settings and
-credentials for a manifest.
+`createStudioFake(options?)` returns a scripted `ConnectorFetch` with synthetic data only. Each scenario (`ok` or one error
+code) has one or more variants, and the kit runs every variant and expects the same result from each. A variant is a list
+of answers given in call order; the last answer repeats. `fake.script(scenario, variant = 0)` selects one and clears
+`fake.calls`, the recorded `{ path, init }` of every request. `fake.context(manifest)` builds a `ConnectorContext` with
+synthetic settings and credentials for a manifest.
 
-| Scenario             | Default answers                                                           |
-| -------------------- | ------------------------------------------------------------------------- |
-| `ok`                 | A `200` with `{ token }`, then a `200` with `{ items }` of three entries. |
-| `invalid_key`        | `invalid`, status 401.                                                    |
-| `invalid_key_format` | `invalid`, status 422.                                                    |
-| `rate_limited`       | `invalid`, status 429.                                                    |
-| `unreachable`        | `network`.                                                                |
-| `provider_error`     | `invalid`, status 400.                                                    |
+| Scenario             | Default variants                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `ok`                 | A `200` with `{ token }`, then a `200` with `{ items }` of three entries.                    |
+| `invalid_key`        | Status 401 with no JSON body; status 401 with a JSON body.                                   |
+| `invalid_key_format` | Status 422 with no JSON body; status 422 with a JSON body.                                   |
+| `rate_limited`       | Status 429 with no JSON body; status 429 with a JSON body.                                   |
+| `unreachable`        | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
+| `provider_error`     | Status 400 with no JSON body; status 400 with a JSON body; `too_large`.                      |
 
-An adapter whose provider answers in another shape scripts its own answers and states what they stand for:
+An adapter whose provider answers in another shape scripts its own variants and states what they stand for:
 
 ```ts
 const fake = createStudioFake({
   answers: {
     ok: [
-      { kind: "ok", status: 200, body: { session: "synthetic-session" } },
-      { kind: "ok", status: 200, body: { rows: [{}, {}] } },
+      [
+        { kind: "ok", status: 200, body: { session: "synthetic-session" } },
+        { kind: "ok", status: 200, body: { rows: [{}, {}] } },
+      ],
     ],
   },
   expectedCount: 2,

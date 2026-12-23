@@ -20,6 +20,7 @@ describe("runConformance with a correct port", () => {
       "manifest is valid",
       "contract version matches",
       "capabilities are in the catalogue",
+      "port and manifest declare the same capabilities",
       "capabilities have no duplicate id",
       "testRead maps ok",
       "testRead maps invalid_key",
@@ -35,7 +36,11 @@ describe("runConformance with a correct port", () => {
 
   it("uses a default fake and accepts catalogue capabilities", async () => {
     const report = await runConformance({ ...referencePort, capabilities: () => ["studio.sessions.list"] });
-    expect(failed(report)).toEqual(["manifest is valid", "contract version matches"]);
+    expect(failed(report)).toEqual([
+      "manifest is valid",
+      "contract version matches",
+      "port and manifest declare the same capabilities",
+    ]);
     expect(report.checks[0]?.detail).toBe("no manifest supplied");
     const withManifest = await runConformance(
       { ...referencePort, capabilities: () => ["studio.sessions.list"] },
@@ -51,8 +56,10 @@ describe("runConformance with a correct port", () => {
     const fake = createStudioFake({
       answers: {
         ok: [
-          { kind: "ok", status: 200, body: { token: "other-token" } },
-          { kind: "ok", status: 200, body: { items: [{}, {}] } },
+          [
+            { kind: "ok", status: 200, body: { token: "other-token" } },
+            { kind: "ok", status: 200, body: { items: [{}, {}] } },
+          ],
         ],
       },
       expectedCount: 2,
@@ -72,7 +79,10 @@ describe("runConformance names the broken behaviour", () => {
     const report = await run(port);
     expect(failed(report)).toContain("testRead never throws");
     expect(report.checks.find((entry) => entry.name === "testRead never throws")?.detail).toBe(
-      "threw for: ok, invalid_key, invalid_key_format, rate_limited, unreachable, provider_error",
+      "threw for: ok (variant 1), invalid_key (variant 1), invalid_key (variant 2), invalid_key_format (variant 1), " +
+        "invalid_key_format (variant 2), rate_limited (variant 1), rate_limited (variant 2), unreachable (variant 1), " +
+        "unreachable (variant 2), unreachable (variant 3), unreachable (variant 4), unreachable (variant 5), " +
+        "provider_error (variant 1), provider_error (variant 2), provider_error (variant 3)",
     );
     expect(report.passed).toBe(false);
   });
@@ -87,13 +97,19 @@ describe("runConformance names the broken behaviour", () => {
 
   it("reports a capability outside the catalogue", async () => {
     const report = await run({ ...referencePort, capabilities: () => ["studio.refunds.create"] });
-    expect(failed(report)).toEqual(["capabilities are in the catalogue"]);
+    expect(failed(report)).toEqual([
+      "capabilities are in the catalogue",
+      "port and manifest declare the same capabilities",
+    ]);
     expect(report.checks[2]?.detail).toBe("not in the catalogue: studio.refunds.create");
   });
 
   it("reports a manifest capability outside the catalogue", async () => {
     const report = await run(referencePort, { ...referenceManifest, capabilities: ["studio.refunds.create"] });
-    expect(failed(report)).toEqual(["capabilities are in the catalogue"]);
+    expect(failed(report)).toEqual([
+      "capabilities are in the catalogue",
+      "port and manifest declare the same capabilities",
+    ]);
   });
 
   it("reports a duplicate capability id", async () => {
@@ -128,9 +144,11 @@ describe("runConformance names the broken behaviour", () => {
       },
     };
     const report = await run(port);
-    expect(failed(report)).toEqual(["results carry no credential value"]);
+    expect(failed(report)).toEqual(["testRead maps provider_error", "results carry no credential value"]);
     expect(JSON.stringify(report)).not.toContain("synthetic-secret");
-    expect(report.checks.at(-2)?.detail).toBe("credential value in: provider_error");
+    expect(report.checks.at(-2)?.detail).toBe(
+      "credential value or unserialisable result in: provider_error (variant 1), provider_error (variant 2), provider_error (variant 3)",
+    );
   });
 
   it("reports a scripted token in a result", async () => {
@@ -170,16 +188,78 @@ describe("runConformance names the broken behaviour", () => {
     expect(failed(report)).toEqual(["requests name a path only"]);
   });
 
-  it.each(["https://other.example/items", "items", "/items#frag"])("refuses the path %s", async (path) => {
+  it.each(["https://other.example/items", "items", "/items#frag", "/\\other.example/items", "/ok path"])(
+    "refuses the path %s",
+    async (path) => {
+      const port: StudioSystemPort = {
+        ...referencePort,
+        async testRead(ctx: ConnectorContext) {
+          const result = await referencePort.testRead(ctx);
+          await ctx.fetch(path);
+          return result;
+        },
+      };
+      expect(failed(await run(port))).toEqual(["requests name a path only"]);
+    },
+  );
+
+  it("reports a port that ignores the status of an error answer that has a JSON body", async () => {
     const port: StudioSystemPort = {
       ...referencePort,
-      async testRead(ctx: ConnectorContext) {
-        const result = await referencePort.testRead(ctx);
-        await ctx.fetch(path);
-        return result;
+      async testRead({ fetch }) {
+        const login = await fetch("/session", { method: "POST" });
+        if (login.kind === "invalid") return { kind: login.status === 401 ? "invalid_key" : "provider_error" };
+        return login.kind === "ok" ? { kind: "ok", count: 3 } : { kind: "unreachable" };
       },
     };
-    expect(failed(await run(port))).toEqual(["requests name a path only"]);
+    const report = await run(port);
+    expect(failed(report)).toEqual([
+      "testRead maps invalid_key",
+      "testRead maps invalid_key_format",
+      "testRead maps rate_limited",
+      "testRead maps unreachable",
+      "testRead maps provider_error",
+    ]);
+    expect(report.checks.find((entry) => entry.name === "testRead maps invalid_key")?.detail).toBe(
+      "unexpected result for variant 2",
+    );
+  });
+
+  it.each(["timeout", "redirect", "too_large"])("reports a port that throws on a %s transport answer", async (kind) => {
+    const throwing: StudioSystemPort = {
+      ...referencePort,
+      async testRead({ fetch }) {
+        const login = await fetch("/session", { method: "POST" });
+        if (login.kind === kind) throw new Error("unhandled transport answer");
+        return { kind: "unreachable" };
+      },
+    };
+    const report = await run(throwing);
+    expect(report.checks.find((entry) => entry.name === "testRead never throws")?.ok).toBe(false);
+  });
+
+  it("reports a result that carries extra keys and one that cannot be serialised", async () => {
+    const extra: StudioSystemPort = {
+      ...referencePort,
+      async testRead(ctx) {
+        return { ...(await referencePort.testRead(ctx)), note: "provider said no" } as never;
+      },
+    };
+    expect(failed(await run(extra))).toContain("testRead maps invalid_key");
+    const big: StudioSystemPort = {
+      ...referencePort,
+      testRead: async () => ({ kind: "provider_error", value: 1n }) as never,
+    };
+    const report = await run(big);
+    expect(failed(report)).toContain("results carry no credential value");
+  });
+
+  it("reports a port and manifest that declare different capabilities", async () => {
+    const report = await run(
+      { ...referencePort, capabilities: () => ["studio.sessions.list"] },
+      { ...referenceManifest, capabilities: ["studio.plans.list"] },
+    );
+    expect(failed(report)).toEqual(["port and manifest declare the same capabilities"]);
   });
 
   it("reports capabilities() that throws", async () => {

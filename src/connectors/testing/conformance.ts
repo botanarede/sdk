@@ -35,7 +35,8 @@ export interface ConformanceOptions {
 /** A host never follows more than this many pages in a check; a list that does not end by then is broken. */
 const MAX_PAGES = 1000;
 
-const PATH_ONLY = /^\/(?!\/)[^\s#]*$/;
+// A single leading slash, then no whitespace, fragment or backslash (URL parsing reads a backslash as a slash).
+const PATH_ONLY = /^\/(?![/\\])[^\s#\\]*$/;
 
 const CATALOGUE_IDS: ReadonlySet<string> = new Set(STUDIO_CAPABILITIES.map((entry) => entry.id));
 
@@ -48,6 +49,7 @@ function duplicates(ids: readonly string[]): string[] {
 
 interface Scenario {
   readonly name: StudioFakeScenario;
+  readonly variant: number;
   readonly threw: boolean;
   readonly result: unknown;
   readonly paths: readonly string[];
@@ -57,9 +59,10 @@ async function runScenario(
   port: StudioSystemPort,
   fake: StudioFake,
   name: StudioFakeScenario,
+  variant: number,
   manifest?: ConnectorManifest,
 ) {
-  fake.script(name);
+  fake.script(name, variant);
   let threw = false;
   let result: unknown;
   try {
@@ -67,14 +70,25 @@ async function runScenario(
   } catch {
     threw = true;
   }
-  return { name, threw, result, paths: fake.calls.map((call) => call.path) } satisfies Scenario;
+  return { name, variant, threw, result, paths: fake.calls.map((call) => call.path) } satisfies Scenario;
 }
 
+/** The result is exactly `{ kind }` or, for a good read, `{ kind: "ok", count }`: nothing else rides along. */
 function mapsScenario(scenario: Scenario, fake: StudioFake): boolean {
   if (scenario.threw || typeof scenario.result !== "object" || scenario.result === null) return false;
   const result = scenario.result as { kind?: unknown; count?: unknown };
-  if (scenario.name !== "ok") return result.kind === scenario.name;
-  return result.kind === "ok" && result.count === fake.expectedCount;
+  const keys = Object.keys(scenario.result).sort().join(",");
+  if (scenario.name !== "ok") return result.kind === scenario.name && keys === "kind";
+  return result.kind === "ok" && result.count === fake.expectedCount && keys === "count,kind";
+}
+
+/** The JSON text of a result, or `undefined` when it cannot be serialised. */
+function textOf(value: unknown): string | undefined {
+  try {
+    return JSON.stringify(value) ?? "";
+  } catch {
+    return undefined;
+  }
 }
 
 const anyPage = listOutputSchema(z.unknown());
@@ -172,33 +186,51 @@ export async function runConformance(
       listed ? `not in the catalogue: ${unknown.join(", ")}` : "capabilities() threw",
     ),
   );
+  const manifestIds = manifest?.capabilities ?? [];
+  const sameIds = declared.length === manifestIds.length && declared.every((id) => manifestIds.includes(id));
+  checks.push(
+    check(
+      "port and manifest declare the same capabilities",
+      manifest !== undefined && sameIds,
+      manifest === undefined ? "no manifest supplied" : "capabilities() differs from the manifest",
+    ),
+  );
   const repeated = duplicates(declared);
   checks.push(check("capabilities have no duplicate id", repeated.length === 0, `duplicate: ${repeated.join(", ")}`));
 
   const scenarios: Scenario[] = [];
-  for (const name of STUDIO_FAKE_SCENARIOS) scenarios.push(await runScenario(port, fake, name, manifest));
+  for (const name of STUDIO_FAKE_SCENARIOS) {
+    for (let variant = 0; variant < fake.variants(name); variant += 1) {
+      scenarios.push(await runScenario(port, fake, name, variant, manifest));
+    }
+  }
+  const label = (scenario: Scenario) => `${scenario.name} (variant ${scenario.variant + 1})`;
 
-  for (const scenario of scenarios) {
+  for (const name of STUDIO_FAKE_SCENARIOS) {
+    const own = scenarios.filter((scenario) => scenario.name === name);
+    const wrong = own.filter((scenario) => !mapsScenario(scenario, fake));
     checks.push(
       check(
-        `testRead maps ${scenario.name}`,
-        mapsScenario(scenario, fake),
-        scenario.threw ? "testRead threw" : "unexpected result",
+        `testRead maps ${name}`,
+        wrong.length === 0,
+        wrong
+          .map((scenario) => `${scenario.threw ? "threw" : "unexpected result"} for variant ${scenario.variant + 1}`)
+          .join("; "),
       ),
     );
   }
-  const thrown = scenarios.filter((scenario) => scenario.threw).map((scenario) => scenario.name);
+  const thrown = scenarios.filter((scenario) => scenario.threw).map(label);
   checks.push(check("testRead never throws", thrown.length === 0, `threw for: ${thrown.join(", ")}`));
 
   const leaking = scenarios.filter((scenario) => {
-    const text = JSON.stringify(scenario.result) ?? "";
-    return fake.sensitive.some((value) => text.includes(value));
+    const text = textOf(scenario.result);
+    return text === undefined || fake.sensitive.some((value) => text.includes(value));
   });
   checks.push(
     check(
       "results carry no credential value",
       leaking.length === 0,
-      `credential value in: ${leaking.map((s) => s.name).join(", ")}`,
+      `credential value or unserialisable result in: ${leaking.map(label).join(", ")}`,
     ),
   );
 
@@ -207,7 +239,7 @@ export async function runConformance(
     check(
       "requests name a path only",
       badPaths.length === 0,
-      `not a single-slash path in: ${badPaths.map((s) => s.name).join(", ")}`,
+      `not a single-slash path in: ${badPaths.map(label).join(", ")}`,
     ),
   );
 

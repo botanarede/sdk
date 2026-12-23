@@ -5,7 +5,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { AlbumGrid, ContactTabs, EventGrid, FaqAccordion, MenuDisplay } from "../../src/components/index.js";
+import {
+  AlbumGrid,
+  ContactTabs,
+  EventGrid,
+  FaqAccordion,
+  MenuDisplay,
+  formatEventDate,
+} from "../../src/components/index.js";
 import { DeclaredForm } from "../../src/react/declared-form.js";
 import {
   bookableDays,
@@ -44,6 +51,28 @@ describe("EventGrid", () => {
   it("formats the stored date in the configured locale and time zone", () => {
     render(createElement(EventGrid, { ...base, items: [items[0]], locale: "en-GB", timeZone: "America/Sao_Paulo" }));
     expect(screen.getByText(/03\/10\/2026/)).toBeDefined();
+  });
+
+  it.each(["America/Sao_Paulo", "Pacific/Auckland", "UTC", undefined])(
+    "shows a date-only value as that calendar day in %s",
+    (timeZone) => {
+      expect(formatEventDate("2026-10-03", "en-GB", timeZone)).toBe("03/10/2026");
+      expect(formatEventDate("2026-10-03T22:00:00.000Z", "en-GB", "UTC")).toBe("03/10/2026");
+    },
+  );
+
+  it("renders a date-only value as its own day in America/Sao_Paulo, and a full instant in the zone", () => {
+    render(
+      createElement(EventGrid, {
+        ...base,
+        items: [{ id: "d1", title: "Day only", date: "2026-10-03" }],
+        locale: "en-GB",
+        timeZone: "America/Sao_Paulo",
+      }),
+    );
+    expect(screen.getByText(/03\/10\/2026/)).toBeDefined();
+    expect(screen.queryByText(/02\/10\/2026/)).toBeNull();
+    expect(formatEventDate("2026-10-03T01:00:00.000Z", "en-GB", "America/Sao_Paulo")).toBe("02/10/2026");
   });
 });
 

@@ -4,7 +4,7 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
-## Unreleased
+## 0.1.6 - 2026-12-23
 
 Start trusts a live PID only when its port answers the preview token (audit item R-002).
 

@@ -20,6 +20,7 @@ const EXPECTED_EXPORTS = {
   "./render/engine-assets": { types: "./dist/render/engine/assets.d.ts", import: "./dist/render/engine/assets.mjs" },
   "./dock": { types: "./dist/dock/index.d.ts", import: "./dist/dock/index.mjs" },
   "./dock/react": { types: "./dist/dock/react/index.d.ts", import: "./dist/dock/react/index.mjs" },
+  "./connectors": { types: "./dist/connectors/index.d.ts", import: "./dist/connectors/index.mjs" },
   "./forms": { types: "./dist/forms/index.d.ts", import: "./dist/forms/index.mjs" },
 };
 

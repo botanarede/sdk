@@ -49,6 +49,7 @@
     "dist/operations",
     "dist/render",
     "dist/dock",
+    "dist/connectors",
     "dist/forms",
     "dist/cli",
     "dist/templates",
@@ -116,6 +117,10 @@
     "./dock/react": {
       "types": "./dist/dock/react/index.d.ts",
       "import": "./dist/dock/react/index.mjs"
+    },
+    "./connectors": {
+      "types": "./dist/connectors/index.d.ts",
+      "import": "./dist/connectors/index.mjs"
     },
     "./forms": {
       "types": "./dist/forms/index.d.ts",

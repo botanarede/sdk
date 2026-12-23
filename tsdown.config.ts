@@ -125,6 +125,16 @@ export default defineConfig([
     },
   },
   {
+    // Connector contracts: shapes only, no network code. Imports only zod.
+    entry: { "connectors/index": "src/connectors/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Framework-free dock core: state, keyboard map and static markup.
     entry: { "dock/index": "src/dock/index.ts" },
     format: "esm",

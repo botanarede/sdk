@@ -11,6 +11,9 @@ import { fileURLToPath } from "node:url";
  * supplied by the environment only and is never stored in the repository, so
  * matches are reported by entry index, never by value.
  *
+ * Sources under `src/connectors/` are also scanned for platform implementation details (routes, vault and
+ * credential-opening vocabulary, secret names, hosts, registry internals).
+ *
  * It also fails when internal planning labels (acceptance-criterion, task, decision, story or epic ids) appear in
  * `src`, `tests` or `scripts`. Lines carrying a data URI are exempt.
  */
@@ -37,6 +40,17 @@ const PLANNING_LABEL_ALLOWLIST = new Set(["scripts/verify-neutrality.mjs", "test
 const PLANNING_ID_PATTERN =
   /(?<!#)\b(?:AC[- ]?[0-9]+|T[0-9]{1,2}|D[0-9]{1,2}|OD-[0-9]+|Story[- ]?[0-9]+(?:\.[0-9]+)?|Epic[- ]?[0-9]+)\b/;
 const PLANNING_WORD_PATTERN = /\b(?:story|stories|epic)\b/i;
+
+// The connector contracts are shapes only. They must reveal nothing of the platform that implements them: no route,
+// vault or credential-opening vocabulary, no secret or variable name, no host, and no registry internals.
+const CONNECTOR_SCOPE = /^src\/connectors\//;
+export const CONNECTOR_PATTERNS = [
+  { name: "platform route", pattern: /(?<![\w.])\/api\//i },
+  { name: "vault or credential-opening flow", pattern: /\b(?:vault|seal|sealed|unseal|decrypt\w*|encrypt\w*|AAD)\b/i },
+  { name: "secret or variable name", pattern: /\b(?:STUDIO_SYSTEM_\w*|INTEGRATION_CREDENTIALS\w*)|studio-system-/ },
+  { name: "URL or host literal", pattern: /\b(?:https?|wss?):\/\/|\blocalhost\b|\b\d{1,3}(?:\.\d{1,3}){3}\b/i },
+  { name: "registry internals", pattern: /\bregistry\b/i },
+];
 
 /** Parse the TENANT_DENYLIST value into lower-case, non-empty entries. */
 export function parseDenylist(value) {
@@ -90,6 +104,11 @@ export async function verifyNeutrality(projectRoot = process.cwd(), denylistValu
       const location = `${relativePath}:${lineIndex + 1}`;
       for (const { name, pattern } of CREDENTIAL_PATTERNS) {
         if (pattern.test(line)) errors.push(`${location}: credential pattern (${name})`);
+      }
+      if (CONNECTOR_SCOPE.test(relativePath)) {
+        for (const { name, pattern } of CONNECTOR_PATTERNS) {
+          if (pattern.test(line)) errors.push(`${location}: connector contract reveals implementation (${name})`);
+        }
       }
       if (
         PLANNING_LABEL_SCOPE.test(relativePath) &&

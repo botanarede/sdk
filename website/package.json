@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build",
+    "build": "node scripts/fixture-coverage.mjs && astro build",
     "dev": "astro dev --host 127.0.0.1"
   },
   "engines": {

@@ -1,0 +1,12 @@
+{
+  "heading": "Text and media",
+  "paragraphs": ["Synthetic body copy for the text-and-media section.", "The optional image is omitted."],
+  "imagePosition": "right",
+  "tags": ["synthetic", "direct props"],
+  "links": [
+    {
+      "label": "Synthetic link",
+      "href": "https://example.test/text-media"
+    }
+  ]
+}

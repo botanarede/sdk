@@ -1,0 +1,32 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { playgroundEntries } from "../../../scripts/playground-fixtures.mjs";
+
+const entries = playgroundEntries().filter((entry) => entry.hasFixture);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Component playground",
+    description: "Synthetic fixtures for registry components, rendered by the SDK browser runtime.",
+  }}
+  hasSidebar={false}
+  hasToc={false}
+>
+  <p>
+    One page is generated for every registry component with a fixture in
+    <code>website/fixtures/&lt;kebab-key&gt;.json</code>. Each config is validated with the component's own
+    <code>configSchema.safeParse</code> before it is rendered. All data is synthetic.
+  </p>
+  <ul>
+    {
+      entries.map((entry) => (
+        <li>
+          <a href={`${base}playground/${entry.slug}/`}>{entry.key}</a>
+          <code>{entry.slug}.json</code>
+        </li>
+      ))
+    }
+  </ul>
+</StarlightPage>

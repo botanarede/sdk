@@ -1,0 +1,31 @@
+{
+  "brandName": "Synthetic Site",
+  "tagline": "A fixture for the footer component.",
+  "quickLinks": [
+    {
+      "label": "Docs",
+      "href": "https://example.test/docs"
+    },
+    {
+      "label": "Privacy",
+      "href": "https://example.test/privacy"
+    }
+  ],
+  "social": [
+    {
+      "platform": "Example",
+      "url": "https://example.test/social",
+      "icon": "youtube"
+    }
+  ],
+  "copyrightYear": 2026,
+  "linksHeading": "Synthetic links",
+  "socialHeading": "Elsewhere",
+  "hours": [
+    {
+      "day": "Monday",
+      "value": "Closed"
+    }
+  ],
+  "about": ["All names and links are synthetic."]
+}

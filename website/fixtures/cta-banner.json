@@ -1,0 +1,6 @@
+{
+  "title": "A synthetic call to action",
+  "lines": ["The banner receives direct props only.", "No service is contacted."],
+  "ctaLabel": "Open the synthetic link",
+  "ctaHref": "https://example.test/playground"
+}

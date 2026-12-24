@@ -1,0 +1,20 @@
+{
+  "heading": "Synthetic members",
+  "members": [
+    {
+      "name": "Member A",
+      "instrument": "Instrument One",
+      "photo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23335577'/%3E%3C/svg%3E"
+    },
+    {
+      "name": "Member B",
+      "instrument": "Instrument Two",
+      "photo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23447755'/%3E%3C/svg%3E"
+    },
+    {
+      "name": "Member C",
+      "instrument": "Instrument Three",
+      "photo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23aa8833'/%3E%3C/svg%3E"
+    }
+  ]
+}

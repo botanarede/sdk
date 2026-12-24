@@ -4,6 +4,23 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.1.8 - 2026-12-24
+
+Messaging channel port and its conformance kit, both optional and additive to the connector subpaths.
+
+- `@botanarede/sdk/connectors`: the messaging channel port (`MessagingChannelPort`: `capabilities()`, `testSend()` and
+  `parse()`), its result types (`MessagingTestSendResult`, `MessagingInboundSummary`) and its capability catalogue
+  (`MESSAGING_CAPABILITIES`, ids `messaging.messages.create` and `messaging.media.get`). Shapes only.
+- `CONNECTOR_ERROR_CODES` gains `rejected`, appended last: the provider refused the request for a reason other than the
+  credential or the rate. No existing code changes.
+- `@botanarede/sdk/connectors/testing`: `createMessagingFake` (a scripted send and synthetic inbound bodies) and
+  `runMessagingConformance`, with the same report shape as `runConformance`.
+- Kit fixes: in `runConformance`, the page-size check also fails a list of 100 items or fewer that ignores the page
+  size; in both runners, a port call that never settles fails a named timeout check (`timeoutMs`, default 1000 ms)
+  instead of hanging the kit, and a failing fake `context()` is its own named check instead of a throw.
+- `docs/connectors.md` documents the messaging port and kit.
+- A consumer who does not import these subpaths is unaffected.
+
 ## 0.1.7 - 2026-12-23
 
 Connector contracts and a conformance kit, both optional.

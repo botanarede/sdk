@@ -4,8 +4,11 @@ import { LIST_PAGE_SIZE_DEFAULT, normalizeListInput } from "../list.js";
 import type { ListInput, ListPage } from "../list.js";
 import type { ConnectorManifest } from "../manifest.js";
 
-/** What the fake can be scripted to answer: a good read, or one of the closed provider-answer codes. */
-export const STUDIO_FAKE_SCENARIOS = ["ok", ...CONNECTOR_ERROR_CODES] as const;
+/**
+ * What the fake can be scripted to answer: a good read, or a provider-answer code a studio read can return.
+ * `rejected` is left out: a read has no request a provider can refuse for a reason other than credential or rate.
+ */
+export const STUDIO_FAKE_SCENARIOS = ["ok", ...CONNECTOR_ERROR_CODES.filter((code) => code !== "rejected")] as const;
 
 export type StudioFakeScenario = (typeof STUDIO_FAKE_SCENARIOS)[number];
 

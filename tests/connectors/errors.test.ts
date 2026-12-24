@@ -9,8 +9,14 @@ describe("connector error codes", () => {
       "rate_limited",
       "unreachable",
       "provider_error",
+      "rejected",
     ]);
     for (const code of CONNECTOR_ERROR_CODES) expect(code).toMatch(/^[a-z]+(_[a-z]+)*$/);
+  });
+
+  it("appends rejected after the existing codes and accepts it", () => {
+    expect(CONNECTOR_ERROR_CODES.indexOf("rejected")).toBe(CONNECTOR_ERROR_CODES.length - 1);
+    expect(ConnectorErrorCodeSchema.safeParse("rejected").success).toBe(true);
   });
 
   it("does not carry a permission code yet", () => {

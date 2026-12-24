@@ -34,3 +34,10 @@ export type { ConnectorConfigErrorCode, ConnectorErrorCode } from "./errors.js";
 export type { ConnectorContext, ConnectorFetch, ConnectorFetchInit, ConnectorFetchResult } from "./fetch.js";
 export { STUDIO_CAPABILITIES } from "./studio.js";
 export type { StudioCapabilityId, StudioSystemPort, StudioTestReadResult } from "./studio.js";
+export { MESSAGING_CAPABILITIES } from "./messaging.js";
+export type {
+  MessagingCapabilityId,
+  MessagingChannelPort,
+  MessagingInboundSummary,
+  MessagingTestSendResult,
+} from "./messaging.js";

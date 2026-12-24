@@ -30,28 +30,131 @@ export interface ConformanceOptions {
   /** The adapter's manifest. Without it the manifest checks fail, since a port alone does not declare one. */
   readonly manifest?: ConnectorManifest;
   readonly lists?: readonly ConformanceListSubject[];
+  /** How long a port call may stay unsettled before it fails the `settles within the timeout` check. Default 1000. */
+  readonly timeoutMs?: number;
 }
 
 /** A host never follows more than this many pages in a check; a list that does not end by then is broken. */
 const MAX_PAGES = 1000;
 
+/** The fake answers at once, so a port call that is still pending after this long never settles. */
+export const DEFAULT_TIMEOUT_MS = 1000;
+
 // A single leading slash, then no whitespace, fragment or backslash (URL parsing reads a backslash as a slash).
-const PATH_ONLY = /^\/(?![/\\])[^\s#\\]*$/;
+export const PATH_ONLY = /^\/(?![/\\])[^\s#\\]*$/;
 
 const CATALOGUE_IDS: ReadonlySet<string> = new Set(STUDIO_CAPABILITIES.map((entry) => entry.id));
 
-const check = (name: string, ok: boolean, detail?: string): ConformanceCheck =>
+export const check = (name: string, ok: boolean, detail?: string): ConformanceCheck =>
   detail === undefined || ok ? { name, ok } : { name, ok, detail };
 
-function duplicates(ids: readonly string[]): string[] {
+export function duplicates(ids: readonly string[]): string[] {
   return ids.filter((id, index) => ids.indexOf(id) !== index);
 }
 
-interface Scenario {
+/** The outcome of one port call: it threw, it did not settle within the timeout, or it returned `result`. */
+export interface Settled {
+  readonly threw: boolean;
+  readonly timedOut: boolean;
+  readonly result: unknown;
+}
+
+/** Runs one port call and never rejects or hangs: a throw (also a synchronous one) and a timeout are outcomes. */
+export async function settle(call: () => Promise<unknown>, timeoutMs: number): Promise<Settled> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Settled>((resolve) => {
+    timer = setTimeout(() => resolve({ threw: false, timedOut: true, result: undefined }), timeoutMs);
+  });
+  const outcome = Promise.resolve()
+    .then(call)
+    .then(
+      (result): Settled => ({ threw: false, timedOut: false, result }),
+      (): Settled => ({ threw: true, timedOut: false, result: undefined }),
+    );
+  try {
+    return await Promise.race([outcome, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The fake's context for `manifest`, or `undefined` when building it fails (its own named check, never `threw`). */
+export function contextOf<C>(build: () => C): C | undefined {
+  try {
+    return build();
+  } catch {
+    return undefined;
+  }
+}
+
+/** The JSON text of a result, or `undefined` when it cannot be serialised. */
+export function textOf(value: unknown): string | undefined {
+  try {
+    return JSON.stringify(value) ?? "";
+  } catch {
+    return undefined;
+  }
+}
+
+/** `manifest is valid` and `contract version matches`: the two checks every port runner starts with. */
+export function manifestChecks(manifest: ConnectorManifest | undefined): ConformanceCheck[] {
+  const parsed = manifest === undefined ? undefined : ConnectorManifestSchema.safeParse(manifest);
+  return [
+    check(
+      "manifest is valid",
+      parsed?.success === true,
+      parsed === undefined
+        ? "no manifest supplied"
+        : parsed.success
+          ? undefined
+          : parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; "),
+    ),
+    check(
+      "contract version matches",
+      manifest?.contract === CONNECTOR_CONTRACT_VERSION,
+      manifest === undefined
+        ? "no manifest supplied"
+        : `declared ${manifest.contract}, expected ${CONNECTOR_CONTRACT_VERSION}`,
+    ),
+  ];
+}
+
+/** The three capability checks of a port against its catalogue and its manifest. */
+export function capabilityChecks(
+  port: { capabilities(): readonly string[] },
+  manifest: ConnectorManifest | undefined,
+  catalogue: ReadonlySet<string>,
+): ConformanceCheck[] {
+  let declared: string[] = [];
+  let listed = true;
+  try {
+    declared = [...port.capabilities()];
+  } catch {
+    listed = false;
+  }
+  const unknown = [...new Set([...declared, ...(manifest?.capabilities ?? [])])].filter((id) => !catalogue.has(id));
+  const manifestIds = manifest?.capabilities ?? [];
+  const sameIds = declared.length === manifestIds.length && declared.every((id) => manifestIds.includes(id));
+  const repeated = duplicates(declared);
+  return [
+    check(
+      "capabilities are in the catalogue",
+      listed && unknown.length === 0,
+      listed ? `not in the catalogue: ${unknown.join(", ")}` : "capabilities() threw",
+    ),
+    check(
+      "port and manifest declare the same capabilities",
+      manifest !== undefined && sameIds,
+      manifest === undefined ? "no manifest supplied" : "capabilities() differs from the manifest",
+    ),
+    check("capabilities have no duplicate id", repeated.length === 0, `duplicate: ${repeated.join(", ")}`),
+  ];
+}
+
+interface Scenario extends Settled {
   readonly name: StudioFakeScenario;
   readonly variant: number;
-  readonly threw: boolean;
-  readonly result: unknown;
+  readonly contextFailed: boolean;
   readonly paths: readonly string[];
 }
 
@@ -60,35 +163,49 @@ async function runScenario(
   fake: StudioFake,
   name: StudioFakeScenario,
   variant: number,
+  timeoutMs: number,
+  hung: boolean,
   manifest?: ConnectorManifest,
 ) {
   fake.script(name, variant);
-  let threw = false;
-  let result: unknown;
-  try {
-    result = await port.testRead(fake.context(manifest));
-  } catch {
-    threw = true;
-  }
-  return { name, variant, threw, result, paths: fake.calls.map((call) => call.path) } satisfies Scenario;
+  const context = contextOf(() => fake.context(manifest));
+  // After one call that never settled, the others are not run: a hanging port costs one timeout, not one per variant.
+  const settled: Settled =
+    context === undefined
+      ? { threw: false, timedOut: false, result: undefined }
+      : hung
+        ? { threw: false, timedOut: true, result: undefined }
+        : await settle(() => port.testRead(context), timeoutMs);
+  return {
+    name,
+    variant,
+    ...settled,
+    contextFailed: context === undefined,
+    paths: fake.calls.map((call) => call.path),
+  } satisfies Scenario;
+}
+
+/** Names what went wrong with a scenario, without a value. */
+function why(scenario: Scenario): string {
+  if (scenario.contextFailed) return "context failed";
+  if (scenario.threw) return "threw";
+  return scenario.timedOut ? "timed out" : "unexpected result";
 }
 
 /** The result is exactly `{ kind }` or, for a good read, `{ kind: "ok", count }`: nothing else rides along. */
 function mapsScenario(scenario: Scenario, fake: StudioFake): boolean {
-  if (scenario.threw || typeof scenario.result !== "object" || scenario.result === null) return false;
+  if (
+    scenario.contextFailed ||
+    scenario.threw ||
+    scenario.timedOut ||
+    typeof scenario.result !== "object" ||
+    scenario.result === null
+  )
+    return false;
   const result = scenario.result as { kind?: unknown; count?: unknown };
   const keys = Object.keys(scenario.result).sort().join(",");
   if (scenario.name !== "ok") return result.kind === scenario.name && keys === "kind";
   return result.kind === "ok" && result.count === fake.expectedCount && keys === "count,kind";
-}
-
-/** The JSON text of a result, or `undefined` when it cannot be serialised. */
-function textOf(value: unknown): string | undefined {
-  try {
-    return JSON.stringify(value) ?? "";
-  } catch {
-    return undefined;
-  }
 }
 
 const anyPage = listOutputSchema(z.unknown());
@@ -100,10 +217,17 @@ async function listChecks(subject: ConformanceListSubject): Promise<ConformanceC
   try {
     const page = anyPage.safeParse(await subject.list({ pageSize: LIST_PAGE_SIZE_MAX * 10 }));
     if (!page.success) checks.push(check(lowered, false, "output does not follow the list shape"));
-    else
-      checks.push(
-        check(lowered, page.data.items.length <= LIST_PAGE_SIZE_MAX, `${page.data.items.length} items returned`),
-      );
+    else if (page.data.items.length > LIST_PAGE_SIZE_MAX)
+      checks.push(check(lowered, false, `${page.data.items.length} items returned`));
+    else {
+      // A list of 100 items or fewer cannot show the lowering, but it can show that the page size is applied at all.
+      const one = anyPage.safeParse(await subject.list({ pageSize: 1 }));
+      if (!one.success) checks.push(check(lowered, false, "output does not follow the list shape"));
+      else
+        checks.push(
+          check(lowered, one.data.items.length <= 1, `a page size of 1 returned ${one.data.items.length} items`),
+        );
+    }
   } catch {
     checks.push(check(lowered, false, "list threw"));
   }
@@ -146,65 +270,31 @@ export async function runConformance(
   fake: StudioFake = createStudioFake(),
   options: ConformanceOptions = {},
 ): Promise<ConformanceReport> {
-  const { manifest } = options;
-  const checks: ConformanceCheck[] = [];
-
-  const parsed = manifest === undefined ? undefined : ConnectorManifestSchema.safeParse(manifest);
-  checks.push(
-    check(
-      "manifest is valid",
-      parsed?.success === true,
-      parsed === undefined
-        ? "no manifest supplied"
-        : parsed.success
-          ? undefined
-          : parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; "),
-    ),
-  );
-  checks.push(
-    check(
-      "contract version matches",
-      manifest?.contract === CONNECTOR_CONTRACT_VERSION,
-      manifest === undefined
-        ? "no manifest supplied"
-        : `declared ${manifest.contract}, expected ${CONNECTOR_CONTRACT_VERSION}`,
-    ),
-  );
-
-  let declared: string[] = [];
-  let listed = true;
-  try {
-    declared = [...port.capabilities()];
-  } catch {
-    listed = false;
-  }
-  const unknown = [...new Set([...declared, ...(manifest?.capabilities ?? [])])].filter((id) => !CATALOGUE_IDS.has(id));
-  checks.push(
-    check(
-      "capabilities are in the catalogue",
-      listed && unknown.length === 0,
-      listed ? `not in the catalogue: ${unknown.join(", ")}` : "capabilities() threw",
-    ),
-  );
-  const manifestIds = manifest?.capabilities ?? [];
-  const sameIds = declared.length === manifestIds.length && declared.every((id) => manifestIds.includes(id));
-  checks.push(
-    check(
-      "port and manifest declare the same capabilities",
-      manifest !== undefined && sameIds,
-      manifest === undefined ? "no manifest supplied" : "capabilities() differs from the manifest",
-    ),
-  );
-  const repeated = duplicates(declared);
-  checks.push(check("capabilities have no duplicate id", repeated.length === 0, `duplicate: ${repeated.join(", ")}`));
+  const { manifest, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const checks: ConformanceCheck[] = [...manifestChecks(manifest), ...capabilityChecks(port, manifest, CATALOGUE_IDS)];
 
   const scenarios: Scenario[] = [];
   for (const name of STUDIO_FAKE_SCENARIOS) {
     for (let variant = 0; variant < fake.variants(name); variant += 1) {
-      scenarios.push(await runScenario(port, fake, name, variant, manifest));
+      scenarios.push(
+        await runScenario(
+          port,
+          fake,
+          name,
+          variant,
+          timeoutMs,
+          scenarios.some((scenario) => scenario.timedOut),
+          manifest,
+        ),
+      );
     }
   }
   const label = (scenario: Scenario) => `${scenario.name} (variant ${scenario.variant + 1})`;
+
+  const noContext = scenarios.filter((scenario) => scenario.contextFailed).map(label);
+  checks.push(
+    check("fake context can be built", noContext.length === 0, `context() failed for: ${noContext.join(", ")}`),
+  );
 
   for (const name of STUDIO_FAKE_SCENARIOS) {
     const own = scenarios.filter((scenario) => scenario.name === name);
@@ -213,12 +303,18 @@ export async function runConformance(
       check(
         `testRead maps ${name}`,
         wrong.length === 0,
-        wrong
-          .map((scenario) => `${scenario.threw ? "threw" : "unexpected result"} for variant ${scenario.variant + 1}`)
-          .join("; "),
+        wrong.map((scenario) => `${why(scenario)} for variant ${scenario.variant + 1}`).join("; "),
       ),
     );
   }
+  const stuck = scenarios.filter((scenario) => scenario.timedOut).map(label);
+  checks.push(
+    check(
+      "testRead settles within the timeout",
+      stuck.length === 0,
+      `no answer after ${timeoutMs} ms for: ${stuck[0]}; later variants not run`,
+    ),
+  );
   const thrown = scenarios.filter((scenario) => scenario.threw).map(label);
   checks.push(check("testRead never throws", thrown.length === 0, `threw for: ${thrown.join(", ")}`));
 

@@ -23,8 +23,9 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 
 ## Entry points
 
-Subpath exports: root (`@botanarede/sdk`), `/contracts`, `/behaviors`, `/react`, `/components`, `/theme`, `/operations`, `/render`
-(plus `/render/engine` and `/render/engine-assets`). The `botanarede` bin has `init`, `dev`, `stop` and `build`.
+Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./components`,
+`./operations`, `./render`, `./render/engine`, `./render/engine-assets`, `./dock`, `./dock/react`, `./connectors`,
+`./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 
 ```
 src/

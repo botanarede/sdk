@@ -1,0 +1,165 @@
+---
+/**
+ * One registry component playground: a synthetic JSON config, validated by the
+ * component's own contract, rendered by the SDK engine in an iframe.
+ *
+ * The component is FaqAccordion: its config is three optional fields and it
+ * declares the `disclosure` interaction, so the iframe check exercises the
+ * browser runtime's hydration without bindings, API headers or URL state.
+ */
+---
+
+<div class="playground">
+  <label for="playground-config">Component config (JSON)</label>
+  <textarea id="playground-config" rows="16" spellcheck="false"></textarea>
+  <p id="playground-status" role="status"></p>
+  <pre id="playground-errors" role="alert" hidden></pre>
+  <iframe id="playground-frame" title="Rendered component preview" sandbox="allow-scripts"></iframe>
+</div>
+
+<style>
+  .playground {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .playground label {
+    font-weight: 600;
+  }
+  .playground textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font-family: monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    padding: 0.75rem;
+  }
+  .playground pre {
+    margin: 0;
+    padding: 0.75rem;
+    white-space: pre-wrap;
+    color: #9f1239;
+    background: #fff1f2;
+    border: 1px solid #fda4af;
+  }
+  .playground iframe {
+    width: 100%;
+    min-height: 22rem;
+    background: white;
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  #playground-status {
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { V1_COMPONENT_CONTRACTS } from "@botanarede/sdk";
+  import { renderPage } from "@botanarede/sdk/render/engine";
+  import { ENGINE_ASSETS } from "@botanarede/sdk/render/engine-assets";
+  import fixture from "../../fixtures/faq-accordion.json";
+
+  const COMPONENT_KEY = "FaqAccordion";
+  const contract = V1_COMPONENT_CONTRACTS[COMPONENT_KEY];
+  const textarea = document.getElementById("playground-config") as HTMLTextAreaElement;
+  const status = document.getElementById("playground-status") as HTMLParagraphElement;
+  const errors = document.getElementById("playground-errors") as HTMLPreElement;
+  const frame = document.getElementById("playground-frame") as HTMLIFrameElement;
+
+  const runtime = ENGINE_ASSETS.files.find((file) => /^\/_cms\/static\/runtime\.[a-f0-9]{16}\.js$/.test(file.path));
+  if (!runtime) throw new Error("The engine assets hold no runtime bundle.");
+  // The release references the runtime by URL. Inline it so the iframe has no
+  // release server to fetch from; a module script works in a srcdoc document.
+  const runtimeJs = new TextDecoder()
+    .decode(runtime.content)
+    .replace(/<\/script/gi, "<\\/script");
+
+  const documentFor = (props: Record<string, unknown>) => ({
+    site: {
+      locale: "en",
+      timeZone: "UTC",
+      title: "Component playground",
+      baseUrl: "https://playground.example.test",
+      description: "Synthetic component playground.",
+      nav: [],
+      menuLinks: [],
+      colors: {},
+    },
+    tenant: {
+      tenantId: "playground",
+      name: "Component playground",
+      features: {},
+      layouts: [{ id: "site", slots: [{ id: "main" }] }],
+      metadata: { version: "1.0.0", createdAt: "2026-01-01T00:00:00.000Z" },
+      pages: [
+        {
+          id: "playground",
+          title: "Playground",
+          route: "/",
+          layoutId: "site",
+          sections: [{ id: "demo", type: COMPONENT_KEY, slot: "main", props }],
+        },
+      ],
+    },
+  });
+
+  function showErrors(lines: string[]) {
+    errors.textContent = lines.join("\n");
+    errors.hidden = lines.length === 0;
+  }
+
+  function update() {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(textarea.value);
+    } catch (error) {
+      status.textContent = "Invalid JSON.";
+      showErrors([error instanceof Error ? error.message : String(error)]);
+      return;
+    }
+
+    const checked = contract.configSchema.safeParse(parsed);
+    if (!checked.success) {
+      status.textContent = "The config does not match the component schema.";
+      showErrors(
+        checked.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`),
+      );
+      return;
+    }
+
+    const result = renderPage(
+      {
+        document: documentFor(checked.data as Record<string, unknown>),
+        identity: {
+          tenantId: "playground",
+          revision: 1,
+          configRevision: "0".repeat(64),
+          kind: "full",
+        },
+        builtAt: "2026-01-01T00:00:00.000Z",
+        data: { dataRevision: 0, publicTables: [], bindings: {} },
+        engine: ENGINE_ASSETS,
+        standalone: true,
+      },
+      "/",
+    );
+
+    if (!result.ok) {
+      status.textContent = "The render engine refused the page.";
+      showErrors(result.problems.map((problem) => `${problem.path ?? problem.kind}: ${problem.message}`));
+      return;
+    }
+
+    status.textContent = "Valid config. The iframe runs the SDK browser runtime.";
+    showErrors([]);
+    // A function replacement keeps `$&`, `$'`, `$`` and `$$` sequences in the
+    // minified runtime from being expanded as String.replace substitutions.
+    frame.srcdoc = result.html.replace(
+      /<script type="module" src="[^"]*"><\/script>/,
+      () => `<script type="module">${runtimeJs}<\/script>`,
+    );
+  }
+
+  textarea.value = JSON.stringify(fixture, null, 2);
+  textarea.addEventListener("input", update);
+  update();
+</script>

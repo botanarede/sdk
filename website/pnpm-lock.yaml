@@ -17,6 +17,9 @@ importers:
       '@astrojs/starlight':
         specifier: 0.43.4
         version: 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3)
+      '@botanarede/sdk':
+        specifier: 0.1.8
+        version: 0.1.8(zod@4.6.7)
       astro:
         specifier: 7.5.3
         version: 7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)
@@ -35,6 +38,9 @@ importers:
       typescript:
         specifier: 5.8.3
         version: 5.8.3
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -175,6 +181,26 @@ packages:
   '@babel/types@7.29.20':
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
+
+  '@botanarede/sdk@0.1.8':
+    resolution: {integrity: sha512-cFJOpfehCnAclIY11fUDWBdW5zGijKCMwZAjpoi35Hrn3rD72nTQzjGaesGrs2K9hfBnWupHuKqBnXv3uYfm/Q==}
+    engines: {node: '>=22.12'}
+    hasBin: true
+    peerDependencies:
+      '@types/react': ^19.2.17
+      react: '>=19'
+      react-dom: '>=19'
+      react-markdown: '>=10'
+      zod: ^4.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      react-markdown:
+        optional: true
 
   '@bruits/satteri-android-arm64@0.11.7':
     resolution: {integrity: sha512-ej+1rIKs+yb6/OtcIe1SO22OXjJV0qqUopl5VNZF8Sqc/Pj4m1DXoqBQsPxW5OUYYiDUymIy6hnnn8M78VYk2w==}
@@ -965,6 +991,9 @@ packages:
   csso@5.0.5:
     resolution: {integrity: sha512-0LrrStPOdJj+SPCCrGhzryycLjwcgUSHBtxNA8aIDxf0GLsRh1cKYhB00Gd1lDOS4yGH69+SNn13+TWbVHETFQ==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0, npm: '>=7.0.0'}
+
+  csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -2322,6 +2351,11 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
+  '@botanarede/sdk@0.1.8(zod@4.6.7)':
+    dependencies:
+      csstype: 3.2.4
+      zod: 4.6.7
+
   '@bruits/satteri-android-arm64@0.11.7':
     optional: true
 
@@ -3073,6 +3107,8 @@ snapshots:
   csso@5.0.5:
     dependencies:
       css-tree: 2.2.1
+
+  csstype@3.2.4: {}
 
   debug@4.4.3:
     dependencies:

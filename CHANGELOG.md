@@ -15,9 +15,9 @@ Messaging channel port and its conformance kit, both optional and additive to th
   credential or the rate. No existing code changes.
 - `@botanarede/sdk/connectors/testing`: `createMessagingFake` (a scripted send and synthetic inbound bodies) and
   `runMessagingConformance`, with the same report shape as `runConformance`.
-- Kit fixes in both runners: the page-size check also fails a list of 100 items or fewer that ignores the page size; a
-  port call that never settles fails a named timeout check (`timeoutMs`, default 1000 ms) instead of hanging the kit; a
-  failing fake `context()` is its own named check instead of a throw.
+- Kit fixes: in `runConformance`, the page-size check also fails a list of 100 items or fewer that ignores the page
+  size; in both runners, a port call that never settles fails a named timeout check (`timeoutMs`, default 1000 ms)
+  instead of hanging the kit, and a failing fake `context()` is its own named check instead of a throw.
 - `docs/connectors.md` documents the messaging port and kit.
 - A consumer who does not import these subpaths is unaffected.
 

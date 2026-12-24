@@ -10,6 +10,7 @@ export const CONNECTOR_ERROR_CODES = [
   "rate_limited",
   "unreachable",
   "provider_error",
+  "rejected",
 ] as const;
 
 export type ConnectorErrorCode = (typeof CONNECTOR_ERROR_CODES)[number];

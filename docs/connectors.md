@@ -88,13 +88,14 @@ Every list capability takes `{ pageSize?, pageToken? }` and returns `{ items, ne
 
 A port answers a provider's reply with a code instead of throwing. `CONNECTOR_ERROR_CODES` is closed and append-only:
 
-| Code                 | Meaning                                                                 |
-| -------------------- | ----------------------------------------------------------------------- |
-| `invalid_key`        | The provider refused the credentials.                                   |
-| `invalid_key_format` | The provider refused the credentials as malformed.                      |
-| `rate_limited`       | The provider asked the caller to slow down.                             |
-| `unreachable`        | No usable answer: network failure, timeout, redirect or a server error. |
-| `provider_error`     | Any other failure of the provider's answer.                             |
+| Code                 | Meaning                                                                      |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `invalid_key`        | The provider refused the credentials.                                        |
+| `invalid_key_format` | The provider refused the credentials as malformed.                           |
+| `rate_limited`       | The provider asked the caller to slow down.                                  |
+| `unreachable`        | No usable answer: network failure, timeout, redirect or a server error.      |
+| `provider_error`     | Any other failure of the provider's answer.                                  |
+| `rejected`           | The provider refused the request for a reason other than credential or rate. |
 
 ## The host fetch
 
@@ -110,6 +111,29 @@ its one base address.
 `StudioSystemPort` has `capabilities()` and `testRead(context)`. `testRead` answers `{ kind: "ok", count }` or
 `{ kind: <error code> }` and never throws for a provider's answer. The result carries no credential, token, header or
 provider text.
+
+## The messaging port
+
+`MessagingChannelPort` has three methods: `capabilities()`, `testSend(context, { to })` and `parse(settings, body)`.
+
+- `testSend` sends one fixed test message (or the configured template) to `to` and answers `{ kind: "sent" }` or
+  `{ kind: <error code> }`, and never throws for a provider's answer. The result carries no credential, recipient or
+  provider text. A real send needs an opaque contact reference, which may hold a phone number or a provider user id; the
+  adapter reads it from `to` and the host never logs it.
+- `parse` is pure: it makes no request and never throws. The host calls it only after its own signature check. It
+  returns `{ messageIds, statusUpdates, ignored }`; an event that belongs to another account counts as `ignored`.
+- Verifying an inbound request and answering a subscription handshake are the host's job, not the port's, and have no
+  capability id. The reply-window rule is a static adapter answer, not a provider operation, and has none either.
+
+`MESSAGING_CAPABILITIES` is append-only, like the studio catalogue. The message kind (`text`, `template` or
+`interactive`) is a typed input field of `messaging.messages.create`, never a separate id.
+
+| Id                          | Effect  |
+| --------------------------- | ------- |
+| `messaging.messages.create` | `write` |
+| `messaging.media.get`       | `read`  |
+
+The port has no real-send or media method yet; each arrives additively, with its id already in the catalogue. `MessagingTestSendResult` is `{ kind: "sent" } | { kind: ConnectorErrorCode }`.
 
 ## Conformance kit
 

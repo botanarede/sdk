@@ -1,0 +1,13 @@
+{
+  "heading": "Frequently asked questions",
+  "items": [
+    {
+      "question": "What is this page?",
+      "answer": "A synthetic fixture rendered by the SDK render engine."
+    },
+    {
+      "question": "Does the preview call an API?",
+      "answer": "No. The preview has no bindings and makes no network request."
+    }
+  ]
+}

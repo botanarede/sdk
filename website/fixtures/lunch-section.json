@@ -1,0 +1,17 @@
+{
+  "heading": "Synthetic lunch",
+  "previewImage": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='675'%3E%3Crect width='1200' height='675' fill='%23335577'/%3E%3C/svg%3E",
+  "galleryImages": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23447755'/%3E%3C/svg%3E",
+      "alt": "Synthetic gallery image"
+    }
+  ],
+  "info": "A synthetic description.\nNo booking service is contacted.",
+  "links": [
+    {
+      "label": "Synthetic menu",
+      "href": "https://example.test/menu"
+    }
+  ]
+}

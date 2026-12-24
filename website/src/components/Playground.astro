@@ -3,18 +3,26 @@
  * One registry component playground: a synthetic JSON config, validated by the
  * component's own contract, rendered by the SDK engine in an iframe.
  *
- * The component is FaqAccordion: its config is three optional fields and it
- * declares the `disclosure` interaction, so the iframe check exercises the
- * browser runtime's hydration without bindings, API headers or URL state.
+ * The generated route supplies the registry key and fixture. The iframe keeps
+ * the original spike's sandbox and runtime path, with no bindings, API headers
+ * or URL state.
  */
+interface Props {
+  componentKey: string;
+  fixture: Record<string, unknown>;
+}
+
+const { componentKey, fixture } = Astro.props;
+const fixtureJson = JSON.stringify(fixture, null, 2).replace(/</g, "\\u003c");
 ---
 
-<div class="playground">
+<div class="playground" data-component-key={componentKey}>
   <label for="playground-config">Component config (JSON)</label>
   <textarea id="playground-config" rows="16" spellcheck="false"></textarea>
   <p id="playground-status" role="status"></p>
   <pre id="playground-errors" role="alert" hidden></pre>
   <iframe id="playground-frame" title="Rendered component preview" sandbox="allow-scripts"></iframe>
+  <script is:inline type="application/json" id="playground-fixture" set:html={fixtureJson}></script>
 </div>
 
 <style>
@@ -56,10 +64,17 @@
   import { V1_COMPONENT_CONTRACTS } from "@botanarede/sdk";
   import { renderPage } from "@botanarede/sdk/render/engine";
   import { ENGINE_ASSETS } from "@botanarede/sdk/render/engine-assets";
-  import fixture from "../../fixtures/faq-accordion.json";
 
-  const COMPONENT_KEY = "FaqAccordion";
-  const contract = V1_COMPONENT_CONTRACTS[COMPONENT_KEY];
+  const componentKey = document
+    .querySelector(".playground")
+    ?.getAttribute("data-component-key");
+  if (!componentKey || !Object.hasOwn(V1_COMPONENT_CONTRACTS, componentKey)) {
+    throw new Error("The playground page has no registered component key.");
+  }
+  const contract = V1_COMPONENT_CONTRACTS[componentKey];
+  const fixtureElement = document.getElementById("playground-fixture");
+  if (!fixtureElement) throw new Error("The playground page has no fixture JSON.");
+  const fixture = JSON.parse(fixtureElement.textContent || "{}") as Record<string, unknown>;
   const textarea = document.getElementById("playground-config") as HTMLTextAreaElement;
   const status = document.getElementById("playground-status") as HTMLParagraphElement;
   const errors = document.getElementById("playground-errors") as HTMLPreElement;
@@ -88,7 +103,12 @@
       tenantId: "playground",
       name: "Component playground",
       features: {},
-      layouts: [{ id: "site", slots: [{ id: "main" }] }],
+      layouts: [
+        {
+          id: "site",
+          slots: (contract.slots.length > 0 ? contract.slots : ["main"]).map((id) => ({ id })),
+        },
+      ],
       metadata: { version: "1.0.0", createdAt: "2026-01-01T00:00:00.000Z" },
       pages: [
         {
@@ -96,7 +116,14 @@
           title: "Playground",
           route: "/",
           layoutId: "site",
-          sections: [{ id: "demo", type: COMPONENT_KEY, slot: "main", props }],
+          sections: [
+            {
+              id: "demo",
+              type: componentKey,
+              slot: contract.slots.includes("main") ? "main" : (contract.slots[0] ?? "main"),
+              props,
+            },
+          ],
         },
       ],
     },

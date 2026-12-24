@@ -151,21 +151,21 @@ it("follows the connector contract", async () => {
 });
 ```
 
-| Check                                              | Fails when                                                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                     |
-| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                   |
-| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                                  |
-| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                   |
-| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                          |
-| `fake context can be built`                        | The fake's `context()` throws. Its failure is reported here and never as a throw of the port.                                           |
-| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count.    |
-| `testRead settles within the timeout`              | `testRead` does not settle within `options.timeoutMs` (default 1000 ms) in any scenario variant, so a hanging call never hangs the kit. |
-| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                              |
-| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                   |
-| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                |
-| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                       |
-| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                    |
+| Check                                              | Fails when                                                                                                                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                                   |
+| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                                 |
+| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                                                |
+| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                                 |
+| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                                        |
+| `fake context can be built`                        | The fake's `context()` throws. Its failure is reported here and never as a throw of the port.                                                         |
+| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count.                  |
+| `testRead settles within the timeout`              | `testRead` does not settle within `options.timeoutMs` (default 1000 ms); the remaining variants are then not run. A hanging call never hangs the kit. |
+| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                                            |
+| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                                 |
+| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                              |
+| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                                     |
+| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                                  |
 
 The list checks run for each entry of `options.lists`, a `{ name, list }` pair. The page-size check runs for a list of any
 size: a list of 100 items or fewer cannot show the lowering, but it still fails when it ignores a `pageSize` of 1. Give the
@@ -261,7 +261,7 @@ that calls a credential malformed. `rejected` is one (the studio fake leaves it 
 | `invalid_key`    | Status 401 with no JSON body; status 401 with a JSON body.                                   |
 | `rate_limited`   | Status 429 with no JSON body; status 429 with a JSON body.                                   |
 | `unreachable`    | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
-| `provider_error` | `too_large`; status 200 with no JSON body.                                                   |
+| `provider_error` | `too_large`.                                                                                 |
 | `rejected`       | Status 400 with no JSON body; status 400 with a JSON body.                                   |
 
 The inbound cases are `{ name, body, expected }` with the counts a correct adapter reports: the own account's events,

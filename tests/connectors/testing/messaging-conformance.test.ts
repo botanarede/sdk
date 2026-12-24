@@ -92,11 +92,14 @@ describe("runMessagingConformance names the broken behaviour", () => {
 
   it("reports a testSend that never resolves as a timeout, not a hang and not a throw", async () => {
     const port: MessagingChannelPort = { ...messagingReferencePort, testSend: () => new Promise(() => undefined) };
-    const report = await runMessagingConformance(port, { manifest: messagingReferenceManifest, timeoutMs: 10 });
+    const started = Date.now();
+    const report = await runMessagingConformance(port, { manifest: messagingReferenceManifest, timeoutMs: 100 });
+    // One wait, not one per variant (14 variants would take 1400 ms).
+    expect(Date.now() - started).toBeLessThan(1000);
     expect(failed(report)).toContain("testSend settles within the timeout");
     expect(failed(report)).not.toContain("testSend never throws");
-    expect(detail(report, "testSend settles within the timeout")).toMatch(
-      /^no answer after 10 ms for: sent \(variant 1\)/,
+    expect(detail(report, "testSend settles within the timeout")).toBe(
+      "no answer after 100 ms for: sent (variant 1); later variants not run",
     );
     expect(detail(report, "testSend maps sent")).toBe("timed out for variant 1");
   });
@@ -298,6 +301,21 @@ describe("runMessagingConformance checks parse", () => {
       "threw for: own account, other account, malformed null, malformed text, malformed empty object, malformed field types",
     );
     expect(JSON.stringify(report)).not.toContain("synthetic-secret");
+  });
+
+  it("reports an async parse as not a summary, without an unhandled rejection", async () => {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", listener);
+    const port: MessagingChannelPort = {
+      ...messagingReferencePort,
+      parse: (() => Promise.reject(new Error("synthetic"))) as never,
+    };
+    const report = await run(port);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    process.off("unhandledRejection", listener);
+    expect(failed(report)).toEqual(["parse returns a summary"]);
+    expect(unhandled).toEqual([]);
   });
 
   it("reports a parse that throws only on malformed input", async () => {

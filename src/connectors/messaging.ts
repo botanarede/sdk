@@ -4,7 +4,7 @@ import type { ConnectorContext } from "./fetch.js";
 
 /**
  * Capability catalogue of the messaging-channel port. Append-only. Only operations a provider can serve are
- * listed; an id is added together with the port method that serves it. The message kind (text, template or
+ * listed; the port method that serves an id arrives later, additively. The message kind (text, template or
  * interactive) is a typed input field of `messaging.messages.create`, never a separate id.
  */
 export const MESSAGING_CAPABILITIES = [

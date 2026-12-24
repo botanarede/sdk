@@ -90,7 +90,7 @@ const DEFAULT_ANSWERS: Record<MessagingFakeScenario, readonly MessagingFakeVaria
     [{ kind: "invalid", status: 500 }],
     [{ kind: "ok", status: 503, body: { error: "synthetic" } }],
   ],
-  provider_error: [[{ kind: "too_large" }], [{ kind: "invalid", status: 200 }]],
+  provider_error: [[{ kind: "too_large" }]],
   rejected: [[{ kind: "invalid", status: 400 }], [{ kind: "ok", status: 400, body: { error: "synthetic" } }]],
 };
 

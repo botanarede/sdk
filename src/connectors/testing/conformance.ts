@@ -164,14 +164,18 @@ async function runScenario(
   name: StudioFakeScenario,
   variant: number,
   timeoutMs: number,
+  hung: boolean,
   manifest?: ConnectorManifest,
 ) {
   fake.script(name, variant);
   const context = contextOf(() => fake.context(manifest));
+  // After one call that never settled, the others are not run: a hanging port costs one timeout, not one per variant.
   const settled: Settled =
     context === undefined
       ? { threw: false, timedOut: false, result: undefined }
-      : await settle(() => port.testRead(context), timeoutMs);
+      : hung
+        ? { threw: false, timedOut: true, result: undefined }
+        : await settle(() => port.testRead(context), timeoutMs);
   return {
     name,
     variant,
@@ -272,7 +276,17 @@ export async function runConformance(
   const scenarios: Scenario[] = [];
   for (const name of STUDIO_FAKE_SCENARIOS) {
     for (let variant = 0; variant < fake.variants(name); variant += 1) {
-      scenarios.push(await runScenario(port, fake, name, variant, timeoutMs, manifest));
+      scenarios.push(
+        await runScenario(
+          port,
+          fake,
+          name,
+          variant,
+          timeoutMs,
+          scenarios.some((scenario) => scenario.timedOut),
+          manifest,
+        ),
+      );
     }
   }
   const label = (scenario: Scenario) => `${scenario.name} (variant ${scenario.variant + 1})`;
@@ -298,7 +312,7 @@ export async function runConformance(
     check(
       "testRead settles within the timeout",
       stuck.length === 0,
-      `no answer after ${timeoutMs} ms for: ${stuck.join(", ")}`,
+      `no answer after ${timeoutMs} ms for: ${stuck[0]}; later variants not run`,
     ),
   );
   const thrown = scenarios.filter((scenario) => scenario.threw).map(label);

@@ -261,7 +261,10 @@ describe("runConformance names the broken behaviour", () => {
       ...referencePort,
       testRead: (ctx) => (ctx.credentials["privateKey"] ? new Promise(() => undefined) : referencePort.testRead(ctx)),
     };
-    const report = await runConformance(port, createStudioFake(), { manifest: referenceManifest, timeoutMs: 10 });
+    const started = Date.now();
+    const report = await runConformance(port, createStudioFake(), { manifest: referenceManifest, timeoutMs: 100 });
+    // One wait, not one per variant (15 variants would take 1500 ms).
+    expect(Date.now() - started).toBeLessThan(1000);
     expect(failed(report)).toEqual([
       "testRead maps ok",
       "testRead maps invalid_key",
@@ -272,7 +275,7 @@ describe("runConformance names the broken behaviour", () => {
       "testRead settles within the timeout",
     ]);
     const stuck = report.checks.find((entry) => entry.name === "testRead settles within the timeout");
-    expect(stuck?.detail).toMatch(/^no answer after 10 ms for: ok \(variant 1\), invalid_key \(variant 1\)/);
+    expect(stuck?.detail).toBe("no answer after 100 ms for: ok (variant 1); later variants not run");
     expect(report.checks.find((entry) => entry.name === "testRead maps ok")?.detail).toBe("timed out for variant 1");
   });
 

@@ -39,14 +39,18 @@ async function runScenario(
   name: MessagingFakeScenario,
   variant: number,
   timeoutMs: number,
+  hung: boolean,
   manifest?: ConnectorManifest,
 ) {
   fake.script(name, variant);
   const context = contextOf(() => fake.context(manifest));
+  // After one call that never settled, the others are not run: a hanging port costs one timeout, not one per variant.
   const settled: Settled =
     context === undefined
       ? { threw: false, timedOut: false, result: undefined }
-      : await settle(() => port.testSend(context, { to: fake.recipient }), timeoutMs);
+      : hung
+        ? { threw: false, timedOut: true, result: undefined }
+        : await settle(() => port.testSend(context, { to: fake.recipient }), timeoutMs);
   return {
     name,
     variant,
@@ -124,7 +128,17 @@ export async function runMessagingConformance(
   const scenarios: Scenario[] = [];
   for (const name of MESSAGING_FAKE_SCENARIOS) {
     for (let variant = 0; variant < fake.variants(name); variant += 1) {
-      scenarios.push(await runScenario(port, fake, name, variant, timeoutMs, manifest));
+      scenarios.push(
+        await runScenario(
+          port,
+          fake,
+          name,
+          variant,
+          timeoutMs,
+          scenarios.some((scenario) => scenario.timedOut),
+          manifest,
+        ),
+      );
     }
   }
   const label = (scenario: Scenario) => `${scenario.name} (variant ${scenario.variant + 1})`;
@@ -149,7 +163,7 @@ export async function runMessagingConformance(
     check(
       "testSend settles within the timeout",
       stuck.length === 0,
-      `no answer after ${timeoutMs} ms for: ${stuck.join(", ")}`,
+      `no answer after ${timeoutMs} ms for: ${stuck[0]}; later variants not run`,
     ),
   );
   const thrown = scenarios.filter((scenario) => scenario.threw).map(label);
@@ -163,6 +177,8 @@ export async function runMessagingConformance(
     if (context !== undefined) {
       try {
         result = port.parse(context.settings, entry.body);
+        // An untyped adapter may return a promise; its rejection must not escape the kit as an unhandled one.
+        if (result instanceof Promise) result.catch(() => undefined);
       } catch {
         threw = true;
       }

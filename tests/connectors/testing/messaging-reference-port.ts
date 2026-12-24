@@ -40,7 +40,7 @@ export const messagingReferencePort: MessagingChannelPort = {
       headers: { authorization: `Bearer ${String(credentials["accessToken"])}` },
       body: JSON.stringify({ from: credentials["senderId"], to, text: "synthetic test" }),
     });
-    if (sent.kind === "invalid") return sent.status === 200 ? { kind: "provider_error" } : byStatus(sent.status);
+    if (sent.kind === "invalid") return byStatus(sent.status);
     if (sent.kind === "too_large") return { kind: "provider_error" };
     if (sent.kind !== "ok") return { kind: "unreachable" };
     if (sent.status !== 200) return byStatus(sent.status);

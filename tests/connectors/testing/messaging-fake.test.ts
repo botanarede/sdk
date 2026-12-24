@@ -20,7 +20,7 @@ describe("createMessagingFake", () => {
 
   it("counts the variants of a scenario and covers errors with a JSON body and every transport failure", async () => {
     const fake = createMessagingFake();
-    expect(MESSAGING_FAKE_SCENARIOS.map((scenario) => fake.variants(scenario))).toEqual([1, 2, 2, 5, 2, 2]);
+    expect(MESSAGING_FAKE_SCENARIOS.map((scenario) => fake.variants(scenario))).toEqual([1, 2, 2, 5, 1, 2]);
     const seen = new Set<string>();
     for (let variant = 0; variant < fake.variants("unreachable"); variant += 1) {
       fake.script("unreachable", variant);

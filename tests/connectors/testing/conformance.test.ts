@@ -22,12 +22,14 @@ describe("runConformance with a correct port", () => {
       "capabilities are in the catalogue",
       "port and manifest declare the same capabilities",
       "capabilities have no duplicate id",
+      "fake context can be built",
       "testRead maps ok",
       "testRead maps invalid_key",
       "testRead maps invalid_key_format",
       "testRead maps rate_limited",
       "testRead maps unreachable",
       "testRead maps provider_error",
+      "testRead settles within the timeout",
       "testRead never throws",
       "results carry no credential value",
       "requests name a path only",
@@ -254,6 +256,56 @@ describe("runConformance names the broken behaviour", () => {
     expect(failed(report)).toContain("results carry no credential value");
   });
 
+  it("reports a testRead that never resolves as a timeout, not a hang and not a throw", async () => {
+    const port: StudioSystemPort = {
+      ...referencePort,
+      testRead: (ctx) => (ctx.credentials["privateKey"] ? new Promise(() => undefined) : referencePort.testRead(ctx)),
+    };
+    const report = await runConformance(port, createStudioFake(), { manifest: referenceManifest, timeoutMs: 10 });
+    expect(failed(report)).toEqual([
+      "testRead maps ok",
+      "testRead maps invalid_key",
+      "testRead maps invalid_key_format",
+      "testRead maps rate_limited",
+      "testRead maps unreachable",
+      "testRead maps provider_error",
+      "testRead settles within the timeout",
+    ]);
+    const stuck = report.checks.find((entry) => entry.name === "testRead settles within the timeout");
+    expect(stuck?.detail).toMatch(/^no answer after 10 ms for: ok \(variant 1\), invalid_key \(variant 1\)/);
+    expect(report.checks.find((entry) => entry.name === "testRead maps ok")?.detail).toBe("timed out for variant 1");
+  });
+
+  it("reports a synchronous throw as a throw, not a timeout", async () => {
+    const port: StudioSystemPort = {
+      ...referencePort,
+      testRead: () => {
+        throw new Error("synthetic-secret-privateKey");
+      },
+    };
+    const report = await run(port);
+    expect(failed(report)).toContain("testRead never throws");
+    expect(failed(report)).not.toContain("testRead settles within the timeout");
+    expect(JSON.stringify(report)).not.toContain("synthetic-secret");
+  });
+
+  it("reports a fake whose context() fails as its own check, not as a throw", async () => {
+    const fake = createStudioFake();
+    const broken = {
+      ...fake,
+      context: () => {
+        throw new Error("synthetic context failure");
+      },
+    };
+    const report = await runConformance(referencePort, broken, { manifest: referenceManifest });
+    expect(failed(report)).toContain("fake context can be built");
+    expect(failed(report)).not.toContain("testRead never throws");
+    expect(report.checks.find((entry) => entry.name === "testRead maps ok")?.detail).toBe(
+      "context failed for variant 1",
+    );
+    expect(JSON.stringify(report)).not.toContain("synthetic context failure");
+  });
+
   it("reports a port and manifest that declare different capabilities", async () => {
     const report = await run(
       { ...referencePort, capabilities: () => ["studio.sessions.list"] },
@@ -306,6 +358,30 @@ describe("list checks", () => {
     });
     expect(failed(report)).toEqual(["list sessions lowers a page size above 100"]);
     expect(report.checks.at(-2)?.detail).toBe("1000 items returned");
+  });
+
+  it("are red against a list of 100 items or fewer that ignores the page size", async () => {
+    const ignoring = async () => ({ items: Array.from({ length: 50 }, (_, index) => ({ id: String(index) })) });
+    const report = await runConformance(referencePort, undefined, {
+      manifest: referenceManifest,
+      lists: [{ name: "sessions", list: ignoring }],
+    });
+    expect(failed(report)).toEqual(["list sessions lowers a page size above 100"]);
+    expect(report.checks.at(-2)?.detail).toBe("a page size of 1 returned 50 items");
+  });
+
+  it("are red against a small list whose page size probe is malformed", async () => {
+    const list = async (input: { pageSize?: number }) =>
+      input.pageSize === 1 ? ({ rows: [] } as never) : { items: [{ id: "a" }] };
+    const report = await runConformance(referencePort, undefined, {
+      manifest: referenceManifest,
+      lists: [{ name: "sessions", list }],
+    });
+    expect(report.checks.at(-2)).toEqual({
+      name: "list sessions lowers a page size above 100",
+      ok: false,
+      detail: "output does not follow the list shape",
+    });
   });
 
   it("are red against a list whose last page carries a nextPageToken", async () => {

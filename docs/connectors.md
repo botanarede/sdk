@@ -151,23 +151,26 @@ it("follows the connector contract", async () => {
 });
 ```
 
-| Check                                              | Fails when                                                                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                  |
-| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                |
-| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                               |
-| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                |
-| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                       |
-| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count. |
-| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                           |
-| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                |
-| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                             |
-| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000.                                                                 |
-| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                 |
+| Check                                              | Fails when                                                                                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                     |
+| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                   |
+| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                                  |
+| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                   |
+| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                          |
+| `fake context can be built`                        | The fake's `context()` throws. Its failure is reported here and never as a throw of the port.                                           |
+| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count.    |
+| `testRead settles within the timeout`              | `testRead` does not settle within `options.timeoutMs` (default 1000 ms) in any scenario variant, so a hanging call never hangs the kit. |
+| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                              |
+| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                   |
+| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                |
+| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                       |
+| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                    |
 
-The list checks run for each entry of `options.lists`, a `{ name, list }` pair. Give the subject more than 100 items so
-the page-size check can observe the lowering; `createStudioFakeList(total)` is a correct list function over synthetic
-items.
+The list checks run for each entry of `options.lists`, a `{ name, list }` pair. The page-size check runs for a list of any
+size: a list of 100 items or fewer cannot show the lowering, but it still fails when it ignores a `pageSize` of 1. Give the
+subject more than 100 items so the check can observe the lowering itself; `createStudioFakeList(total)` is a correct list
+function over synthetic items.
 
 ### The studio fake
 
@@ -204,3 +207,75 @@ const fake = createStudioFake({
 ```
 
 `sensitive` lists values (such as a token inside a scripted answer) that must never appear in a result.
+
+## Messaging conformance kit
+
+`runMessagingConformance(port, options?)` is the messaging port's counterpart of `runConformance`: a separate function,
+because the two ports have different methods. `options` is `{ manifest?, fake?, timeoutMs? }`; `fake` defaults to
+`createMessagingFake()`. The report has the same shape (`{ passed, checks }`).
+
+```ts
+import { runMessagingConformance } from "@botanarede/sdk/connectors/testing";
+import { it, expect } from "vitest";
+
+it("follows the messaging contract", async () => {
+  const report = await runMessagingConformance(port, { manifest });
+  expect(report.checks.filter((check) => !check.ok)).toEqual([]);
+});
+```
+
+| Check                                             | Fails when                                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest is valid`                               | The manifest is missing or invalid.                                                                                                        |
+| `contract version matches`                        | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                      |
+| `manifest names the messaging port`               | The manifest's `port` is not `messaging`.                                                                                                  |
+| `capabilities are in the catalogue`               | The port or the manifest declares an id outside `MESSAGING_CAPABILITIES`.                                                                  |
+| `port and manifest declare the same capabilities` | `capabilities()` and the manifest list different ids.                                                                                      |
+| `capabilities have no duplicate id`               | The port declares an id twice.                                                                                                             |
+| `fake context can be built`                       | The fake's `context()` throws.                                                                                                             |
+| `testSend maps <scenario>`                        | For any variant of the scenario, the result is not exactly `{ kind }` with the scenario's own kind.                                        |
+| `testSend settles within the timeout`             | `testSend` does not settle within `options.timeoutMs` (default 1000 ms) in any scenario variant.                                           |
+| `testSend never throws`                           | `testSend` throws in any scenario variant.                                                                                                 |
+| `results carry no credential value or recipient`  | A `testSend` or `parse` result holds a synthetic credential, the scripted values in `sensitive` or the recipient, or cannot be serialised. |
+| `requests name a path only`                       | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                   |
+| `parse never throws`                              | `parse` throws for any inbound case, malformed ones included.                                                                              |
+| `parse returns a summary`                         | A `parse` result is not exactly `{ messageIds, statusUpdates, ignored }` (strings and non-negative integers).                              |
+| `parse counts only the own account`               | A `parse` result differs from the case's expected counts, for example another account's event is counted.                                  |
+
+`detail` names the scenario variants or inbound cases that failed and never carries a value.
+
+### The messaging fake
+
+`createMessagingFake(options?)` returns a scripted `ConnectorFetch` for `testSend` and synthetic inbound bodies for
+`parse`, with synthetic data only. It has the same `fetch`, `calls`, `variants()`, `script()` and `context()` as the
+studio fake, plus `recipient` (the synthetic `to` the kit passes, which must never appear in a result), `account` and
+`inbound`. `context()` fills the setting named by `options.accountSetting` (default `accountId`) with the fake's own
+account id (`options.account`), so `parse` can tell the own account from another one.
+
+The scenarios are `sent` and the codes a send can answer. `invalid_key_format` is not one of them: a send has no answer
+that calls a credential malformed. `rejected` is one (the studio fake leaves it out).
+
+| Scenario         | Default variants                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `sent`           | A `200` with `{ id }`.                                                                       |
+| `invalid_key`    | Status 401 with no JSON body; status 401 with a JSON body.                                   |
+| `rate_limited`   | Status 429 with no JSON body; status 429 with a JSON body.                                   |
+| `unreachable`    | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
+| `provider_error` | `too_large`; status 200 with no JSON body.                                                   |
+| `rejected`       | Status 400 with no JSON body; status 400 with a JSON body.                                   |
+
+The inbound cases are `{ name, body, expected }` with the counts a correct adapter reports: the own account's events,
+the same events for another account (all `ignored`) and malformed bodies (nothing counted). The defaults suit the
+synthetic shape `{ account, messages: [{ id }], statuses: [{ id }] }`. An adapter whose provider sends another shape,
+or answers a send differently, scripts its own `answers` and `inbound` (and `sensitive` for a value inside a scripted
+answer):
+
+```ts
+const fake = createMessagingFake({
+  answers: { sent: [[{ kind: "ok", status: 200, body: { reference: "synthetic-reference" } }]] },
+  inbound: [
+    { name: "own account", body: myOwnBody, expected: { messageIds: ["synthetic-1"], statusUpdates: 0, ignored: 0 } },
+    { name: "other account", body: myOtherBody, expected: { messageIds: [], statusUpdates: 0, ignored: 1 } },
+  ],
+});
+```

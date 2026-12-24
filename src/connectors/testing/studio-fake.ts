@@ -78,7 +78,8 @@ const DEFAULT_ANSWERS: Record<StudioFakeScenario, readonly StudioFakeVariant[]> 
   ],
 };
 
-function syntheticValue(field: { key: string; type: string; options?: readonly string[] }): string | number {
+/** One synthetic value for a manifest field. Shared with the messaging fake; not part of the public entry. */
+export function syntheticValue(field: { key: string; type: string; options?: readonly string[] }): string | number {
   switch (field.type) {
     case "integer":
       return 1;

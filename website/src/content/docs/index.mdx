@@ -1,0 +1,29 @@
+---
+title: Botana Rede SDK
+description: Build tenant-agnostic sites with typed schemas, components, and a pure render engine.
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+# Botana Rede SDK
+
+`@botanarede/sdk` is an ESM-only TypeScript SDK for building tenant-agnostic sites. It provides schemas and validation,
+a component registry and resolution, React components and hooks, design tokens, API contracts, and a pure render
+engine.
+
+## Install
+
+```bash
+pnpm add --save-exact @botanarede/sdk zod
+```
+
+Node.js 22.23.4 or later is required. React entry points also need React 19 or later.
+
+<CardGrid>
+  <Card title="API reference" icon="open-book">
+    Browse the generated reference for every package export in the [API reference](/reference/).
+  </Card>
+  <Card title="LLM-friendly docs" icon="document">
+    Use [/llms.txt](/llms.txt) for a compact index or [/llms-full.txt](/llms-full.txt) for the complete reference.
+  </Card>
+</CardGrid>

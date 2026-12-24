@@ -20,3 +20,10 @@ test-results/
 .trae/
 .vibe/
 skills-lock.json
+
+# Documentation site (generated output)
+website/dist/
+website/.astro/
+website/node_modules/
+website/.reference-entrypoints/
+website/src/content/docs/reference/

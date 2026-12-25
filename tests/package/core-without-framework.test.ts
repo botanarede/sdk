@@ -1,6 +1,6 @@
 /**
  * The framework-neutral core: the packed tarball, installed in a temporary project with no react, react-dom or
- * react-markdown, imports the root entry, /contracts and /behaviors under plain Node and loads no framework module. Every
+ * react-markdown, imports every framework-free public entry under plain Node and loads no framework module. Every
  * later adapter extends the subpath list with its own entry.
  */
 import { execFileSync } from "node:child_process";
@@ -18,10 +18,14 @@ const CORE_SUBPATHS = [
   "@botanarede/sdk/forms",
   "@botanarede/sdk/interactions",
   "@botanarede/sdk/motion",
+  "@botanarede/sdk/deploy",
+  "@botanarede/sdk/dock",
+  "@botanarede/sdk/operations",
+  "@botanarede/sdk/theme",
 ] as const;
 
 describe("core without a framework", () => {
-  it("imports the root entry, /contracts and /behaviors with no framework installed", () => {
+  it("imports every framework-free public entry with no framework installed", () => {
     const root = join(__dirname, "..", "..");
     const project = mkdtempSync(join(tmpdir(), "sdk-core-"));
     const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", project], {
@@ -59,6 +63,7 @@ describe("core without a framework", () => {
       ...CORE_SUBPATHS.map((subpath) => `await import(${JSON.stringify(subpath)});`),
       ...autoplay,
       ...reveal,
+      'try { import.meta.resolve("react"); throw new Error("react resolved without a framework installed"); } catch (error) { if (error?.code !== "ERR_MODULE_NOT_FOUND") throw error; }',
       "const loaded = Object.keys(process.moduleLoadList ?? {});",
       "console.log(JSON.stringify(loaded));",
     ].join("\n");

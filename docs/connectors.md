@@ -96,6 +96,8 @@ A port answers a provider's reply with a code instead of throwing. `CONNECTOR_ER
 | `unreachable`        | No usable answer: network failure, timeout, redirect or a server error.      |
 | `provider_error`     | Any other failure of the provider's answer.                                  |
 | `rejected`           | The provider refused the request for a reason other than credential or rate. |
+| `timeout`            | The attempt did not finish within the time the host allowed.                 |
+| `invalid_output`     | The provider answered, but the output is not usable.                         |
 
 ## The host fetch
 
@@ -134,6 +136,23 @@ provider text.
 | `messaging.media.get`       | `read`  |
 
 The port has no real-send or media method yet; each arrives additively, with its id already in the catalogue. `MessagingTestSendResult` is `{ kind: "sent" } | { kind: ConnectorErrorCode }`.
+
+## The model port
+
+`ModelGatewayPort` has two methods: `capabilities()` and `run(context, request)`.
+
+- `request` is `ModelRunRequest`: `{ task, schemaId, input, timeoutMs }`, where `input` is `ModelRunInput`:
+  `{ instructions, text, outputSchema, maxOutputTokens }`. The host builds every value; the SDK defines only the shape.
+- `run` makes one attempt and answers `{ kind: "ok", output }` (the parsed JSON output, not validated by the port) or
+  `{ kind: <error code> }`. It never throws for a provider's answer and never retries inside the adapter. The result
+  carries no provider text, instructions or input.
+
+`MODEL_CAPABILITIES` is append-only, like the other catalogues. The task is a typed input field of
+`model.completions.create`, never a separate id.
+
+| Id                         | Effect |
+| -------------------------- | ------ |
+| `model.completions.create` | `read` |
 
 ## Conformance kit
 

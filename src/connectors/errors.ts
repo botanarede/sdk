@@ -11,6 +11,8 @@ export const CONNECTOR_ERROR_CODES = [
   "unreachable",
   "provider_error",
   "rejected",
+  "timeout",
+  "invalid_output",
 ] as const;
 
 export type ConnectorErrorCode = (typeof CONNECTOR_ERROR_CODES)[number];

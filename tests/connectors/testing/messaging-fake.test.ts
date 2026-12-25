@@ -14,7 +14,9 @@ describe("createMessagingFake", () => {
       "rejected",
     ]);
     expect(MESSAGING_FAKE_SCENARIOS.filter((name) => name !== "sent")).toEqual(
-      CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format"),
+      CONNECTOR_ERROR_CODES.filter(
+        (code) => code !== "invalid_key_format" && code !== "timeout" && code !== "invalid_output",
+      ),
     );
   });
 

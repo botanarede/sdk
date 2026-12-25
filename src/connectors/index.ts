@@ -41,3 +41,5 @@ export type {
   MessagingInboundSummary,
   MessagingTestSendResult,
 } from "./messaging.js";
+export { MODEL_CAPABILITIES } from "./model.js";
+export type { ModelCapabilityId, ModelGatewayPort, ModelRunInput, ModelRunRequest, ModelRunResult } from "./model.js";

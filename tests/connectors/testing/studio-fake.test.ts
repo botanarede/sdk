@@ -17,7 +17,10 @@ describe("createStudioFake", () => {
   });
 
   it("scripts every scenario and clears the calls", async () => {
-    expect(STUDIO_FAKE_SCENARIOS).toEqual(["ok", ...CONNECTOR_ERROR_CODES.filter((code) => code !== "rejected")]);
+    expect(STUDIO_FAKE_SCENARIOS).toEqual([
+      "ok",
+      ...CONNECTOR_ERROR_CODES.filter((code) => code !== "rejected" && code !== "timeout" && code !== "invalid_output"),
+    ]);
     const fake = createStudioFake();
     await fake.fetch("/a");
     fake.script("invalid_key");

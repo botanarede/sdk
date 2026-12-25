@@ -31,8 +31,8 @@ where framework code lives, how it is exported and how the boundary check decide
 - **The boundary check assigns each file to the deepest entry directory that contains it.** When entry directories
   nest (`src/react` and `src/react/components`), a file belongs to the deepest one, so each nested entry keeps its own
   import rules.
-- **Static rendering is per framework.** Each adapter owns its static renderer under its own prefix. The core defines
-  the inputs and the output contract and renders nothing itself.
+- **Static rendering is per framework.** Each adapter owns its static renderer under its own prefix. Framework-neutral
+  release helpers stay outside the prefix; no renderer interface shared across frameworks is defined now.
 - **An Angular adapter may ship as a separate package.** Angular's build tooling may not fit this package's build.
   This option is recorded, not validated by a build.
 - **No Vue or Angular code is built now.** This decision fixes the layout only; the next framework adapter is a

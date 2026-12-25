@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
-import { HeroCarousel } from "../../src/components/hero-carousel.js";
-import type { CmsComponentProps } from "../../src/components/helpers.js";
+import { HeroCarousel } from "../../src/react/components/hero-carousel.js";
+import type { CmsComponentProps } from "../../src/react/components/helpers.js";
 import { renderRelease } from "../../src/render/index.js";
 import { ThemeSchema } from "../../src/schema/site-document.js";
 import { heroDocument, inputFor } from "../render/render-helpers.js";

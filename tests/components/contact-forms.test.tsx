@@ -5,8 +5,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { ContactSection } from "../../src/components/contact-section.js";
-import { ContactSectionConnected } from "../../src/components/contact-section-connected.js";
+import { ContactSection } from "../../src/react/components/contact-section.js";
+import { ContactSectionConnected } from "../../src/react/components/contact-section-connected.js";
 import type { CmsApiClient, SubmitResult } from "../../src/client/cms-api-client.js";
 import type { ToastPort } from "../../src/behaviors/toast-region.js";
 import type { BehaviorPayload, BehaviorDispatchResult } from "../../src/behaviors/index.js";

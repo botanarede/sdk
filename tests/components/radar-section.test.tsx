@@ -7,8 +7,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement } from "react";
-import { RadarSection } from "../../src/components/radar-section.js";
-import type { CmsComponentProps } from "../../src/components/helpers.js";
+import { RadarSection } from "../../src/react/components/radar-section.js";
+import type { CmsComponentProps } from "../../src/react/components/helpers.js";
 import type { BehaviorDispatchResult } from "../../src/behaviors/dispatch.js";
 
 afterEach(() => {

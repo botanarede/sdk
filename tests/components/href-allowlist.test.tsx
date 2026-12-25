@@ -15,7 +15,7 @@ import {
   LunchSection,
   SiteFooter,
   TextMedia,
-} from "../../src/components/index.js";
+} from "../../src/react/components/index.js";
 import { isSafeHref, safeHref } from "../../src/core/safe-href.js";
 import { SiteHeader } from "../../src/render/site-chrome.js";
 

@@ -28,7 +28,6 @@ export const PACKAGE_FILES = [
   "dist/interactions",
   "dist/motion",
   "dist/react",
-  "dist/components",
   "dist/theme",
   "dist/operations",
   "dist/render",
@@ -39,7 +38,7 @@ export const PACKAGE_FILES = [
   "dist/templates",
   "README.md",
   "LICENSE",
-  // Required by the ISC licence of the Lucide-derived icon shapes shipped in dist/components.
+  // Required by the ISC licence of the Lucide-derived icon shapes shipped in dist/react/components.
   "NOTICE",
 ];
 export const PACK_ALLOW_LIST = [
@@ -49,7 +48,8 @@ export const PACK_ALLOW_LIST = [
   /^NOTICE$/,
   /^dist\/index\.(?:mjs|d\.ts)$/,
   /^dist\/[a-zA-Z0-9_]+-[a-zA-Z0-9_-]+\.(?:mjs|d\.ts)$/,
-  /^dist\/(?:contracts|behaviors|interactions|motion|react|components|theme|render)\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/(?:contracts|behaviors|interactions|motion|react|theme|render)\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/react\/components\/index\.(?:mjs|d\.ts)$/,
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/react\/dock\/index\.(?:mjs|d\.ts)$/,

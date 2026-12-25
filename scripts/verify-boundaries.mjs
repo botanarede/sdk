@@ -12,7 +12,7 @@ export const ENTRY_PATHS = {
   deploy: "src/deploy/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
-  components: "src/components/index.ts",
+  components: "src/react/components/index.ts",
   operations: "src/operations/index.ts",
   cli: "src/cli/index.ts",
   render: "src/render/index.ts",
@@ -31,7 +31,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
-  "@botanarede/sdk/components": "components",
+  "@botanarede/sdk/react/components": "components",
   "@botanarede/sdk/operations": "operations",
   "@botanarede/sdk/render": "render",
   // Built from the render entry (React pair inlined) and its generated engine assets; server use only.
@@ -54,12 +54,12 @@ const EXCLUDED_PATHS = ["src/cli/bin/"];
  * Framework adapters. A framework module may be imported only by a file inside one of its adapter's
  * directories; framework-neutral code never imports an adapter directory; an adapter never imports another
  * adapter's directory. Adding an adapter is one row plus its directory.
- * Temporary: React files still live outside src/react/; drop those directories when they move there.
+ * Temporary: the React render engine still lives outside src/react/; drop that directory when it moves there.
  */
 export const FRAMEWORK_ADAPTERS = [
   {
     name: "react",
-    directories: ["src/react/", "src/components/", "src/render/"],
+    directories: ["src/react/", "src/render/"],
     modules: [/^react(?:\/.*)?$/, /^react-dom(?:\/.*)?$/, /^react-markdown$/],
   },
   { name: "vue", directories: [], modules: [/^vue(?:\/.*)?$/, /^@vue\/.+$/] },
@@ -287,6 +287,9 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     Object.entries(ENTRY_PATHS).map(([name, path]) => [name, resolve(absoluteRoot, path)]),
   );
   const entryDirectories = Object.fromEntries(Object.entries(entryFiles).map(([name, path]) => [name, dirname(path)]));
+  // Entry directories may nest (src/react/components inside src/react): a file belongs to the deepest one.
+  const deepestFirst = Object.entries(entryDirectories).sort(([, left], [, right]) => right.length - left.length);
+  const entryOf = (file) => deepestFirst.find(([, directory]) => isInside(directory, file))?.[0];
   // Contracts are a leaf every entry may import (checked separately below).
   // The render engine composes root, react, theme and components; no other entry reaches it.
   // Deploy is a leaf that may import only contracts; no other entry may import deploy.
@@ -334,9 +337,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
       continue;
     }
 
-    const chain = findPath(graph, start, (file) =>
-      forbiddenEntries.some((name) => isInside(entryDirectories[name], file)),
-    );
+    const chain = findPath(graph, start, (file) => forbiddenEntries.includes(entryOf(file)));
     if (chain) {
       errors.push(
         `${entryName} entry reaches a forbidden optional entry: ${chain

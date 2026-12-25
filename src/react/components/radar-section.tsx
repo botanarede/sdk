@@ -9,8 +9,8 @@
 import { createElement, useCallback } from "react";
 import type { MouseEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
-import { prefixBasePath } from "../behaviors/dispatch.js";
+import { imageAttributes } from "../../core/image.js";
+import { prefixBasePath } from "../../behaviors/dispatch.js";
 import {
   isLoading,
   isError,

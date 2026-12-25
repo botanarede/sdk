@@ -3,7 +3,7 @@
  *
  * Exports framework-neutral design tokens and a Tailwind CSS 4 adapter.
  * This entry has zero runtime dependencies and produces no CSS output at import time.
- * It does not import from /react, /components, or root.
+ * It does not import from /react, /react/components, or root.
  */
 export {
   colorTokens,

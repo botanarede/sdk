@@ -4,7 +4,7 @@
  * parity mode compares equal; the sheet's state needs the browser runtime (hydration).
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
-import { SiteFooter } from "../components/site-footer.js";
+import { SiteFooter } from "../react/components/site-footer.js";
 import { safeHref } from "../core/safe-href.js";
 import { openModal, closeModal } from "../interactions/modal.js";
 import type { SurfaceName } from "../schema/tenant-config.js";

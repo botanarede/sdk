@@ -44,7 +44,6 @@
     "dist/interactions",
     "dist/motion",
     "dist/react",
-    "dist/components",
     "dist/theme",
     "dist/operations",
     "dist/render",
@@ -90,9 +89,9 @@
       "types": "./dist/theme/index.d.ts",
       "import": "./dist/theme/index.mjs"
     },
-    "./components": {
-      "types": "./dist/components/index.d.ts",
-      "import": "./dist/components/index.mjs"
+    "./react/components": {
+      "types": "./dist/react/components/index.d.ts",
+      "import": "./dist/react/components/index.mjs"
     },
     "./operations": {
       "types": "./dist/operations/index.d.ts",

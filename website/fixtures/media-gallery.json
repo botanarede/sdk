@@ -1,0 +1,15 @@
+{
+  "heading": "Example media",
+  "items": [
+    {
+      "title": "Example clip one",
+      "poster": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23335577'/%3E%3C/svg%3E",
+      "videoUrl": "https://example.com/media/clip-one.mp4"
+    },
+    {
+      "title": "Example clip two",
+      "poster": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23447755'/%3E%3C/svg%3E",
+      "videoUrl": "https://example.com/media/clip-two.mp4"
+    }
+  ]
+}

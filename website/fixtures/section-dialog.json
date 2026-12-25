@@ -1,0 +1,17 @@
+{
+  "triggerLabel": "Open example panel",
+  "title": "Example panel",
+  "closeLabel": "Close panel",
+  "prompt": "Open a dialog with a synthetic nested section.",
+  "hash": "example-panel",
+  "sections": [
+    {
+      "id": "dialog-text",
+      "type": "TextMedia",
+      "props": {
+        "heading": "Inside the dialog",
+        "paragraphs": ["This nested section is synthetic and renders without a backend."]
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "heading": "Example menu",
+  "tabs": [
+    {
+      "label": "Starters",
+      "value": "starters"
+    },
+    {
+      "label": "Mains",
+      "value": "mains"
+    }
+  ],
+  "tabField": "group",
+  "locale": "en",
+  "currency": "USD",
+  "showImages": true,
+  "showDescription": true,
+  "emptyMessage": "No menu items are available.",
+  "items": [
+    {
+      "group": "starters",
+      "name": "Example Starter One",
+      "origin": "House",
+      "description": "A synthetic starter with a short description.",
+      "price": 6.5,
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23335577'/%3E%3C/svg%3E",
+      "order": 1
+    },
+    {
+      "group": "starters",
+      "name": "Example Starter Two",
+      "origin": "House",
+      "description": "A second synthetic starter.",
+      "price": 7,
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23447755'/%3E%3C/svg%3E",
+      "order": 2
+    },
+    {
+      "group": "mains",
+      "name": "Example Main One",
+      "origin": "House",
+      "description": "A synthetic main course with a short description.",
+      "price": 14.5,
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23aa8833'/%3E%3C/svg%3E",
+      "order": 1
+    },
+    {
+      "group": "mains",
+      "name": "Example Main Two",
+      "origin": "House",
+      "description": "A second synthetic main course.",
+      "price": 16,
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23883355'/%3E%3C/svg%3E",
+      "order": 2
+    }
+  ]
+}

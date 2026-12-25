@@ -1,0 +1,31 @@
+{
+  "heading": "Connected example contact",
+  "email": "hello@example.com",
+  "whatsapp": "15550101",
+  "whatsappDisplay": "+1 555 0101",
+  "location": "Example Studio",
+  "fields": [
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "placeholder": "Your name"
+    },
+    {
+      "name": "phone",
+      "label": "Phone",
+      "type": "tel",
+      "placeholder": "+1 555 0100"
+    },
+    {
+      "name": "message",
+      "label": "Message",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "How can we help?"
+    }
+  ],
+  "submitLabel": "Send request",
+  "submittingLabel": "Sending…"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "LocalBusiness",
+  "schemaData": {
+    "name": "Example Organization",
+    "url": "https://example.com",
+    "email": "hello@example.com",
+    "telephone": "+1-555-0100"
+  }
+}

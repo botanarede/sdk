@@ -1,0 +1,47 @@
+{
+  "heading": "Upcoming example events",
+  "emptyMessage": "No events are scheduled.",
+  "columns": "3",
+  "theme": "light",
+  "ticketLabel": "Tickets",
+  "locale": "en",
+  "timeZone": "UTC",
+  "moreLink": {
+    "label": "All events",
+    "href": "https://example.com/events"
+  },
+  "moreLinkPosition": "bottom",
+  "moreLinkVariant": "button",
+  "items": [
+    {
+      "id": "event-one",
+      "title": "Example Workshop",
+      "date": "2026-03-14",
+      "time": "18:30",
+      "location": "Example Hall",
+      "description": "A synthetic workshop used only for the playground preview.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23335577'/%3E%3C/svg%3E",
+      "link": "https://example.com/events/workshop"
+    },
+    {
+      "id": "event-two",
+      "title": "Example Listening Session",
+      "date": "2026-04-02",
+      "time": "20:00",
+      "location": "Example Room",
+      "description": "A second synthetic event with no real venue or organiser.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23447755'/%3E%3C/svg%3E",
+      "link": "https://example.com/events/listening"
+    },
+    {
+      "id": "event-three",
+      "title": "Example Open Day",
+      "date": "2026-05-09",
+      "time": "11:00",
+      "location": "Example Studio",
+      "description": "A third synthetic event used for layout coverage.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23aa8833'/%3E%3C/svg%3E",
+      "link": "https://example.com/events/open-day"
+    }
+  ]
+}

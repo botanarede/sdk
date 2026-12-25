@@ -16,6 +16,9 @@ export const ENTRY_PATHS = {
   operations: "src/operations/index.ts",
   cli: "src/cli/index.ts",
   render: "src/render/index.ts",
+  dock: "src/dock/index.ts",
+  forms: "src/forms/index.ts",
+  connectors: "src/connectors/index.ts",
 };
 
 /** SDK subpath -> entry name. */
@@ -34,6 +37,9 @@ const SDK_SUBPATHS = {
   // Built from the render entry (React pair inlined) and its generated engine assets; server use only.
   "@botanarede/sdk/render/engine": "render",
   "@botanarede/sdk/render/engine-assets": "render",
+  "@botanarede/sdk/dock": "dock",
+  "@botanarede/sdk/forms": "forms",
+  "@botanarede/sdk/connectors": "connectors",
 };
 
 /** Any `@botanarede/*` package other than `@botanarede/sdk` is private: SDK source never imports it. */
@@ -43,6 +49,22 @@ const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]sx?)$/;
 
 /** Files excluded from boundary checking (runtime CLI bins that reference dist paths) */
 const EXCLUDED_PATHS = ["src/cli/bin/"];
+
+/**
+ * Framework adapters. A framework module may be imported only by a file inside one of its adapter's
+ * directories; framework-neutral code never imports an adapter directory; an adapter never imports another
+ * adapter's directory. Adding an adapter is one row plus its directory.
+ * Temporary: React files still live outside src/react/; drop those directories when they move there.
+ */
+export const FRAMEWORK_ADAPTERS = [
+  {
+    name: "react",
+    directories: ["src/react/", "src/components/", "src/render/", "src/dock/react/"],
+    modules: [/^react(?:\/.*)?$/, /^react-dom(?:\/.*)?$/, /^react-markdown$/],
+  },
+  { name: "vue", directories: [], modules: [/^vue(?:\/.*)?$/, /^@vue\/.+$/] },
+  { name: "angular", directories: [], modules: [/^@angular\/.+$/] },
+];
 
 async function listSourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -124,6 +146,16 @@ function displayPath(path, projectRoot) {
 
 function isFirebaseModule(specifier) {
   return specifier === "firebase" || specifier.startsWith("firebase/");
+}
+
+function adapterOfModule(specifier) {
+  return FRAMEWORK_ADAPTERS.find((adapter) => adapter.modules.some((pattern) => pattern.test(specifier)));
+}
+
+function adapterOfFile(displayPath) {
+  return FRAMEWORK_ADAPTERS.find((adapter) =>
+    adapter.directories.some((directory) => displayPath.startsWith(directory)),
+  );
 }
 
 function findExternalImportPath(graph, start, externalImports) {
@@ -208,7 +240,14 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
 
   for (const file of files) {
     const sourceText = await readFile(file, "utf8");
+    const fileAdapter = adapterOfFile(displayPath(file, absoluteRoot));
     for (const specifier of collectSpecifiers(sourceText, file)) {
+      const moduleAdapter = adapterOfModule(specifier);
+      if (moduleAdapter && moduleAdapter !== fileAdapter) {
+        errors.push(
+          `Framework module ${JSON.stringify(specifier)} imported outside the ${moduleAdapter.name} adapter: ${displayPath(file, absoluteRoot)}`,
+        );
+      }
       if (isFirebaseModule(specifier)) externalFirebaseImports.get(file).push(specifier);
       if (PRIVATE_PACKAGE.test(specifier)) {
         errors.push(`SDK source imports a private package: ${displayPath(file, absoluteRoot)} -> ${specifier}`);
@@ -228,6 +267,20 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
       }
     }
     graph.get(file).sort((left, right) => left.target.localeCompare(right.target));
+  }
+
+  for (const [file, edges] of graph) {
+    const fromAdapter = adapterOfFile(displayPath(file, absoluteRoot));
+    for (const { target } of edges) {
+      const targetAdapter = adapterOfFile(displayPath(target, absoluteRoot));
+      if (targetAdapter && targetAdapter !== fromAdapter) {
+        const from = displayPath(file, absoluteRoot);
+        const to = displayPath(target, absoluteRoot);
+        errors.push(
+          `${fromAdapter ? `${fromAdapter.name} adapter` : "Framework-neutral file"} imports the ${targetAdapter.name} adapter: ${from} -> ${to}`,
+        );
+      }
+    }
   }
 
   const entryFiles = Object.fromEntries(
@@ -267,6 +320,11 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["interactions", ["root", "react", "theme", "components", "operations", "cli", "render", "deploy", "behaviors"]],
     // Motion is a framework-free core: it may reach the root graph (types) and nothing else (checked as a leaf below).
     ["motion", ["react", "theme", "components", "operations", "cli", "render", "deploy", "interactions"]],
+    // Dock, forms and connectors are framework-free entries: never a framework adapter,
+    // local tooling or deploy.
+    ["dock", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
+    ["forms", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
+    ["connectors", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {

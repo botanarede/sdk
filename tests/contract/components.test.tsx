@@ -281,8 +281,8 @@ describe("ContactSection", () => {
 describe("ContactTabs", () => {
   const tabsProps = baseProps({
     tabs: [
-      { id: "tab1", label: "Tab 1", content: "Content 1" },
-      { id: "tab2", label: "Tab 2", content: "Content 2" },
+      { id: "tab1", label: "Tab 1" },
+      { id: "tab2", label: "Tab 2" },
     ],
   });
 
@@ -659,8 +659,8 @@ describe("ContactTabsAdvanced", () => {
         baseProps({
           dispatch,
           tabs: [
-            { id: "a", label: "Tab A", content: "A" },
-            { id: "b", label: "Tab B", content: "B" },
+            { id: "a", label: "Tab A" },
+            { id: "b", label: "Tab B" },
           ],
           tabGroupId: "test-group",
         }),
@@ -855,8 +855,8 @@ describe("ContactTabs — defaultTab fallback", () => {
         ContactTabs,
         baseProps({
           tabs: [
-            { id: "a", label: "Tab A", content: "Content A" },
-            { id: "b", label: "Tab B", content: "Content B" },
+            { id: "a", label: "Tab A" },
+            { id: "b", label: "Tab B" },
           ],
           defaultTab: "nonexistent",
         }),

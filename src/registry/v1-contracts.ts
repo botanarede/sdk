@@ -38,10 +38,9 @@ const FormFieldSchema = z.object({
   placeholder: z.string().optional(),
 });
 
-const TabDefinitionSchema = z.object({
+const TabDefinitionSchema = z.strictObject({
   id: z.string(),
   label: z.string(),
-  content: z.any(), // ReactNode at runtime
   /** Nested section configs rendered by the host renderer. */
   sections: z
     .array(z.object({ id: z.string(), type: z.string(), props: z.record(z.string(), z.unknown()).optional() }))

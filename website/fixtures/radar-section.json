@@ -1,0 +1,33 @@
+{
+  "heading": "Example radar",
+  "limit": 6,
+  "columns": "3",
+  "emptyMessage": "No articles are available.",
+  "basePath": "/",
+  "items": [
+    {
+      "id": "article-one",
+      "title": "Example article one",
+      "excerpt": "A short synthetic summary for the first article.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23335577'/%3E%3C/svg%3E",
+      "slug": "example-article-one",
+      "date": "2026-02-01"
+    },
+    {
+      "id": "article-two",
+      "title": "Example article two",
+      "excerpt": "A short synthetic summary for the second article.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23447755'/%3E%3C/svg%3E",
+      "slug": "example-article-two",
+      "date": "2026-02-08"
+    },
+    {
+      "id": "article-three",
+      "title": "Example article three",
+      "excerpt": "A short synthetic summary for the third article.",
+      "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='384'%3E%3Crect width='640' height='384' fill='%23aa8833'/%3E%3C/svg%3E",
+      "slug": "example-article-three",
+      "date": "2026-02-15"
+    }
+  ]
+}

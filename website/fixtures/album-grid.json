@@ -1,0 +1,32 @@
+{
+  "heading": "Example albums",
+  "emptyMessage": "No albums are available.",
+  "viewLabel": "View album",
+  "previewLabel": "Preview cover",
+  "items": [
+    {
+      "id": "album-one",
+      "name": "Example Album One",
+      "date": "2026-01-15",
+      "cover": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Crect width='640' height='640' fill='%23335577'/%3E%3C/svg%3E",
+      "link": "https://example.com/albums/one",
+      "order": 1
+    },
+    {
+      "id": "album-two",
+      "name": "Example Album Two",
+      "date": "2026-02-20",
+      "cover": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Crect width='640' height='640' fill='%23447755'/%3E%3C/svg%3E",
+      "link": "https://example.com/albums/two",
+      "order": 2
+    },
+    {
+      "id": "album-three",
+      "name": "Example Album Three",
+      "date": "2026-03-25",
+      "cover": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Crect width='640' height='640' fill='%23aa8833'/%3E%3C/svg%3E",
+      "link": "https://example.com/albums/three",
+      "order": 3
+    }
+  ]
+}

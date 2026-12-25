@@ -1,0 +1,16 @@
+{
+  "pages": [
+    {
+      "front": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='880'%3E%3Crect width='640' height='880' fill='%23f2e8d5'/%3E%3C/svg%3E",
+      "back": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='880'%3E%3Crect width='640' height='880' fill='%23d5e8f2'/%3E%3C/svg%3E",
+      "label": "Example menu page one"
+    },
+    {
+      "front": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='880'%3E%3Crect width='640' height='880' fill='%23e8d5f2'/%3E%3C/svg%3E",
+      "label": "Example menu page two"
+    }
+  ],
+  "frontLabel": "Show front",
+  "backLabel": "Show back",
+  "fullscreenLabel": "Open full screen"
+}

@@ -1,8 +1,8 @@
 /**
  * Report which registry components have a synthetic playground fixture.
  *
- * T4a only reports: the build stays green while the first fixture batch is added. T4b turns a missing fixture into a
- * build failure. Run before `astro build`, so the coverage line is always in the build log.
+ * A missing fixture fails the build, so a new registry component cannot ship without a playground page.
+ * Run before `astro build`, so the coverage line is always in the build log.
  */
 import path from "node:path";
 import { playgroundEntries } from "./playground-fixtures.mjs";
@@ -20,4 +20,4 @@ console.log(
   }`,
 );
 
-process.exitCode = 0;
+process.exitCode = missing.length > 0 ? 1 : 0;

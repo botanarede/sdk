@@ -24,6 +24,15 @@ export function kebabKey(key) {
 }
 
 /**
+ * Components whose preview needs data the playground cannot supply. The page says so instead of pretending the
+ * empty render is the component's normal state.
+ */
+const EMPTY_STATE_NOTES = {
+  MarkdownPage: "needs bound data: preview shows the empty state",
+  DeclaredForm: "needs bound data: preview shows the empty state",
+};
+
+/**
  * Every registry key with the fixture path it would use. A key has a playground page exactly when
  * `website/fixtures/<kebab-key>.json` exists.
  */
@@ -31,7 +40,13 @@ export function playgroundEntries() {
   return Object.keys(V1_COMPONENT_CONTRACTS).map((key) => {
     const slug = kebabKey(key);
     const fixturePath = path.join(FIXTURES_DIRECTORY, `${slug}.json`);
-    return { key, slug, fixturePath, hasFixture: existsSync(fixturePath) };
+    return {
+      key,
+      slug,
+      fixturePath,
+      hasFixture: existsSync(fixturePath),
+      note: EMPTY_STATE_NOTES[key] ?? null,
+    };
   });
 }
 

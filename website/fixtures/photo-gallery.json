@@ -1,0 +1,31 @@
+{
+  "sections": [
+    {
+      "title": "Example set one",
+      "images": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='640' height='480' fill='%23335577'/%3E%3C/svg%3E",
+          "alt": "Blue synthetic placeholder",
+          "thumb": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23335577'/%3E%3C/svg%3E"
+        },
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='640' height='480' fill='%23447755'/%3E%3C/svg%3E",
+          "alt": "Green synthetic placeholder",
+          "thumb": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23447755'/%3E%3C/svg%3E"
+        }
+      ]
+    },
+    {
+      "title": "Example set two",
+      "images": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='640' height='480' fill='%23aa8833'/%3E%3C/svg%3E",
+          "alt": "Amber synthetic placeholder",
+          "thumb": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23aa8833'/%3E%3C/svg%3E"
+        }
+      ]
+    }
+  ],
+  "initialVisibleCount": 4,
+  "columns": 3
+}

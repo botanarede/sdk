@@ -1,0 +1,11 @@
+{
+  "name": "example-request",
+  "heading": "Example request form",
+  "submitLabel": "Send request",
+  "successMessage": "Thanks. Your request was sent.",
+  "failureMessage": "The request could not be sent.",
+  "fullLabel": "full",
+  "locale": "en",
+  "bookingWindowDays": 30,
+  "leaveMessage": "Discard the information you entered?"
+}

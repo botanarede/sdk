@@ -1,0 +1,16 @@
+{
+  "tabs": [
+    {
+      "id": "general",
+      "label": "General",
+      "content": "General enquiries: hello@example.com."
+    },
+    {
+      "id": "visits",
+      "label": "Visits",
+      "content": "Visits are arranged for weekdays at Example Hall."
+    }
+  ],
+  "defaultTab": "general",
+  "tabGroupId": "example-contact-tabs"
+}

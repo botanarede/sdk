@@ -21,7 +21,6 @@ import {
 interface TabDefinition {
   id: string;
   label: string;
-  content?: unknown;
   /** Nested sections rendered through the host's component map. */
   sections?: unknown[];
 }
@@ -180,9 +179,7 @@ export function ContactTabs(props: CmsComponentProps) {
             "aria-labelledby": `${sectionId}-tab-${activePanel.id}`,
             tabIndex: 0,
           },
-          activePanel.sections && renderSections
-            ? renderSections(activePanel.sections)
-            : (activePanel.content as import("react").ReactNode),
+          activePanel.sections && renderSections ? renderSections(activePanel.sections) : null,
         )
       : null,
   );

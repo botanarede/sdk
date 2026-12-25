@@ -156,7 +156,7 @@ export default defineConfig([
   },
   {
     // Thin React adapter; React stays an optional peer.
-    entry: { "dock/react/index": "src/dock/react/index.tsx" },
+    entry: { "react/dock/index": "src/react/dock/index.tsx" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),
     dts: true,

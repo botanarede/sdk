@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { DockDataSourcePort, DockErrorCode, DockTrace } from "../contracts.js";
+import type { DockDataSourcePort, DockErrorCode, DockTrace } from "../../dock/contracts.js";
 import { resolveDockSlots, type DockSlotKeyboardEvent, type DockSlots } from "./slots.js";
 
 export interface DockSessionMessage {

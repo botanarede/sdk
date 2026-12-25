@@ -8,7 +8,7 @@
 
 The package ships a framework-agnostic core (schemas, validation, registry, resolution, theme tokens, contracts) and
 one framework adapter, React. Today the React code is spread across several top-level source directories
-(`src/react`, `src/components`, `src/dock`, `src/render`) and public subpaths (`./react`, `./components`, `./dock/react`,
+(`src/react`, `src/components`, `src/dock`, `src/render`) and public subpaths (`./react`, `./components`, `./react/dock`,
 `./render/engine`). A reader cannot tell from a path whether a module needs React.
 
 Support for other frameworks (Vue, Angular) is planned. Before any of that code exists, the package needs one rule for
@@ -25,9 +25,9 @@ where framework code lives, how it is exported and how the boundary check decide
 - **Frameworks are optional peer dependencies.** `react`, `react-dom` and any later framework are declared in
   `peerDependencies` and marked optional in `peerDependenciesMeta`. A consumer who does not import a framework subpath
   does not need that framework.
-- **Old paths are removed with no alias in 0.2.0.** The moved subpaths (`./components`, `./dock/react`, the React render
-  entries) are deleted from `exports`; no re-export or compatibility alias is kept. The 0.2.0 release notes carry a
-  table from each old path to its new one.
+- **Old paths are removed with no alias in 0.2.0.** The moved subpaths (`./components`, the former React dock subpath,
+  the React render entries) are deleted from `exports`; no re-export or compatibility alias is kept. The 0.2.0 release
+  notes carry a table from each old path to its new one.
 - **The boundary check assigns each file to the deepest entry directory that contains it.** When entry directories
   nest (`src/react` and `src/react/components`), a file belongs to the deepest one, so each nested entry keeps its own
   import rules.

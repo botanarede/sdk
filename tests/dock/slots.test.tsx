@@ -11,7 +11,7 @@ import {
   type DockSlots,
   type DockTextAreaProps,
   type DockTextInputProps,
-} from "../../src/dock/react/index.js";
+} from "../../src/react/dock/index.js";
 
 afterEach(cleanup);
 

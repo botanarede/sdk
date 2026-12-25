@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { handleDockKey } from "../keymap.js";
-import { DOCK_MAX_HEIGHT, DOCK_MIN_HEIGHT, type DockState, type DockStore } from "../store.js";
+import { handleDockKey } from "../../dock/keymap.js";
+import { DOCK_MAX_HEIGHT, DOCK_MIN_HEIGHT, type DockState, type DockStore } from "../../dock/store.js";
 
 export function useDockStore(store: DockStore): Readonly<DockState> {
   return useSyncExternalStore(

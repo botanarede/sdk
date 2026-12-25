@@ -52,7 +52,7 @@ export const PACK_ALLOW_LIST = [
   /^dist\/(?:contracts|behaviors|interactions|motion|react|components|theme|render)\/index\.(?:mjs|d\.ts)$/,
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
-  /^dist\/dock\/react\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/react\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/connectors\/(?:testing\/)?index\.(?:mjs|d\.ts)$/,
   /^dist\/forms\/index\.(?:mjs|d\.ts)$/,
   /^dist\/behaviors\/index\.(?:mjs|d\.ts)$/,

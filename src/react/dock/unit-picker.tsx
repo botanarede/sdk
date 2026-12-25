@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { DockUnit } from "../contracts.js";
+import type { DockUnit } from "../../dock/contracts.js";
 import { resolveDockSlots, type DockSlotKeyboardEvent, type DockSlots } from "./slots.js";
 
 export interface DockUnitPickerProps {

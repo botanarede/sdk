@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDockStore } from "../../src/dock/index.js";
-import { DockShell, useDockStore } from "../../src/dock/react/index.js";
+import { DockShell, useDockStore } from "../../src/react/dock/index.js";
 
 afterEach(cleanup);
 

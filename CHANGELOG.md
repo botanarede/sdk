@@ -4,6 +4,27 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.1.9 - 2026-12-25
+
+Model gateway port and its conformance kit, both optional. They add to the connector subpaths and append two error
+codes.
+
+- `@botanarede/sdk/connectors`: the model gateway port (`ModelGatewayPort`: `capabilities()` and `run()`), its types
+  (`ModelRunRequest`, `ModelRunInput`, `ModelRunResult`, `ModelCapabilityId`) and its capability catalogue
+  (`MODEL_CAPABILITIES`, id `model.completions.create`). Shapes only.
+- `CONNECTOR_ERROR_CODES` gains `timeout` and `invalid_output`, appended last. No existing code changes. The studio and
+  messaging result types that use `ConnectorErrorCode` widen to include them, so an exhaustive switch over those results
+  needs the two new cases. The studio and messaging fakes do not script them.
+- `@botanarede/sdk/connectors/testing`: `createModelFake` (scripted answers to a synthetic run) and
+  `runModelConformance`, with the same report shape as `runConformance`.
+- Kit fixes: in `runConformance`, the timeout check also covers list calls, so a list call that never settles fails it;
+  `createMessagingFake` accepts `settings` and `credentials` overrides; in `runMessagingConformance`, the leak check also
+  matches JSON-escaped values.
+- `docs/connectors.md` documents the model gateway port and kit.
+- Repository only: the boundary check reads a framework adapter table; a documentation site with a component playground;
+  ADR 0002 records the framework adapter layout.
+- A consumer who does not import these subpaths is unaffected.
+
 ## 0.1.8 - 2026-12-24
 
 Messaging channel port and its conformance kit, both optional and additive to the connector subpaths.

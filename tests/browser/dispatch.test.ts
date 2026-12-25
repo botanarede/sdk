@@ -34,9 +34,9 @@ function page(id: string, route: string, sections: JsonRecord[]): JsonRecord {
   return { id, title: id, route, layoutId: "site", sections };
 }
 
-const tabs = [
-  { id: "one", label: "One", content: "One panel text" },
-  { id: "two", label: "Two", content: "Two panel text" },
+const tabs = (prefix: string) => [
+  { id: "one", label: "One", sections: [section(`${prefix}-one-text`, "MarkdownPage", { content: "One panel text" })] },
+  { id: "two", label: "Two", sections: [section(`${prefix}-two-text`, "MarkdownPage", { content: "Two panel text" })] },
 ];
 
 const PAGES: JsonRecord[] = [
@@ -51,8 +51,8 @@ const PAGES: JsonRecord[] = [
     section("article", "MarkdownPage", { content: "Sample article body" }),
   ]),
   page("tabs", "/tabs", [
-    section("tabs-first", "ContactTabsAdvanced", { tabGroupId: "shared-group", tabs }),
-    section("tabs-second", "ContactTabsAdvanced", { tabGroupId: "shared-group", tabs }),
+    section("tabs-first", "ContactTabsAdvanced", { tabGroupId: "shared-group", tabs: tabs("first") }),
+    section("tabs-second", "ContactTabsAdvanced", { tabGroupId: "shared-group", tabs: tabs("second") }),
   ]),
   page("contact", "/contact", [
     section("connected-contact", "ContactSectionConnected", {

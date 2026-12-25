@@ -23,11 +23,13 @@ import {
 interface TabDefinition {
   id: string;
   label: string;
-  content: unknown;
+  /** Nested sections rendered through the host's component map. */
+  sections?: unknown[];
 }
 
 export function ContactTabsAdvanced(props: CmsComponentProps) {
   const { sectionId, dispatch } = props;
+  const renderSections = props.renderSections as ((sections: unknown) => import("react").ReactNode) | undefined;
 
   const tabs = (props.tabs as TabDefinition[] | undefined) ?? [];
   const defaultTab = props.defaultTab as string | undefined;
@@ -172,7 +174,7 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
             "aria-labelledby": `${sectionId}-tab-${activePanel.id}`,
             tabIndex: 0,
           },
-          activePanel.content as import("react").ReactNode,
+          activePanel.sections && renderSections ? renderSections(activePanel.sections) : null,
         )
       : null,
   );

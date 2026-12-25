@@ -10,13 +10,26 @@ describe("connector error codes", () => {
       "unreachable",
       "provider_error",
       "rejected",
+      "timeout",
+      "invalid_output",
     ]);
     for (const code of CONNECTOR_ERROR_CODES) expect(code).toMatch(/^[a-z]+(_[a-z]+)*$/);
   });
 
-  it("appends rejected after the existing codes and accepts it", () => {
-    expect(CONNECTOR_ERROR_CODES.indexOf("rejected")).toBe(CONNECTOR_ERROR_CODES.length - 1);
-    expect(ConnectorErrorCodeSchema.safeParse("rejected").success).toBe(true);
+  it("keeps the earlier codes in place and appends timeout and invalid_output last", () => {
+    expect(CONNECTOR_ERROR_CODES.slice(0, 6)).toEqual([
+      "invalid_key",
+      "invalid_key_format",
+      "rate_limited",
+      "unreachable",
+      "provider_error",
+      "rejected",
+    ]);
+    expect(CONNECTOR_ERROR_CODES.indexOf("timeout")).toBe(CONNECTOR_ERROR_CODES.length - 2);
+    expect(CONNECTOR_ERROR_CODES.indexOf("invalid_output")).toBe(CONNECTOR_ERROR_CODES.length - 1);
+    for (const code of ["rejected", "timeout", "invalid_output"]) {
+      expect(ConnectorErrorCodeSchema.safeParse(code).success).toBe(true);
+    }
   });
 
   it("does not carry a permission code yet", () => {

@@ -6,10 +6,13 @@ import { syntheticValue } from "./studio-fake.js";
 /**
  * What the fake can be scripted to answer for a test send: a good send, or a provider-answer code a send can
  * return. `invalid_key_format` is left out: a send has no answer that calls a credential malformed.
+ * `timeout` and `invalid_output` are left out: they belong to the model port.
  */
 export const MESSAGING_FAKE_SCENARIOS = [
   "sent",
-  ...CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format"),
+  ...CONNECTOR_ERROR_CODES.filter(
+    (code) => code !== "invalid_key_format" && code !== "timeout" && code !== "invalid_output",
+  ),
 ] as const;
 
 export type MessagingFakeScenario = (typeof MESSAGING_FAKE_SCENARIOS)[number];

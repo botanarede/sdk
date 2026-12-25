@@ -7,8 +7,12 @@ import type { ConnectorManifest } from "../manifest.js";
 /**
  * What the fake can be scripted to answer: a good read, or a provider-answer code a studio read can return.
  * `rejected` is left out: a read has no request a provider can refuse for a reason other than credential or rate.
+ * `timeout` and `invalid_output` are left out: they belong to the model port.
  */
-export const STUDIO_FAKE_SCENARIOS = ["ok", ...CONNECTOR_ERROR_CODES.filter((code) => code !== "rejected")] as const;
+export const STUDIO_FAKE_SCENARIOS = [
+  "ok",
+  ...CONNECTOR_ERROR_CODES.filter((code) => code !== "rejected" && code !== "timeout" && code !== "invalid_output"),
+] as const;
 
 export type StudioFakeScenario = (typeof STUDIO_FAKE_SCENARIOS)[number];
 

@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { EventGrid, HeroCarousel, SectionDialog, SiteFooter } from "../../src/components/index.js";
-import { eventJsonLd } from "../../src/components/event-grid.js";
+import { EventGrid, HeroCarousel, SectionDialog, SiteFooter } from "../../src/react/components/index.js";
+import { eventJsonLd } from "../../src/react/components/event-grid.js";
 
 afterEach(() => {
   cleanup();

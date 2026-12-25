@@ -9,7 +9,7 @@ import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { createElement } from "react";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import * as Components from "../../src/components/index.js";
+import * as Components from "../../src/react/components/index.js";
 import {
   CtaBanner,
   EventGrid,
@@ -19,8 +19,8 @@ import {
   PhotoGallery,
   SiteFooter,
   TextMedia,
-} from "../../src/components/index.js";
-import type { CmsComponentProps } from "../../src/components/index.js";
+} from "../../src/react/components/index.js";
+import type { CmsComponentProps } from "../../src/react/components/index.js";
 import {
   V1_COMPONENT_CONTRACTS,
   createRegistry,

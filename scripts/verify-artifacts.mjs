@@ -12,7 +12,7 @@ const EXPECTED_EXPORTS = {
   "./motion": { types: "./dist/motion/index.d.ts", import: "./dist/motion/index.mjs" },
   "./react": { types: "./dist/react/index.d.ts", import: "./dist/react/index.mjs" },
   "./theme": { types: "./dist/theme/index.d.ts", import: "./dist/theme/index.mjs" },
-  "./components": { types: "./dist/components/index.d.ts", import: "./dist/components/index.mjs" },
+  "./react/components": { types: "./dist/react/components/index.d.ts", import: "./dist/react/components/index.mjs" },
   "./operations": { types: "./dist/operations/index.d.ts", import: "./dist/operations/index.mjs" },
   "./render": { types: "./dist/render/index.d.ts", import: "./dist/render/index.mjs" },
   // The server engine with the runtime's React pair inlined, and the generated engine assets.

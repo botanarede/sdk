@@ -20,7 +20,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors      |
 | `@botanarede/sdk/behaviors`            | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
 | `@botanarede/sdk/react`                | Provider and hooks                                                              |
-| `@botanarede/sdk/components`           | Props-driven React presentation blocks                                          |
+| `@botanarede/sdk/react/components`     | Props-driven React presentation blocks                                          |
 | `@botanarede/sdk/theme`                | Design tokens and presets                                                       |
 | `@botanarede/sdk/operations`           | Local build/preview and Node adapters (no host deploy)                          |
 | `@botanarede/sdk/render`               | Render engine (`renderRelease`, `renderPage`)                                   |
@@ -34,8 +34,8 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | Peer             | Version    | Required for                                                                     |
 | ---------------- | ---------- | -------------------------------------------------------------------------------- |
 | `zod`            | `^4.0.0`   | Every entry                                                                      |
-| `react`          | `>=19`     | `/react`, `/components`, `/render` (optional)                                    |
-| `react-dom`      | `>=19`     | `/react`, `/components`, `/render` (optional)                                    |
+| `react`          | `>=19`     | `/react`, `/react/components`, `/render` (optional)                              |
+| `react-dom`      | `>=19`     | `/react`, `/react/components`, `/render` (optional)                              |
 | `react-markdown` | `>=10`     | `/react` (`CmsMarkdown`); `/render` for pages with a Markdown section (optional) |
 | `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                             |
 

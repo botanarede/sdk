@@ -1,5 +1,5 @@
 /**
- * Components entry point — @botanarede/sdk/components
+ * Components entry point — @botanarede/sdk/react/components
  *
  * Default React implementations for all 15 v1 component contracts.
  * Each component accepts CmsComponentProps (from root) and uses React as peer.
@@ -8,8 +8,8 @@
  */
 
 // Re-export CmsComponentProps for convenience
-export type { CmsComponentProps } from "../core/component-props.js";
-export type { ImageLoader } from "../core/image.js";
+export type { CmsComponentProps } from "../../core/component-props.js";
+export type { ImageLoader } from "../../core/image.js";
 
 // 12 shared block components
 export { ContactSection } from "./contact-section.js";

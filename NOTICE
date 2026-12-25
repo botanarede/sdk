@@ -1,6 +1,6 @@
 @botanarede/sdk third-party notices
 
-The shapes of the icons calendar, clock, map-pin, utensils and wine in src/components/icons.ts follow the Lucide
+The shapes of the icons calendar, clock, map-pin, utensils and wine in src/react/components/icons.ts follow the Lucide
 icon set (https://lucide.dev). Lucide is distributed under the ISC licence; portions of it derive from Feather
 (https://feathericons.com), distributed under the MIT licence. Both notices follow.
 

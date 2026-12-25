@@ -6,9 +6,9 @@
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
-import { safeHref } from "../core/safe-href.js";
-import { openModal, closeModal } from "../interactions/modal.js";
+import { imageAttributes } from "../../core/image.js";
+import { safeHref } from "../../core/safe-href.js";
+import { openModal, closeModal } from "../../interactions/modal.js";
 import {
   isLoading,
   isError,

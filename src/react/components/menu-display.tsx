@@ -7,8 +7,8 @@
 import { createElement, useState, useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
-import { openModal, closeModal } from "../interactions/modal.js";
+import { imageAttributes } from "../../core/image.js";
+import { openModal, closeModal } from "../../interactions/modal.js";
 import {
   isLoading,
   isError,

@@ -7,7 +7,7 @@
  * kind centres the logo inside `<main>`.
  */
 import { createElement, Fragment, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import * as Components from "../components/index.js";
+import * as Components from "../react/components/index.js";
 import type { CmsComponentProps } from "../core/component-props.js";
 import type { CmsApiClient } from "../client/cms-api-client.js";
 import type { ResolutionPlan } from "../resolution/index.js";

@@ -11,10 +11,10 @@ import {
   prefixUrl,
   renderRelease,
   type RenderInput,
-} from "../../src/render/index.js";
+} from "../../src/react/render/index.js";
 import { danglingEngineUrls, prefixHtmlUrls } from "../../src/render/base-path.js";
 import { refreshBindings } from "../../src/render/browser/data-refresh.js";
-import type { SitePayload } from "../../src/render/site-app.js";
+import type { SitePayload } from "../../src/render/site-payload.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
 import {
   ALBUMS,

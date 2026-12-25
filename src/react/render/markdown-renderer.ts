@@ -3,7 +3,7 @@
  * is first imported, and only a missing package is tolerated. A page with no Markdown section renders without it; a page
  * with one fails with a clear message instead of a bare module-resolution error at import time.
  *
- * shortcut: the load uses a top-level `await`, so this module (and `/render`) is ESM-only and needs a host that supports it
+ * shortcut: the load uses a top-level `await`, so this module (and `/react/render`) is ESM-only and needs a host that supports it
  * (Node >= 22.12 here). Upgrade to an async `renderRelease` if a synchronous host needs the engine without the peer.
  */
 import { createElement, type ReactNode } from "react";

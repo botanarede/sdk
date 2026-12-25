@@ -14,30 +14,31 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Entry points
 
-| Import                                 | Contents                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------- |
-| `@botanarede/sdk`                      | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO    |
-| `@botanarede/sdk/contracts`            | API contracts only: ports, endpoint request/response shapes, roles, errors      |
-| `@botanarede/sdk/behaviors`            | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
-| `@botanarede/sdk/react`                | Provider and hooks                                                              |
-| `@botanarede/sdk/react/components`     | Props-driven React presentation blocks                                          |
-| `@botanarede/sdk/theme`                | Design tokens and presets                                                       |
-| `@botanarede/sdk/operations`           | Local build/preview and Node adapters (no host deploy)                          |
-| `@botanarede/sdk/render`               | Render engine (`renderRelease`, `renderPage`)                                   |
-| `@botanarede/sdk/render/engine`        | The same engine with its React pair inlined, for server-side rendering          |
-| `@botanarede/sdk/render/engine-assets` | The browser runtime bundle and icon shipped with the package                    |
-| `@botanarede/sdk/connectors`           | Connector contracts: manifest, config parsing, capability catalogue, list shape |
-| `@botanarede/sdk/connectors/testing`   | Conformance kit and scripted fake for connector adapters (no test framework)    |
+| Import                                       | Contents                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO    |
+| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors      |
+| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
+| `@botanarede/sdk/react`                      | Provider and hooks                                                              |
+| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
+| `@botanarede/sdk/theme`                      | Design tokens and presets                                                       |
+| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                          |
+| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, checks, parity)         |
+| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                             |
+| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering          |
+| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                    |
+| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape |
+| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)    |
 
 ## Peer dependencies
 
-| Peer             | Version    | Required for                                                                     |
-| ---------------- | ---------- | -------------------------------------------------------------------------------- |
-| `zod`            | `^4.0.0`   | Every entry                                                                      |
-| `react`          | `>=19`     | `/react`, `/react/components`, `/render` (optional)                              |
-| `react-dom`      | `>=19`     | `/react`, `/react/components`, `/render` (optional)                              |
-| `react-markdown` | `>=10`     | `/react` (`CmsMarkdown`); `/render` for pages with a Markdown section (optional) |
-| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                             |
+| Peer             | Version    | Required for                                                                 |
+| ---------------- | ---------- | ---------------------------------------------------------------------------- |
+| `zod`            | `^4.0.0`   | Every entry                                                                  |
+| `react`          | `>=19`     | `/react`, `/react/components`, `/react/render` (optional)                    |
+| `react-dom`      | `>=19`     | `/react`, `/react/components`, `/react/render` (optional)                    |
+| `react-markdown` | `>=10`     | `/react` (`CmsMarkdown`); `/react/render` for pages with Markdown (optional) |
+| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                         |
 
 ## Behaviours
 

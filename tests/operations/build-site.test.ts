@@ -11,7 +11,7 @@ import { buildSite, localRenderInput, siteProblems } from "../../src/operations/
 import type { SiteEngine } from "../../src/operations/build-types.js";
 import { NodeFilesystem } from "../../src/operations/adapters/node-filesystem.js";
 import { NodeReleaseOutput } from "../../src/operations/adapters/node-release-output.js";
-import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/render/index.js";
+import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/react/render/index.js";
 import { ENGINE } from "../render/render-helpers.js";
 
 const HELLO_WORLD = readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8");

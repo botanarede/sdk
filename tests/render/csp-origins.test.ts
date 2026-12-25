@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderPage, renderRelease, type CspOrigins } from "../../src/render/index.js";
+import { renderPage, renderRelease, type CspOrigins } from "../../src/react/render/index.js";
 import { CSP_ORIGINS_PRE_SPLIT, inputFor } from "./render-helpers.js";
 
 function csp(cspOrigins?: CspOrigins): string {
@@ -102,7 +102,7 @@ describe("CSP origins as an engine input", () => {
   });
 
   it("the engine source names no CSP provider origin", () => {
-    const source = readFileSync(join(__dirname, "..", "..", "src", "render", "render-release.ts"), "utf8");
+    const source = readFileSync(join(__dirname, "..", "..", "src", "react", "render", "render-release.ts"), "utf8");
     expect(source).not.toMatch(/["'`]https:\/\//);
     for (const origin of new Set(Object.values(CSP_ORIGINS_PRE_SPLIT).flat())) expect(source).not.toContain(origin);
   });

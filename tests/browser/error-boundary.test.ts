@@ -26,12 +26,12 @@ interface ReleaseFile {
 }
 
 async function render(): Promise<readonly ReleaseFile[]> {
-  const engine = (await import(join(ROOT, "dist/render/engine/index.mjs"))) as {
+  const engine = (await import(join(ROOT, "dist/react/render/engine/index.mjs"))) as {
     renderRelease: (input: unknown) => { ok: boolean; files?: readonly ReleaseFile[]; problems?: unknown };
     canonicalJson: (value: unknown) => string;
     sha256Hex: (text: string) => string;
   };
-  const assets = (await import(join(ROOT, "dist/render/engine/assets.mjs"))) as { ENGINE_ASSETS: unknown };
+  const assets = (await import(join(ROOT, "dist/react/render/engine/assets.mjs"))) as { ENGINE_ASSETS: unknown };
   const document = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/render/tenant-a.json"), "utf8")) as {
     tenant: { tenantId: string; pages: { sections: { id: string; type: string; props?: unknown }[] }[] };
   };

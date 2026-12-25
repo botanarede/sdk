@@ -16,6 +16,7 @@ export const ENTRY_PATHS = {
   operations: "src/operations/index.ts",
   cli: "src/cli/index.ts",
   render: "src/render/index.ts",
+  reactRender: "src/react/render/index.ts",
   dock: "src/dock/index.ts",
   forms: "src/forms/index.ts",
   connectors: "src/connectors/index.ts",
@@ -34,9 +35,10 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/react/components": "components",
   "@botanarede/sdk/operations": "operations",
   "@botanarede/sdk/render": "render",
-  // Built from the render entry (React pair inlined) and its generated engine assets; server use only.
-  "@botanarede/sdk/render/engine": "render",
-  "@botanarede/sdk/render/engine-assets": "render",
+  "@botanarede/sdk/react/render": "reactRender",
+  // Built from the React render entry (React pair inlined) and its generated engine assets; server use only.
+  "@botanarede/sdk/react/render/engine": "reactRender",
+  "@botanarede/sdk/react/render/engine-assets": "reactRender",
   "@botanarede/sdk/dock": "dock",
   "@botanarede/sdk/forms": "forms",
   "@botanarede/sdk/connectors": "connectors",
@@ -54,12 +56,11 @@ const EXCLUDED_PATHS = ["src/cli/bin/"];
  * Framework adapters. A framework module may be imported only by a file inside one of its adapter's
  * directories; framework-neutral code never imports an adapter directory; an adapter never imports another
  * adapter's directory. Adding an adapter is one row plus its directory.
- * Temporary: the React render engine still lives outside src/react/; drop that directory when it moves there.
  */
 export const FRAMEWORK_ADAPTERS = [
   {
     name: "react",
-    directories: ["src/react/", "src/render/"],
+    directories: ["src/react/"],
     modules: [/^react(?:\/.*)?$/, /^react-dom(?:\/.*)?$/, /^react-markdown$/],
   },
   { name: "vue", directories: [], modules: [/^vue(?:\/.*)?$/, /^@vue\/.+$/] },
@@ -291,17 +292,19 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   const deepestFirst = Object.entries(entryDirectories).sort(([, left], [, right]) => right.length - left.length);
   const entryOf = (file) => deepestFirst.find(([, directory]) => isInside(directory, file))?.[0];
   // Contracts are a leaf every entry may import (checked separately below).
-  // The render engine composes root, react, theme and components; no other entry reaches it.
+  // The React render engine composes root, react, theme, components and the neutral release helpers (`render`);
+  // no other entry reaches the engine or the helpers.
   // Deploy is a leaf that may import only contracts; no other entry may import deploy.
   const rules = [
-    ["root", ["react", "theme", "components", "operations", "cli", "render"]],
-    ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render"]],
-    ["react", ["theme", "components", "operations", "cli", "render"]],
-    ["theme", ["root", "contracts", "react", "components", "operations", "cli", "render"]],
-    ["components", ["react", "theme", "operations", "cli", "render"]],
-    ["operations", ["react", "theme", "components", "cli", "render"]],
-    ["cli", ["react", "theme", "components", "render"]],
-    ["render", ["operations", "cli"]],
+    ["root", ["react", "theme", "components", "operations", "cli", "render", "reactRender"]],
+    ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender"]],
+    ["react", ["theme", "components", "operations", "cli", "render", "reactRender"]],
+    ["theme", ["root", "contracts", "react", "components", "operations", "cli", "render", "reactRender"]],
+    ["components", ["react", "theme", "operations", "cli", "render", "reactRender"]],
+    ["operations", ["react", "theme", "components", "cli", "render", "reactRender"]],
+    ["cli", ["react", "theme", "components", "render", "reactRender"]],
+    ["render", ["operations", "cli", "reactRender"]],
+    ["reactRender", ["operations", "cli", "deploy"]],
     // Deploy isolation: no other entry may import deploy.
     ["root", ["deploy"]],
     ["contracts", ["deploy"]],
@@ -312,22 +315,28 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["cli", ["deploy"]],
     ["render", ["deploy"]],
     // Deploy is a leaf that may import only contracts; no other entry may import deploy.
-    ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render"]],
+    ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender"]],
     // Behaviours is the framework-free core: it may reach the root graph and contracts
     // (checked as a leaf below), never a framework adapter or local tooling.
-    ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
+    ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
     ["contracts", ["behaviors"]],
     ["deploy", ["behaviors"]],
     // Interactions is a framework-free leaf: it imports only DOM types and itself,
     // never a framework adapter, root graph or local tooling.
-    ["interactions", ["root", "react", "theme", "components", "operations", "cli", "render", "deploy", "behaviors"]],
+    [
+      "interactions",
+      ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "behaviors"],
+    ],
     // Motion is a framework-free core: it may reach the root graph (types) and nothing else (checked as a leaf below).
-    ["motion", ["react", "theme", "components", "operations", "cli", "render", "deploy", "interactions"]],
+    [
+      "motion",
+      ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "interactions"],
+    ],
     // Dock, forms and connectors are framework-free entries: never a framework adapter,
     // local tooling or deploy.
-    ["dock", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
-    ["forms", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
-    ["connectors", ["react", "theme", "components", "operations", "cli", "render", "deploy"]],
+    ["dock", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
+    ["forms", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
+    ["connectors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -554,26 +563,27 @@ function collectRuntimeSpecifiers(sourceText, fileName) {
 }
 
 /**
- * The render engine (`./render`) is pure. Its run-time graph reaches no port, no fetch client, no
- * local tooling and not the browser bundle; no file in it imports a `node:` built-in, reads the environment or calls
- * `fetch`. Under `src/render/browser` the same holds, except one named file that reads the release's own data files.
+ * The React render engine (`./react/render`) and the neutral release helpers (`./render`) are pure. Their run-time
+ * graphs reach no port, no fetch client, no local tooling and not the browser bundle; no file in them imports a `node:`
+ * built-in, reads the environment or calls `fetch`. Under both `browser` directories the same holds, except one named
+ * file that reads the release's own data files.
  */
 async function verifyRenderEngine(projectRoot, files) {
   const errors = [];
-  const renderRoot = resolve(projectRoot, "src/render");
-  const browserRoot = resolve(renderRoot, "browser");
-  const entry = resolve(projectRoot, ENTRY_PATHS.render);
-  if (!files.includes(entry)) return errors;
+  const browserRoots = ["src/render/browser", "src/react/render/browser"].map((path) => resolve(projectRoot, path));
+  const entries = [ENTRY_PATHS.reactRender, ENTRY_PATHS.render]
+    .map((path) => resolve(projectRoot, path))
+    .filter((path) => files.includes(path));
+  if (entries.length === 0) return errors;
   const options = loadCompilerOptions(projectRoot);
   const forbidden = [
-    "src/contracts/ports",
-    "src/client/cms-api-client.ts",
-    "src/operations",
-    "src/cli",
-    "src/render/browser",
-  ].map((path) => resolve(projectRoot, path));
+    ...["src/contracts/ports", "src/client/cms-api-client.ts", "src/operations", "src/cli"].map((path) =>
+      resolve(projectRoot, path),
+    ),
+    ...browserRoots,
+  ];
   const seen = new Set();
-  const queue = [[entry]];
+  const queue = entries.map((entry) => [entry]);
   while (queue.length > 0) {
     const chain = queue.shift();
     const file = chain.at(-1);
@@ -595,7 +605,7 @@ async function verifyRenderEngine(projectRoot, files) {
       if (target && !target.endsWith(".d.ts")) queue.push([...chain, resolve(target)]);
     }
   }
-  for (const file of files.filter((path) => isInside(browserRoot, path))) {
+  for (const file of files.filter((path) => browserRoots.some((root) => isInside(root, path)))) {
     const label = displayPath(file, projectRoot);
     errors.push(...renderFileProblems(label, await readFile(file, "utf8"), label === RENDER_FETCH_ALLOWED));
   }

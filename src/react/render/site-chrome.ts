@@ -4,22 +4,11 @@
  * parity mode compares equal; the sheet's state needs the browser runtime (hydration).
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
-import { SiteFooter } from "../react/components/site-footer.js";
-import { safeHref } from "../core/safe-href.js";
-import { openModal, closeModal } from "../interactions/modal.js";
-import type { SurfaceName } from "../schema/tenant-config.js";
-
-export interface NavLink {
-  readonly label: string;
-  readonly href: string;
-}
-
-/** The header's closed layout choices (`site.theme.header`); each set key becomes a `data-*` attribute. */
-export interface HeaderLayout {
-  readonly logoSize?: "sm" | "md" | "lg";
-  readonly nav?: "end" | "center";
-  readonly navAlign?: "center" | "bottom";
-}
+import { SiteFooter } from "../components/site-footer.js";
+import { safeHref } from "../../core/safe-href.js";
+import { openModal, closeModal } from "../../interactions/modal.js";
+import type { SurfaceName } from "../../schema/tenant-config.js";
+import type { HeaderLayout, NavLink } from "../../render/site-payload.js";
 
 export interface SiteHeaderProps {
   readonly title: string;

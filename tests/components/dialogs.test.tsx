@@ -10,7 +10,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AlbumGrid, MenuDisplay, SectionDialog } from "../../src/react/components/index.js";
-import { SiteHeader } from "../../src/render/site-chrome.js";
+import { SiteHeader } from "../../src/react/render/site-chrome.js";
 
 afterEach(() => {
   cleanup();

@@ -21,6 +21,7 @@ const defaultEntries: Record<string, string> = {
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
+  "src/react/render/index.ts": "export {};\n",
   "src/deploy/index.ts": "export {};\n",
   "src/interactions/index.ts": "export {};\n",
   "src/motion/index.ts": "export {};\n",

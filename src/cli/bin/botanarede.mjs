@@ -114,8 +114,9 @@ async function loadSiteDocument(projectDir) {
 
 /** The package's own render engine and engine assets (same build, so the React pair matches). */
 async function loadEngine() {
-  const { renderRelease, canonicalJson, sha256Hex, logoOnlyProblems } = await import("../../render/engine/index.mjs");
-  const { ENGINE_ASSETS } = await import("../../render/engine/assets.mjs");
+  const { renderRelease, canonicalJson, sha256Hex, logoOnlyProblems } =
+    await import("../../react/render/engine/index.mjs");
+  const { ENGINE_ASSETS } = await import("../../react/render/engine/assets.mjs");
   return { render: renderRelease, assets: ENGINE_ASSETS, canonicalJson, sha256Hex, logoOnlyProblems };
 }
 

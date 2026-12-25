@@ -19,7 +19,7 @@ import {
 } from "../../src/operations/adapters/node-static-server.js";
 import { PREVIEW_PROBE_PATH } from "../../src/operations/preview-types.js";
 import { routeRequest } from "../../src/operations/static-routing.js";
-import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/render/index.js";
+import { canonicalJson, logoOnlyProblems, renderRelease, sha256Hex } from "../../src/react/render/index.js";
 import { ENGINE } from "../render/render-helpers.js";
 
 const HELLO_WORLD = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));

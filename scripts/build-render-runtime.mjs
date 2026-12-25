@@ -1,16 +1,16 @@
 /**
- * Builds the render engine's browser runtime: one minified ESM bundle of
- * `src/render/browser/runtime.ts` (React, React DOM and the SDK components inlined), named by its content hash and
- * written with the site icon and `engine-assets.json` to `dist/render/runtime/`. The API loads these files and passes
- * them to `renderRelease` as `engine`. Same sources give the same bytes, so the same hash.
+ * Builds the React render engine's browser runtime: one minified ESM bundle of
+ * `src/react/render/browser/runtime.ts` (React, React DOM and the SDK components inlined), named by its content hash and
+ * written with the site icon and `engine-assets.json` to `dist/react/render/runtime/`. The API loads these files and
+ * passes them to `renderRelease` as `engine`. Same sources give the same bytes, so the same hash.
  *
  * `engine-assets.json` records the React DOM version the bundle inlined, and
  * two modules let the API use the package's own build, never a rebuild:
- * - `dist/render/engine/index.mjs` — the engine (`src/render/index.ts`) with React, React DOM (browser server
- *   renderer, no `node:` module), react-markdown and zod inlined, so the server render runs on the same React pair as
- *   the browser bundle whatever React the host app (or its framework) provides;
- * - `dist/render/engine/assets.mjs` — `ENGINE_ASSETS`, the runtime bundle and icon bytes (base64) with the version and
- *   the React DOM version, so a bundler includes them without file tracing.
+ * - `dist/react/render/engine/index.mjs` — the engine (`src/react/render/index.ts`) with React, React DOM (browser
+ *   server renderer, no `node:` module), react-markdown and zod inlined, so the server render runs on the same React
+ *   pair as the browser bundle whatever React the host app (or its framework) provides;
+ * - `dist/react/render/engine/assets.mjs` — `ENGINE_ASSETS`, the runtime bundle and icon bytes (base64) with the
+ *   version and the React DOM version, so a bundler includes them without file tracing.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -19,13 +19,13 @@ import { build } from "tsdown";
 
 const root = resolve(import.meta.dirname, "..");
 const tmp = join(root, "dist", ".render-runtime-build");
-const out = join(root, "dist", "render", "runtime");
+const out = join(root, "dist", "react", "render", "runtime");
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 await rm(tmp, { recursive: true, force: true });
 await build({
   config: false,
-  entry: { runtime: join(root, "src/render/browser/runtime.ts") },
+  entry: { runtime: join(root, "src/react/render/browser/runtime.ts") },
   outDir: tmp,
   format: "esm",
   platform: "browser",
@@ -76,11 +76,11 @@ await rm(tmp, { recursive: true, force: true });
 console.log(`Render runtime: runtime.${hash}.js (${bundle.length} bytes)`);
 
 // The self-contained server engine and the assets module.
-const engineOut = join(root, "dist", "render", "engine");
+const engineOut = join(root, "dist", "react", "render", "engine");
 await rm(engineOut, { recursive: true, force: true });
 await build({
   config: false,
-  entry: { index: join(root, "src/render/index.ts") },
+  entry: { index: join(root, "src/react/render/index.ts") },
   outDir: engineOut,
   format: "esm",
   // Node conditions (the API runs it), with React DOM's edge server renderer (no `node:` module, no open handle).

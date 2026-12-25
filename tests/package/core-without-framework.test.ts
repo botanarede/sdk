@@ -21,6 +21,7 @@ const CORE_SUBPATHS = [
   "@botanarede/sdk/deploy",
   "@botanarede/sdk/dock",
   "@botanarede/sdk/operations",
+  "@botanarede/sdk/render",
   "@botanarede/sdk/theme",
 ] as const;
 

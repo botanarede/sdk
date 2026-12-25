@@ -4,7 +4,7 @@
  * theme.test.ts). Synthetic data only.
  */
 import { describe, expect, it } from "vitest";
-import { renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
 import { THEME_ASSETS, inputFor, themedDocument } from "./render-helpers.js";
 

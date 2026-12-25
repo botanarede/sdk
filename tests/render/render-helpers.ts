@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Hex } from "../../src/render/hash.js";
-import type { CspOrigins, EngineAssets, EngineFile, RenderInput } from "../../src/render/index.js";
+import type { CspOrigins, EngineAssets, EngineFile, RenderInput } from "../../src/react/render/index.js";
 
 export const FIXTURES = join(__dirname, "..", "fixtures", "render");
 

@@ -4,9 +4,9 @@
  * renders byte for byte as before. Synthetic data and synthetic image bytes only.
  */
 import { describe, expect, it } from "vitest";
-import { renderPage, renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderPage, renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
-import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
+import { SITE_CHROME_CURRENT_CSS } from "../../src/react/render/site-chrome.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
 import { BACKGROUND_IMAGE, THEME_ASSETS, assetFile, fixture, inputFor, themedDocument } from "./render-helpers.js";
 

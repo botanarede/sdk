@@ -36,7 +36,7 @@ Steps 1 to 3 run whenever a container id is set, so a page never has a container
 is the only one that sends traffic. The engine names no loader origin: previews and tests pass no `tagLoader` and send
 nothing. The inline script's SHA-256 is part of the release manifest and the Content-Security-Policy; the
 platform adds the provider's origins through `cspOrigins`. `tagBootstrap(containerId, loaderUrl?)`, exported from
-`@botanarede/sdk/render`, returns the script text.
+`@botanarede/sdk/react/render`, returns the script text.
 
 Components may push their own events to `window.dataLayer` (for example `EventGrid` on a ticket click). Those pushes
 are plain objects and carry no personal data.
@@ -57,11 +57,11 @@ contract and banner that update the state are planned; until then nothing grants
 
 ## Migrating from the old field
 
-| before 23.0                                                 | with 23.0                                  |
-| ----------------------------------------------------------- | ------------------------------------------ |
-| `site.gtmId: "<id>"`                                        | `site.tagManager: { containerId: "<id>" }` |
-| `gtmBootstrap(id, loaderUrl)` from `@botanarede/sdk/render` | `tagBootstrap(id, loaderUrl)`              |
-| `<script data-gtm-container="...">`                         | `<script data-tag-container="...">`        |
+| before 23.0                                                 | with 23.0                                      |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| `site.gtmId: "<id>"`                                        | `site.tagManager: { containerId: "<id>" }`     |
+| `gtmBootstrap(id, loaderUrl)` from `@botanarede/sdk/render` | `tagBootstrap(id, loaderUrl)`, `/react/render` |
+| `<script data-gtm-container="...">`                         | `<script data-tag-container="...">`            |
 
 Change each site document, for example:
 

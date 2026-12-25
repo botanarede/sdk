@@ -4,7 +4,7 @@
  * are parity extracts of an earlier framework export; that export and its regeneration script were retired, so the
  * committed goldens are the fixed reference.
  */
-import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
+import { SITE_CHROME_CURRENT_CSS } from "../../src/react/render/site-chrome.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ import {
   renderRelease,
   routeFile,
   type ParityExtract,
-} from "../../src/render/index.js";
+} from "../../src/react/render/index.js";
 import { FIXTURES, inputFor } from "./render-helpers.js";
 
 interface Golden {

@@ -14,7 +14,7 @@ import {
   sha256Hex,
   todayIn,
   type RenderInput,
-} from "../../src/render/index.js";
+} from "../../src/react/render/index.js";
 import { base64, canonicalJson, cspHash, fromBase64, sha256 } from "../../src/render/hash.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
 import { ALBUMS, BUILT_AT, ENGINE, EVENTS, boundDocument, inputFor } from "./render-helpers.js";

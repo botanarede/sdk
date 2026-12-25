@@ -5,7 +5,7 @@
  * hosting-provider process. Actionable failures with truthful completion.
  *
  * The engine is injected (`SiteEngine`) because `/operations` may not import the render entry (boundary rules);
- * the CLI wires the package's own `/render/engine` and `/render/engine-assets`.
+ * the CLI wires the package's own `/react/render/engine` and `/react/render/engine-assets`.
  */
 import type { ReleaseFile, ReleaseManifest } from "../contracts/render/release-manifest.js";
 import type { RenderProblem } from "../contracts/render/render-problem.js";

@@ -10,10 +10,11 @@
 import { createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import Markdown from "react-markdown";
-import { SiteDocument, type SectionData, type SitePayload } from "../site-app.js";
-import { readDataFile } from "./data-file.js";
-import { refreshBindings } from "./data-refresh.js";
-import { pageApi } from "./page-api.js";
+import { SiteDocument } from "../site-app.js";
+import type { SectionData, SitePayload } from "../../../render/site-payload.js";
+import { readDataFile } from "../../../render/browser/data-file.js";
+import { refreshBindings } from "../../../render/browser/data-refresh.js";
+import { pageApi } from "../../../render/browser/page-api.js";
 
 const node = document.getElementById("__cms_data");
 if (node?.textContent) {

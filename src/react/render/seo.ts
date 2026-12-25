@@ -5,9 +5,9 @@
  */
 import { createElement, Fragment, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Page } from "../schema/tenant-config.js";
-import type { SiteDocument } from "../schema/site-document.js";
-import { prefixUrl } from "./base-path.js";
+import type { Page } from "../../schema/tenant-config.js";
+import type { SiteDocument } from "../../schema/site-document.js";
+import { prefixUrl } from "../../render/base-path.js";
 
 /** The public origin, without a trailing slash. */
 export function originOf(document: SiteDocument): string {

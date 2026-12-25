@@ -101,8 +101,18 @@ export default defineConfig([
     },
   },
   {
-    // The render engine (non-API). React, React DOM and react-markdown stay peers.
+    // Framework-neutral release helpers.
     entry: { "render/index": "src/render/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
+    // The React render engine (non-API). React, React DOM and react-markdown stay peers.
+    entry: { "react/render/index": "src/react/render/index.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),
     dts: true,

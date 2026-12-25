@@ -7,8 +7,9 @@
 import { act, createElement } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindingPlansOf, renderRelease, type RenderInput } from "../../src/render/index.js";
-import { SiteDocument, type SectionData, type SitePayload } from "../../src/render/site-app.js";
+import { bindingPlansOf, renderRelease, type RenderInput } from "../../src/react/render/index.js";
+import { SiteDocument } from "../../src/react/render/site-app.js";
+import type { SectionData, SitePayload } from "../../src/render/site-payload.js";
 import { refreshBindings } from "../../src/render/browser/data-refresh.js";
 import { readDataFile } from "../../src/render/browser/data-file.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";

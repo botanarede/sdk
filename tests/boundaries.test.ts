@@ -16,6 +16,7 @@ const defaultEntries: Record<string, string> = {
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
+  "src/react/render/index.ts": "export {};\n",
   "src/interactions/index.ts": "export {};\n",
   "src/motion/index.ts": "export {};\n",
   "src/dock/index.ts": "export {};\n",
@@ -263,6 +264,20 @@ describe("render engine boundary", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("render engine rule: src/render/index.ts uses fetch");
     expect(result.stderr).toContain("render engine rule: src/render/browser/runtime.ts uses fetch");
+  });
+
+  it("applies the same rules to the React engine and keeps the neutral helpers framework-free", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'export * from "./render/index.js";\n',
+      "src/react/render/index.ts": 'export const load = () => fetch("/x");\n',
+      "src/react/render/browser/runtime.ts": 'export const load = () => fetch("/api/tables/get-items");\n',
+      "src/render/index.ts": 'import "react";\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("render engine rule: src/react/render/index.ts uses fetch");
+    expect(result.stderr).toContain("render engine rule: src/react/render/browser/runtime.ts uses fetch");
+    expect(result.stderr).toContain("react entry reaches a forbidden optional entry");
+    expect(result.stderr).toContain("imported outside the react adapter: src/render/index.ts");
   });
 
   it("rejects another entry that reaches the render engine", async () => {

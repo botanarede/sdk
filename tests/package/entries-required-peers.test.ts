@@ -1,8 +1,8 @@
 /**
  * Every public entry of the packed tarball, installed in a temporary project with only the required peers
  * (`zod`, `react`, `react-dom`) and no `react-markdown`, imports under plain Node, except `/react`, which exports
- * `CmsMarkdown` and so needs the peer. `/render` loads it lazily: a page without a Markdown section renders, a page with
- * one fails with a message naming the peer, and with the peer installed the same page renders.
+ * `CmsMarkdown` and so needs the peer. `/react/render` loads it lazily: a page without a Markdown section renders, a page
+ * with one fails with a message naming the peer, and with the peer installed the same page renders.
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -27,8 +27,9 @@ const ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ["@botanarede/sdk/dock", "ok"],
   ["@botanarede/sdk/react/dock", "ok"],
   ["@botanarede/sdk/render", "ok"],
-  ["@botanarede/sdk/render/engine", "ok"],
-  ["@botanarede/sdk/render/engine-assets", "ok"],
+  ["@botanarede/sdk/react/render", "ok"],
+  ["@botanarede/sdk/react/render/engine", "ok"],
+  ["@botanarede/sdk/react/render/engine-assets", "ok"],
   ["@botanarede/sdk/react", "Cannot find package 'react-markdown'"],
 ];
 
@@ -44,11 +45,11 @@ function run(cwd: string, args: string[]): string {
   }
 }
 
-/** Renders the synthetic full-kind page (has a Markdown section) and logo-only page (has none) with `/render`. */
+/** Renders the synthetic full-kind page (has a Markdown section) and logo-only page (has none) with `/react/render`. */
 const RENDER_PROBE = `
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { renderRelease } from "@botanarede/sdk/render";
+import { renderRelease } from "@botanarede/sdk/react/render";
 const input = (name, kind) => ({
   document: JSON.parse(readFileSync(name + ".json", "utf8")),
   identity: { tenantId: name, revision: 1, configRevision: "c".repeat(64), kind },

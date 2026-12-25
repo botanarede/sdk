@@ -14,7 +14,7 @@ import {
   revealCss,
   type MotionStylePort,
 } from "../../src/motion/index.js";
-import { renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { fixture, inputFor } from "./render-helpers.js";
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);

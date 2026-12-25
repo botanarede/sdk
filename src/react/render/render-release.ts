@@ -5,7 +5,7 @@
  */
 import { createElement } from "react";
 import { renderToString, version as serverReactDomVersion } from "react-dom/server";
-import { resolve, type ResolvedInstance } from "../resolution/index.js";
+import { resolve, type ResolvedInstance } from "../../resolution/index.js";
 import {
   ASSET_PATH_PATTERN,
   GENERIC_FONT_FAMILIES,
@@ -13,23 +13,24 @@ import {
   SiteDocumentSchema,
   type SiteDocument,
   type SiteSettings,
-} from "../schema/site-document.js";
-import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../schema/tenant-config.js";
-import { colorTokens, lightColors } from "../theme/tokens.js";
-import { motionCss, pageTransitionCss, revealCss, type MotionPreset, type RevealValue } from "../motion/index.js";
-import type { ApiHeaderNames } from "../contracts/api-headers.js";
+} from "../../schema/site-document.js";
+import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../../schema/tenant-config.js";
+import { colorTokens, lightColors } from "../../theme/tokens.js";
+import { motionCss, pageTransitionCss, revealCss, type MotionPreset, type RevealValue } from "../../motion/index.js";
+import type { ApiHeaderNames } from "../../contracts/api-headers.js";
 import {
   RELEASE_MANIFEST_PATH,
   type ReleaseCacheClass,
   type ReleaseDataEntry,
   type ReleaseFile,
   type ReleaseManifest,
-} from "../contracts/render/release-manifest.js";
-import { publishedDataPath, type PublishedData } from "../contracts/render/published-data.js";
-import type { RenderProblem } from "../contracts/render/render-problem.js";
-import { applyDeferred, planBinding, todayIn, type BindingPlan } from "./binding.js";
-import { checkExportConfig, logoOnlyProblems, redirectsOf } from "./export-checks.js";
-import { cspHash, sha256Hex, utf8 } from "./hash.js";
+} from "../../contracts/render/release-manifest.js";
+import { publishedDataPath, type PublishedData } from "../../contracts/render/published-data.js";
+import type { RenderProblem } from "../../contracts/render/render-problem.js";
+import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
+import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
+import { cspHash, sha256Hex, utf8 } from "../../render/hash.js";
+import type { PayloadBinding, SitePayload } from "../../render/site-payload.js";
 import {
   jsonLdBlocks,
   notFoundHeadTags,
@@ -40,10 +41,16 @@ import {
   sitemapXml,
   tagBootstrap,
 } from "./seo.js";
-import { INERT_API } from "./inert-api.js";
-import { danglingEngineUrls, normalizeBasePath, prefixHtmlUrls, prefixPayloadUrls, prefixUrl } from "./base-path.js";
+import { INERT_API } from "../../render/inert-api.js";
+import {
+  danglingEngineUrls,
+  normalizeBasePath,
+  prefixHtmlUrls,
+  prefixPayloadUrls,
+  prefixUrl,
+} from "../../render/base-path.js";
 import { renderMarkdownServer } from "./markdown-renderer.js";
-import { SiteDocument as SiteDocumentTree, type PayloadBinding, type SitePayload } from "./site-app.js";
+import { SiteDocument as SiteDocumentTree } from "./site-app.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
 export interface EngineFile {

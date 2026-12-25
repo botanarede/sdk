@@ -18,6 +18,9 @@ const defaultEntries: Record<string, string> = {
   "src/render/index.ts": "export {};\n",
   "src/interactions/index.ts": "export {};\n",
   "src/motion/index.ts": "export {};\n",
+  "src/dock/index.ts": "export {};\n",
+  "src/forms/index.ts": "export {};\n",
+  "src/connectors/index.ts": "export {};\n",
 };
 
 async function runFixture(overrides: Record<string, string>) {
@@ -243,5 +246,42 @@ describe("render engine boundary", () => {
     const result = await runFixture({ "src/core/index.ts": 'export * from "../render/index.js";\n' });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("root entry reaches a forbidden optional entry");
+  });
+});
+
+describe("framework adapters", () => {
+  it("rejects a framework module imported outside its adapter", async () => {
+    const result = await runFixture({
+      "src/core/index.ts": 'import "react";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("src/core/index.ts");
+  });
+
+  it("accepts a framework module imported inside its adapter", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'import "react";\n',
+    });
+
+    expect(result.status).toBe(0);
+  });
+
+  it("rejects framework-neutral code importing an adapter directory", async () => {
+    const result = await runFixture({
+      "src/theme/index.ts": 'import "../react/index.js";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Framework-neutral file imports the react adapter");
+  });
+
+  it("rejects one adapter importing another adapter's framework module", async () => {
+    const result = await runFixture({
+      "src/react/index.ts": 'import "vue";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("imported outside the vue adapter");
   });
 });

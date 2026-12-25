@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONNECTOR_CONTRACT_VERSION } from "../../../src/connectors/index.js";
 import type { ConnectorContext, StudioSystemPort } from "../../../src/connectors/index.js";
 import { createStudioFake, createStudioFakeList, runConformance } from "../../../src/connectors/testing/index.js";
-import type { ConformanceReport } from "../../../src/connectors/testing/index.js";
+import type { ConformanceListSubject, ConformanceReport } from "../../../src/connectors/testing/index.js";
 import { referenceManifest, referencePort } from "./reference-port.js";
 
 const failed = (report: ConformanceReport): string[] =>
@@ -435,5 +435,51 @@ describe("list checks", () => {
       "list sessions gives the last page no nextPageToken",
     ]);
     expect(JSON.stringify(report)).not.toContain("synthetic-secret");
+  });
+});
+
+describe("the timeout check covers list calls", () => {
+  const never = () => new Promise<never>(() => undefined);
+  const lowered = "list sessions lowers a page size above 100";
+  const ends = "list sessions gives the last page no nextPageToken";
+
+  const runList = (list: ConformanceListSubject["list"]) =>
+    runConformance(referencePort, createStudioFake(), {
+      manifest: referenceManifest,
+      lists: [{ name: "sessions", list }],
+      timeoutMs: 20,
+    });
+
+  it("is red for a list call that never resolves, calls it once and never hangs", async () => {
+    let calls = 0;
+    const report = await runList(() => {
+      calls += 1;
+      return never();
+    });
+    expect(failed(report)).toEqual(["testRead settles within the timeout", lowered, ends]);
+    expect(report.checks.find((entry) => entry.name === "testRead settles within the timeout")?.detail).toBe(
+      "no answer after 20 ms for: list sessions",
+    );
+    expect(report.checks.at(-1)?.detail).toBe("no answer after 20 ms");
+    expect(calls).toBe(1);
+  });
+
+  it("is red for a list that hangs on the page-size probe or on a later page", async () => {
+    const full = createStudioFakeList(250);
+    const probe = await runList((input) => (input.pageSize === 1 ? never() : full(input)));
+    expect(failed(probe)).toEqual(["testRead settles within the timeout", lowered, ends]);
+    const later = await runList((input) => (input.pageToken === undefined ? full(input) : never()));
+    expect(failed(later)).toEqual(["testRead settles within the timeout", ends]);
+  });
+
+  it("names the port and the list when both hang", async () => {
+    const report = await runConformance({ ...referencePort, testRead: never }, createStudioFake(), {
+      manifest: referenceManifest,
+      lists: [{ name: "sessions", list: never }],
+      timeoutMs: 20,
+    });
+    expect(report.checks.find((entry) => entry.name === "testRead settles within the timeout")?.detail).toBe(
+      "no answer after 20 ms for: ok (variant 1); later variants not run; list sessions",
+    );
   });
 });

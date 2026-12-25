@@ -30,7 +30,10 @@ export interface ConformanceOptions {
   /** The adapter's manifest. Without it the manifest checks fail, since a port alone does not declare one. */
   readonly manifest?: ConnectorManifest;
   readonly lists?: readonly ConformanceListSubject[];
-  /** How long a port call may stay unsettled before it fails the `settles within the timeout` check. Default 1000. */
+  /**
+   * How long a port call or a list call may stay unsettled before it fails the `settles within the timeout` check.
+   * Default 1000.
+   */
   readonly timeoutMs?: number;
 }
 
@@ -94,6 +97,11 @@ export function textOf(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Whether serialised `text` holds any of `values`, as given or JSON-escaped (a value with quotes or line breaks). */
+export function carries(text: string, values: readonly string[]): boolean {
+  return values.some((value) => text.includes(value) || text.includes(JSON.stringify(value).slice(1, -1)));
 }
 
 /** `manifest is valid` and `contract version matches`: the two checks every port runner starts with. */
@@ -210,18 +218,30 @@ function mapsScenario(scenario: Scenario, fake: StudioFake): boolean {
 
 const anyPage = listOutputSchema(z.unknown());
 
-async function listChecks(subject: ConformanceListSubject): Promise<ConformanceCheck[]> {
+async function listChecks(
+  subject: ConformanceListSubject,
+  timeoutMs: number,
+): Promise<{ readonly checks: ConformanceCheck[]; readonly hung: boolean }> {
   const lowered = `list ${subject.name} lowers a page size above ${LIST_PAGE_SIZE_MAX}`;
   const ends = `list ${subject.name} gives the last page no nextPageToken`;
   const checks: ConformanceCheck[] = [];
+  let hung = false;
+  // Like `testRead`, a list that hangs costs one timeout: later calls to it are not made.
+  const list = async (input: ListInput): Promise<unknown> => {
+    const outcome = hung ? undefined : await settle(() => subject.list(input), timeoutMs);
+    hung = outcome === undefined || outcome.timedOut;
+    if (outcome === undefined || outcome.timedOut || outcome.threw) throw new Error("list did not return");
+    return outcome.result;
+  };
+  const failure = () => (hung ? `no answer after ${timeoutMs} ms` : "list threw");
   try {
-    const page = anyPage.safeParse(await subject.list({ pageSize: LIST_PAGE_SIZE_MAX * 10 }));
+    const page = anyPage.safeParse(await list({ pageSize: LIST_PAGE_SIZE_MAX * 10 }));
     if (!page.success) checks.push(check(lowered, false, "output does not follow the list shape"));
     else if (page.data.items.length > LIST_PAGE_SIZE_MAX)
       checks.push(check(lowered, false, `${page.data.items.length} items returned`));
     else {
       // A list of 100 items or fewer cannot show the lowering, but it can show that the page size is applied at all.
-      const one = anyPage.safeParse(await subject.list({ pageSize: 1 }));
+      const one = anyPage.safeParse(await list({ pageSize: 1 }));
       if (!one.success) checks.push(check(lowered, false, "output does not follow the list shape"));
       else
         checks.push(
@@ -229,7 +249,7 @@ async function listChecks(subject: ConformanceListSubject): Promise<ConformanceC
         );
     }
   } catch {
-    checks.push(check(lowered, false, "list threw"));
+    checks.push(check(lowered, false, failure()));
   }
   try {
     const seen = new Set<string>();
@@ -237,7 +257,7 @@ async function listChecks(subject: ConformanceListSubject): Promise<ConformanceC
     let detail: string | undefined = `no last page within ${MAX_PAGES} pages`;
     for (let pages = 0; pages < MAX_PAGES; pages += 1) {
       const request = { pageSize: LIST_PAGE_SIZE_MAX, ...(pageToken === undefined ? {} : { pageToken }) };
-      const parsed = anyPage.safeParse(await subject.list(request));
+      const parsed = anyPage.safeParse(await list(request));
       if (!parsed.success) {
         detail = "output does not follow the list shape";
         break;
@@ -256,9 +276,9 @@ async function listChecks(subject: ConformanceListSubject): Promise<ConformanceC
     }
     checks.push(check(ends, detail === undefined, detail));
   } catch {
-    checks.push(check(ends, false, "list threw"));
+    checks.push(check(ends, false, failure()));
   }
-  return checks;
+  return { checks, hung };
 }
 
 /**
@@ -308,11 +328,22 @@ export async function runConformance(
     );
   }
   const stuck = scenarios.filter((scenario) => scenario.timedOut).map(label);
+  // The list subjects run here so that the timeout check covers them; their own checks are reported last.
+  const lists: ConformanceCheck[] = [];
+  const stuckLists: string[] = [];
+  for (const subject of options.lists ?? []) {
+    const outcome = await listChecks(subject, timeoutMs);
+    lists.push(...outcome.checks);
+    if (outcome.hung) stuckLists.push(`list ${subject.name}`);
+  }
   checks.push(
     check(
       "testRead settles within the timeout",
-      stuck.length === 0,
-      `no answer after ${timeoutMs} ms for: ${stuck[0]}; later variants not run`,
+      stuck.length === 0 && stuckLists.length === 0,
+      `no answer after ${timeoutMs} ms for: ${[
+        ...(stuck.length === 0 ? [] : [`${stuck[0]}; later variants not run`]),
+        ...stuckLists,
+      ].join("; ")}`,
     ),
   );
   const thrown = scenarios.filter((scenario) => scenario.threw).map(label);
@@ -339,7 +370,7 @@ export async function runConformance(
     ),
   );
 
-  for (const subject of options.lists ?? []) checks.push(...(await listChecks(subject)));
+  checks.push(...lists);
 
   return { passed: checks.every((entry) => entry.ok), checks };
 }

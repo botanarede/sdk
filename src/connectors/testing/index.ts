@@ -1,6 +1,7 @@
 /**
  * Conformance kit for connector adapters: a runner-agnostic report, a scripted studio fake and a fake list function,
- * and a messaging fake with its own runner. No test framework, no network, synthetic data only. Imports only `zod`.
+ * and a messaging and a model fake, each with its own runner. No test framework, no network, synthetic data only.
+ * Imports only `zod`.
  */
 export { runConformance } from "./conformance.js";
 export type { ConformanceCheck, ConformanceListSubject, ConformanceOptions, ConformanceReport } from "./conformance.js";
@@ -23,3 +24,7 @@ export type {
   MessagingFakeScenario,
   MessagingFakeVariant,
 } from "./messaging-fake.js";
+export { runModelConformance } from "./model-conformance.js";
+export type { ModelConformanceOptions } from "./model-conformance.js";
+export { MODEL_FAKE_SCENARIOS, createModelFake } from "./model-fake.js";
+export type { ModelFake, ModelFakeCall, ModelFakeOptions, ModelFakeScenario, ModelFakeVariant } from "./model-fake.js";

@@ -57,6 +57,16 @@ export interface MessagingFakeOptions {
   readonly inbound?: readonly MessagingFakeInbound[];
   /** Extra values (for example a token inside a scripted answer) that must never appear in a port result. */
   readonly sensitive?: readonly string[];
+  /**
+   * Setting values that replace the synthetic ones `context()` builds, by field key, for an adapter that needs a
+   * particular format. Change the own account with `account`, not here: the inbound cases follow `account` only.
+   */
+  readonly settings?: Readonly<Record<string, unknown>>;
+  /**
+   * Credential values that replace the synthetic ones, by field key. A string value of a field that is not a
+   * `select` must never appear in a port result, like a synthetic one.
+   */
+  readonly credentials?: Readonly<Record<string, unknown>>;
 }
 
 export interface MessagingFake {
@@ -156,10 +166,15 @@ export function createMessagingFake(options: MessagingFakeOptions = {}): Messagi
       const credentials: Record<string, unknown> = {};
       for (const field of manifest?.settings ?? []) settings[field.key] = syntheticValue(field);
       settings[accountSetting] = account;
-      for (const field of manifest?.credentials ?? []) {
-        const value = syntheticValue(field);
-        credentials[field.key] = value;
-        if (typeof value === "string" && field.type !== "select" && !sensitive.includes(value)) sensitive.push(value);
+      Object.assign(settings, options.settings);
+      for (const field of manifest?.credentials ?? []) credentials[field.key] = syntheticValue(field);
+      Object.assign(credentials, options.credentials);
+      const selects = new Set(
+        manifest?.credentials.filter((field) => field.type === "select").map((field) => field.key),
+      );
+      for (const [key, value] of Object.entries(credentials)) {
+        if (typeof value !== "string" || value === "" || selects.has(key)) continue;
+        if (!sensitive.includes(value)) sensitive.push(value);
       }
       return { settings, credentials, fetch };
     },

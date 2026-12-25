@@ -170,21 +170,21 @@ it("follows the connector contract", async () => {
 });
 ```
 
-| Check                                              | Fails when                                                                                                                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                                   |
-| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                                 |
-| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                                                |
-| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                                 |
-| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                                        |
-| `fake context can be built`                        | The fake's `context()` throws. Its failure is reported here and never as a throw of the port.                                                         |
-| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count.                  |
-| `testRead settles within the timeout`              | `testRead` does not settle within `options.timeoutMs` (default 1000 ms); the remaining variants are then not run. A hanging call never hangs the kit. |
-| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                                            |
-| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                                 |
-| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                              |
-| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                                     |
-| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                                  |
+| Check                                              | Fails when                                                                                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest is valid`                                | The manifest is missing or invalid.                                                                                                                |
+| `contract version matches`                         | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                              |
+| `capabilities are in the catalogue`                | The port or the manifest declares an id outside `STUDIO_CAPABILITIES`.                                                                             |
+| `port and manifest declare the same capabilities`  | `capabilities()` and the manifest list different ids.                                                                                              |
+| `capabilities have no duplicate id`                | The port declares an id twice.                                                                                                                     |
+| `fake context can be built`                        | The fake's `context()` throws. Its failure is reported here and never as a throw of the port.                                                      |
+| `testRead maps <scenario>`                         | For any variant of the scenario, the result is not exactly `{ kind }` (`{ kind, count }` for `ok`) with the expected code and count.               |
+| `testRead settles within the timeout`              | A `testRead` or list call does not settle within `options.timeoutMs` (default 1000 ms); later variants, or later calls of that list, are not made. |
+| `testRead never throws`                            | `testRead` throws in any scenario variant.                                                                                                         |
+| `results carry no credential value`                | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                              |
+| `requests name a path only`                        | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                           |
+| `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                                  |
+| `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                               |
 
 The list checks run for each entry of `options.lists`, a `{ name, list }` pair. The page-size check runs for a list of any
 size: a list of 100 items or fewer cannot show the lowering, but it still fails when it ignores a `pageSize` of 1. Give the
@@ -287,7 +287,8 @@ The inbound cases are `{ name, body, expected }` with the counts a correct adapt
 the same events for another account (all `ignored`) and malformed bodies (nothing counted). The defaults suit the
 synthetic shape `{ account, messages: [{ id }], statuses: [{ id }] }`. An adapter whose provider sends another shape,
 or answers a send differently, scripts its own `answers` and `inbound` (and `sensitive` for a value inside a scripted
-answer):
+answer). An adapter that needs a setting or a credential in a particular format passes `settings` or `credentials`, by
+field key: each replaces the synthetic value, and an override credential must not appear in a result either.
 
 ```ts
 const fake = createMessagingFake({
@@ -296,5 +297,70 @@ const fake = createMessagingFake({
     { name: "own account", body: myOwnBody, expected: { messageIds: ["synthetic-1"], statusUpdates: 0, ignored: 0 } },
     { name: "other account", body: myOtherBody, expected: { messageIds: [], statusUpdates: 0, ignored: 1 } },
   ],
+});
+```
+
+```ts
+const formatted = createMessagingFake({ credentials: { accessToken: "synthetic.formatted.token" } });
+```
+
+## Model conformance kit
+
+`runModelConformance(port, options?)` is the model port's runner. `options` is `{ manifest?, fake?, timeoutMs? }`;
+`fake` defaults to `createModelFake()`. The report has the same shape (`{ passed, checks }`).
+
+```ts
+import { runModelConformance } from "@botanarede/sdk/connectors/testing";
+import { it, expect } from "vitest";
+
+it("follows the model contract", async () => {
+  const report = await runModelConformance(port, { manifest });
+  expect(report.checks.filter((check) => !check.ok)).toEqual([]);
+});
+```
+
+| Check                                             | Fails when                                                                                                                                   |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest is valid`                               | The manifest is missing or invalid.                                                                                                          |
+| `contract version matches`                        | `contract` differs from `CONNECTOR_CONTRACT_VERSION`.                                                                                        |
+| `manifest names the model port`                   | The manifest's `port` is not `model`.                                                                                                        |
+| `capabilities are in the catalogue`               | The port or the manifest declares an id outside `MODEL_CAPABILITIES`.                                                                        |
+| `port and manifest declare the same capabilities` | `capabilities()` and the manifest list different ids.                                                                                        |
+| `capabilities have no duplicate id`               | The port declares an id twice.                                                                                                               |
+| `fake context can be built`                       | The fake's `context()` throws.                                                                                                               |
+| `run maps <scenario>`                             | For any variant, the result is not exactly `{ kind }` with the scenario's kind (`{ kind: "ok", output }` with the expected output for `ok`). |
+| `run settles within the timeout`                  | `run` does not settle within `options.timeoutMs` (default 1000 ms); the remaining variants are then not run.                                 |
+| `run never throws`                                | `run` throws in any scenario variant.                                                                                                        |
+| `results carry no credential value or input text` | A result holds a synthetic credential, a value in `sensitive`, the instructions or the text, or cannot be serialised.                        |
+| `requests name a path only`                       | A request path is not a single-slash path (a host, a scheme, a backslash or a fragment).                                                     |
+| `run makes one request`                           | One `run` makes more than one request (a retry inside the adapter), or returns without making one.                                           |
+
+### The model fake
+
+`createModelFake(options?)` returns a scripted `ConnectorFetch` for `run` with synthetic data only. It has the same
+`fetch`, `calls`, `variants()`, `script()` and `context()` as the studio fake, plus `request` (the synthetic
+`ModelRunRequest` the kit passes, whose instructions and text must never appear in a result) and `expectedOutput`.
+
+The scenarios are `ok` and the codes a run can answer. `invalid_key_format` is not one of them: a run has no answer that
+calls a credential malformed.
+
+| Scenario         | Default variants                                                                  |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `ok`             | A `200` with `{ output }`, an object.                                             |
+| `invalid_key`    | Status 401 with no JSON body; status 401 with a JSON body.                        |
+| `rate_limited`   | Status 429 with no JSON body; status 429 with a JSON body.                        |
+| `unreachable`    | `network`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
+| `provider_error` | `too_large`.                                                                      |
+| `rejected`       | Status 400 with no JSON body; status 400 with a JSON body.                        |
+| `timeout`        | `timeout`.                                                                        |
+| `invalid_output` | A `200` with no `output`; a `200` whose `output` is text, not an object.          |
+
+An adapter whose provider answers in another shape scripts its own `ok` and `invalid_output` variants and states the
+output they stand for:
+
+```ts
+const fake = createModelFake({
+  answers: { ok: [[{ kind: "ok", status: 200, body: { reply: { label: "synthetic" } } }]] },
+  expectedOutput: { label: "synthetic" },
 });
 ```

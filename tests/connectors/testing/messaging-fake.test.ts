@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CONNECTOR_ERROR_CODES } from "../../../src/connectors/index.js";
-import { MESSAGING_FAKE_SCENARIOS, createMessagingFake } from "../../../src/connectors/testing/index.js";
+import type { MessagingChannelPort } from "../../../src/connectors/index.js";
+import {
+  MESSAGING_FAKE_SCENARIOS,
+  createMessagingFake,
+  runMessagingConformance,
+} from "../../../src/connectors/testing/index.js";
 import { messagingReferenceManifest, messagingReferencePort } from "./messaging-reference-port.js";
 
 describe("createMessagingFake", () => {
@@ -96,5 +101,59 @@ describe("createMessagingFake", () => {
   it("takes its own inbound cases", () => {
     const inbound = [{ name: "own", body: {}, expected: { messageIds: [], statusUpdates: 0 } }];
     expect(createMessagingFake({ inbound }).inbound).toBe(inbound);
+  });
+});
+
+describe("createMessagingFake overrides", () => {
+  const token = 'synthetic "formatted"\ntoken';
+  const overrides = { settings: { accountId: "synthetic-override" }, credentials: { accessToken: token } };
+
+  /** Refuses a credential that is not in the format it expects, as a provider with a key format would. */
+  const strict: MessagingChannelPort = {
+    ...messagingReferencePort,
+    testSend: (context, input) =>
+      context.credentials["accessToken"] === token
+        ? messagingReferencePort.testSend(context, input)
+        : Promise.resolve({ kind: "invalid_key" }),
+  };
+
+  it("replaces the synthetic values and tracks an override credential as sensitive", () => {
+    const fake = createMessagingFake(overrides);
+    const context = fake.context(messagingReferenceManifest);
+    expect(context.settings).toEqual({ endpoint: "synthetic-endpoint", accountId: "synthetic-override" });
+    expect(context.credentials).toMatchObject({ accessToken: token, senderId: "synthetic-senderId" });
+    expect(fake.sensitive).toContain(token);
+    expect(fake.sensitive).not.toContain("synthetic-secret-accessToken");
+  });
+
+  it("does not track a select value or an empty one", () => {
+    const fake = createMessagingFake({ credentials: { mode: "live", note: "" } });
+    fake.context({
+      settings: [],
+      credentials: [{ key: "mode", label: "Mode", type: "select", required: true, options: ["live"] }],
+    });
+    expect(fake.sensitive).toEqual([]);
+  });
+
+  it("is red without the override an adapter needs and green with it", async () => {
+    const manifest = messagingReferenceManifest;
+    expect((await runMessagingConformance(strict, { manifest })).passed).toBe(false);
+    const fake = createMessagingFake({ credentials: overrides.credentials });
+    expect((await runMessagingConformance(strict, { manifest, fake })).passed).toBe(true);
+  });
+
+  it("is red for a port that echoes an override credential", async () => {
+    const leaking: MessagingChannelPort = {
+      ...messagingReferencePort,
+      async testSend(context, input) {
+        const result = await messagingReferencePort.testSend(context, input);
+        return { ...result, echo: context.credentials["accessToken"] } as unknown as typeof result;
+      },
+    };
+    const fake = createMessagingFake({ credentials: overrides.credentials });
+    const report = await runMessagingConformance(leaking, { manifest: messagingReferenceManifest, fake });
+    expect(report.checks.filter((entry) => !entry.ok).map((entry) => entry.name)).toContain(
+      "results carry no credential value or recipient",
+    );
   });
 });

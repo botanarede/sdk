@@ -5,6 +5,7 @@ import {
   DEFAULT_TIMEOUT_MS,
   PATH_ONLY,
   capabilityChecks,
+  carries,
   check,
   contextOf,
   manifestChecks,
@@ -190,7 +191,7 @@ export async function runMessagingConformance(
     ...inbound.map((entry) => ({ name: `parse ${entry.name}`, result: entry.result })),
   ].filter(({ result }) => {
     const text = textOf(result);
-    return text === undefined || [fake.recipient, ...fake.sensitive].some((value) => text.includes(value));
+    return text === undefined || carries(text, [fake.recipient, ...fake.sensitive]);
   });
   checks.push(
     check(

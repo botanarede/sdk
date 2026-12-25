@@ -144,9 +144,9 @@ const PAGES: JsonRecord[] = [
   page("advanced-tabs", "/advanced-tabs", [
     section("advanced", "ContactTabsAdvanced", {
       tabs: [
-        { id: "one", label: "One", content: "One panel text" },
-        { id: "two", label: "Two", content: "Two panel text" },
-        { id: "three", label: "Three", content: "Three panel text" },
+        tab("one", "One", "One panel text"),
+        tab("two", "Two", "Two panel text"),
+        tab("three", "Three", "Three panel text"),
       ],
     }),
   ]),

@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import {
   AlbumGrid,
   ContactTabs,
+  ContactTabsAdvanced,
   EventGrid,
   FaqAccordion,
   MenuDisplay,
@@ -229,6 +230,33 @@ describe("ContactTabs", () => {
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByText("Contact"));
     expect(screen.getByText("Contact panel")).toBeDefined();
+  });
+});
+
+describe("ContactTabsAdvanced", () => {
+  const renderSections = (sections: unknown): ReactNode =>
+    createElement(
+      "div",
+      null,
+      ...(sections as { id: string; props: { text: string; dirty?: boolean } }[]).map((s) =>
+        createElement("form", { key: s.id, "data-dirty": s.props.dirty ? "true" : "false" }, s.props.text),
+      ),
+    );
+  const tabs = [
+    { id: "contact", label: "Contact", sections: [{ id: "c", type: "X", props: { text: "Contact panel" } }] },
+    {
+      id: "guest-list",
+      label: "Guest list",
+      sections: [{ id: "g", type: "X", props: { text: "Guest panel", dirty: true } }],
+    },
+    { id: "faq", label: "FAQ", sections: [{ id: "f", type: "X", props: { text: "FAQ panel" } }] },
+  ];
+
+  it("renders the active tab's sections through the host renderer", () => {
+    render(createElement(ContactTabsAdvanced, { ...base, tabs, renderSections }));
+    expect(screen.getByText("Contact panel")).toBeDefined();
+    fireEvent.click(screen.getByText("FAQ"));
+    expect(screen.getByText("FAQ panel")).toBeDefined();
   });
 });
 

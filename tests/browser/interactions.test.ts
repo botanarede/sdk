@@ -6,7 +6,7 @@
  * the preinstalled Chrome; locally it needs `pnpm build` first and a Chrome binary (`CHROME_PATH` or a
  * standard location).
  *
- * `CASES` is the coverage contract: `coverage.test.ts` scans `src/components` for stateful components
+ * `CASES` is the coverage contract: `coverage.test.ts` scans `src/react/components` for stateful components
  * (`useState`/`useReducer`) and fails when one has no case here, so a new interactive component cannot
  * ship without a browser case. `DeclaredForm` (in `src/react`) and `FloatingContact` (stateless) are
  * listed too because they are exercised here.

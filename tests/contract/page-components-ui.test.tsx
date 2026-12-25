@@ -13,7 +13,7 @@ import {
   FaqAccordion,
   MenuDisplay,
   formatEventDate,
-} from "../../src/components/index.js";
+} from "../../src/react/components/index.js";
 import { DeclaredForm } from "../../src/react/declared-form.js";
 import {
   bookableDays,

@@ -6,7 +6,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { safeHref } from "../core/safe-href.js";
+import { safeHref } from "../../core/safe-href.js";
 import {
   isLoading,
   isError,

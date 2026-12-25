@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { AlbumGrid, MenuDisplay, SectionDialog } from "../../src/components/index.js";
+import { AlbumGrid, MenuDisplay, SectionDialog } from "../../src/react/components/index.js";
 import { SiteHeader } from "../../src/render/site-chrome.js";
 
 afterEach(() => {

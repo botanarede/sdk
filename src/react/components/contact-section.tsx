@@ -32,9 +32,9 @@ import {
   emptyStyle,
   buttonStyle,
 } from "./helpers.js";
-import { createSubmitController, type SubmitController, type SubmitState } from "../forms/submit-controller.js";
-import type { CmsApiClient } from "../client/cms-api-client.js";
-import { createDomToastRegion, type ToastPort } from "../behaviors/toast-region.js";
+import { createSubmitController, type SubmitController, type SubmitState } from "../../forms/submit-controller.js";
+import type { CmsApiClient } from "../../client/cms-api-client.js";
+import { createDomToastRegion, type ToastPort } from "../../behaviors/toast-region.js";
 
 interface FormField {
   name: string;

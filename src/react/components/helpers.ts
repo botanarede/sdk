@@ -6,11 +6,11 @@
  * and provide CSS variable references for theme token styling.
  */
 import type { CSSProperties } from "react";
-import type { CmsComponentProps } from "../core/component-props.js";
-import type { BehaviorDispatchResult, BehaviorPayload } from "../behaviors/dispatch.js";
+import type { CmsComponentProps } from "../../core/component-props.js";
+import type { BehaviorDispatchResult, BehaviorPayload } from "../../behaviors/dispatch.js";
 
 // Re-export CmsComponentProps for component files
-export type { CmsComponentProps } from "../core/component-props.js";
+export type { CmsComponentProps } from "../../core/component-props.js";
 
 // ---------------------------------------------------------------------------
 // Component State Detection

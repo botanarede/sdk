@@ -7,7 +7,7 @@
  */
 import { createElement, Fragment } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { safeHref } from "../core/safe-href.js";
+import { safeHref } from "../../core/safe-href.js";
 import { isLoading, isError, getErrorMessage, css, loadingStyle, errorStyle, externalLinkProps } from "./helpers.js";
 import { icon } from "./icons.js";
 

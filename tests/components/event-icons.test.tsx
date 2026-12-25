@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { EventGrid } from "../../src/components/index.js";
-import { icon, type IconName } from "../../src/components/icons.js";
+import { EventGrid } from "../../src/react/components/index.js";
+import { icon, type IconName } from "../../src/react/components/icons.js";
 
 const NAMES: IconName[] = ["calendar", "clock", "map-pin", "utensils", "wine"];
 const base = { sectionId: "s1", dispatch: async () => ({ ok: true }) as never };

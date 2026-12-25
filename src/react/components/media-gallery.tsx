@@ -6,8 +6,8 @@
  */
 import { createElement, useState, useEffect, useRef } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
-import { moveFocusTo } from "../interactions/focus.js";
+import { imageAttributes } from "../../core/image.js";
+import { moveFocusTo } from "../../interactions/focus.js";
 import {
   isLoading,
   isError,

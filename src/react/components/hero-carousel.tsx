@@ -12,12 +12,12 @@
  */
 import { createElement, useState, useEffect, useCallback, useRef } from "react";
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
-import { safeHref } from "../core/safe-href.js";
-import { createAutoplayController } from "../interactions/autoplay.js";
-import { cssTransitionAdapter, selectSlideTransition } from "../interactions/slide-transition.js";
-import type { SlideTransitionPort } from "../interactions/slide-transition.js";
+import { safeHref } from "../../core/safe-href.js";
+import { createAutoplayController } from "../../interactions/autoplay.js";
+import { cssTransitionAdapter, selectSlideTransition } from "../../interactions/slide-transition.js";
+import type { SlideTransitionPort } from "../../interactions/slide-transition.js";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
+import { imageAttributes } from "../../core/image.js";
 import {
   isLoading,
   isError,

@@ -92,7 +92,7 @@ export default defineConfig([
     },
   },
   {
-    entry: { "components/index": "src/components/index.ts" },
+    entry: { "react/components/index": "src/react/components/index.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),
     dts: true,

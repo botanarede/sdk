@@ -17,7 +17,7 @@ const defaultEntries: Record<string, string> = {
   "src/theme/index.ts": "export {};\n",
   "src/contracts/index.ts": "export {};\n",
   "src/behaviors/index.ts": "export {};\n",
-  "src/components/index.ts": "export {};\n",
+  "src/react/components/index.ts": "export {};\n",
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
@@ -92,10 +92,10 @@ describe("deploy boundary negative cases", () => {
 
     it("rejects components importing deploy", async () => {
       const result = await runBoundaryFixture({
-        "src/components/index.ts": 'export * from "../deploy/index.js";\n',
+        "src/react/components/index.ts": 'export * from "../../deploy/index.js";\n',
       });
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("src/components/index.ts");
+      expect(result.stderr).toContain("src/react/components/index.ts");
     });
 
     it("rejects operations importing deploy", async () => {
@@ -151,7 +151,7 @@ describe("deploy boundary negative cases", () => {
 
     it("rejects deploy importing components", async () => {
       const result = await runBoundaryFixture({
-        "src/deploy/index.ts": 'export * from "../components/index.js";\n',
+        "src/deploy/index.ts": 'export * from "../react/components/index.js";\n',
       });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("src/deploy/index.ts");

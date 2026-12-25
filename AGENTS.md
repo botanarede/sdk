@@ -23,7 +23,7 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 
 ## Entry points
 
-Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./components`,
+Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
 `./operations`, `./render`, `./render/engine`, `./render/engine-assets`, `./dock`, `./dock/react`, `./connectors`,
 `./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 
@@ -33,7 +33,7 @@ src/
 ├── contracts/    # API contracts only: ports, endpoint shapes, roles, error codes
 ├── behaviors/    # framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance
 ├── react/        # provider and hooks
-├── components/   # React presentation blocks (props-driven)
+│   └── components/  # React presentation blocks (props-driven)
 ├── theme/        # design tokens and presets
 ├── operations/   # local build/preview and Node adapters (no host deploy)
 ├── render/       # render engine and browser runtime bundle
@@ -46,7 +46,8 @@ scripts/          # build helpers and verify-* gates
 ## Boundary rules
 
 - Entries never reach each other except as `scripts/verify-boundaries.mjs` allows; no cycles.
-- `/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
+- `/react/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
+  Where entry directories nest, a file belongs to the deepest one.
 - `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
 - The render engine is pure: no port, no `fetch` (one named data-file reader in `src/render/browser` excepted),
   no `node:` built-in, no environment read.

@@ -12,7 +12,7 @@ import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { CmsComponentProps } from "./helpers.js";
 import { css, sectionStyle } from "./helpers.js";
-import { openModal, closeModal } from "../interactions/modal.js";
+import { openModal, closeModal } from "../../interactions/modal.js";
 
 const triggerStyle: CSSProperties = {
   padding: "0.6rem 1.5rem",

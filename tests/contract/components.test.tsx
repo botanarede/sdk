@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Tests for the /components entry point — all 15 default CMS components.
+ * Tests for the /react/components entry point — all 15 default CMS components.
  *
  * Tests verify:
  * - All 15 components export and render
@@ -29,8 +29,8 @@ import {
   RadarSection,
   SiteFooter,
   StructuredData,
-} from "../../src/components/index.js";
-import type { CmsComponentProps } from "../../src/components/index.js";
+} from "../../src/react/components/index.js";
+import type { CmsComponentProps } from "../../src/react/components/index.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

@@ -1,6 +1,6 @@
 /**
  * Small inline SVG icons drawn in this repository (24x24, stroke only, `currentColor`), so a component needs no icon
- * package and takes its colour from the surrounding token. Internal to `/components`: not exported from the entry.
+ * package and takes its colour from the surrounding token. Internal to `/react/components`: not exported from the entry.
  */
 import { createElement } from "react";
 import type { ReactElement } from "react";

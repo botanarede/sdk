@@ -1,7 +1,7 @@
 /**
  * CmsComponentProps — the universal props contract for CMS components.
  *
- * Defined at root level so that both /react and /components can import it
+ * Defined at root level so that both /react and /react/components can import it
  * without boundary violations (components import from root only).
  */
 import type { BehaviorPayload, BehaviorDispatchResult } from "../behaviors/dispatch.js";

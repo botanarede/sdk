@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { EventGrid } from "../../src/components/index.js";
+import { EventGrid } from "../../src/react/components/index.js";
 import { EventGridContract } from "../../src/registry/v1-contracts.js";
 
 const base = { sectionId: "s1", dispatch: async () => ({ ok: true }) as never };

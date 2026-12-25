@@ -9,7 +9,7 @@
 import { createElement, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { imageAttributes } from "../core/image.js";
+import { imageAttributes } from "../../core/image.js";
 import {
   isLoading,
   isError,

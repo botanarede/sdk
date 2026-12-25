@@ -12,7 +12,7 @@ const defaultEntries: Record<string, string> = {
   "src/contracts/index.ts": "export {};\n",
   "src/behaviors/index.ts": "export {};\n",
   "src/deploy/index.ts": "export {};\n",
-  "src/components/index.ts": "export {};\n",
+  "src/react/components/index.ts": "export {};\n",
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
   "src/render/index.ts": "export {};\n",
@@ -94,12 +94,35 @@ describe("public entry dependency boundaries", () => {
     expect(result.stderr).toContain('src/react/index.ts -> src/react/bridge.ts -> import "firebase/firestore"');
   });
 
+  it("lets a nested entry import its own files without matching the parent entry", async () => {
+    const result = await runFixture({
+      "src/react/components/index.ts": 'export * from "./helpers.js";\n',
+      "src/react/components/helpers.ts": "export const value = true;\n",
+    });
+
+    expect(result.status).toBe(0);
+  });
+
   it.each([
-    ["components", "operations"],
+    ['"../hooks.js"', "src/react/hooks.ts"],
+    ['"@botanarede/sdk/react"', "src/react/index.ts"],
+    ['"@botanarede/sdk/theme"', "src/theme/index.ts"],
+  ])("prevents components from importing %s", async (specifier, target) => {
+    const result = await runFixture({
+      "src/react/hooks.ts": "export const value = true;\n",
+      "src/react/components/index.ts": `export * from ${specifier};\n`,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`src/react/components/index.ts -> ${target}`);
+  });
+
+  it.each([
+    ["react/components", "operations"],
     ["operations", "react"],
   ])("prevents %s from importing the %s optional entry", async (entry, forbidden) => {
     const result = await runFixture({
-      [`src/${entry}/index.ts`]: `export * from "../${forbidden}/index.js";\n`,
+      [`src/${entry}/index.ts`]: `export * from "${"../".repeat(entry.split("/").length)}${forbidden}/index.js";\n`,
     });
 
     expect(result.status).toBe(1);

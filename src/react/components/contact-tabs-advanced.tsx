@@ -7,7 +7,7 @@
 import { createElement, useState, useCallback, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
-import { TAB_SYNC_EVENT } from "../behaviors/dispatch.js";
+import { TAB_SYNC_EVENT } from "../../behaviors/dispatch.js";
 import {
   isLoading,
   isError,

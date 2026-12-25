@@ -6,7 +6,7 @@
  * when the bytes agree.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -18,8 +18,10 @@ if (!baseRef) {
 const root = process.cwd();
 
 async function renderFixtures(dir) {
-  const engine = await import(join(dir, "dist/render/engine/index.mjs"));
-  const { ENGINE_ASSETS } = await import(join(dir, "dist/render/engine/assets.mjs"));
+  // A base ref from before the engine moved under /react/render still builds it at the earlier directory.
+  const engineDir = ["dist/react/render/engine", "dist/render/engine"].find((path) => existsSync(join(dir, path)));
+  const engine = await import(join(dir, engineDir, "index.mjs"));
+  const { ENGINE_ASSETS } = await import(join(dir, engineDir, "assets.mjs"));
   const out = new Map();
   const subjects = [
     { name: "tenant-a", file: "tests/fixtures/render/tenant-a.json" },

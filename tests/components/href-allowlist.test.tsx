@@ -17,7 +17,7 @@ import {
   TextMedia,
 } from "../../src/react/components/index.js";
 import { isSafeHref, safeHref } from "../../src/core/safe-href.js";
-import { SiteHeader } from "../../src/render/site-chrome.js";
+import { SiteHeader } from "../../src/react/render/site-chrome.js";
 
 const base = { sectionId: "s1", dispatch: async () => ({ ok: true }) as never };
 const SAFE = [

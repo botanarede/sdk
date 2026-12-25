@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderRelease } from "../../src/render/index.js";
+import { renderRelease } from "../../src/react/render/index.js";
 import { ThemeSchema } from "../../src/schema/site-document.js";
 import { sha256Hex } from "../../src/render/hash.js";
 import { FIXTURES, heroDocument, inputFor } from "./render-helpers.js";

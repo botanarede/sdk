@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { HeroCarousel } from "../../src/react/components/hero-carousel.js";
 import type { CmsComponentProps } from "../../src/react/components/helpers.js";
 import { HeroCarouselContract } from "../../src/registry/v1-contracts.js";
-import { renderRelease } from "../../src/render/index.js";
+import { renderRelease } from "../../src/react/render/index.js";
 import { ThemeSchema } from "../../src/schema/site-document.js";
 import { inputFor } from "../render/render-helpers.js";
 

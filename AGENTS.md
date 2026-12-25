@@ -24,7 +24,7 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 ## Entry points
 
 Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
-`./operations`, `./render`, `./render/engine`, `./render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
+`./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 
 ```
@@ -33,10 +33,11 @@ src/
 ├── contracts/    # API contracts only: ports, endpoint shapes, roles, error codes
 ├── behaviors/    # framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance
 ├── react/        # provider and hooks
-│   └── components/  # React presentation blocks (props-driven)
+│   ├── components/  # React presentation blocks (props-driven)
+│   └── render/      # React render engine and browser runtime bundle
 ├── theme/        # design tokens and presets
 ├── operations/   # local build/preview and Node adapters (no host deploy)
-├── render/       # render engine and browser runtime bundle
+├── render/       # framework-neutral release helpers
 ├── cli/          # scaffold service and the bin
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
@@ -49,8 +50,8 @@ scripts/          # build helpers and verify-* gates
 - `/react/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
   Where entry directories nest, a file belongs to the deepest one.
 - `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
-- The render engine is pure: no port, no `fetch` (one named data-file reader in `src/render/browser` excepted),
-  no `node:` built-in, no environment read.
+- The render engine (`src/react/render`) and the release helpers (`src/render`) are pure: no port, no `fetch` (one named
+  data-file reader in `src/render/browser` excepted), no `node:` built-in, no environment read.
 
 ## API rule (absolute)
 

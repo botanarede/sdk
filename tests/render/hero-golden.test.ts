@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../../src/render/hash.js";
-import { renderRelease } from "../../src/render/index.js";
+import { renderRelease } from "../../src/react/render/index.js";
 import { FIXTURES, heroDocument, inputFor } from "./render-helpers.js";
 
 /** Every file's sha256 and the manifest, the release's whole output. */

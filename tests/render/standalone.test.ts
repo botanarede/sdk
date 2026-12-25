@@ -3,7 +3,7 @@
  * `proxy` requirement; the default (platform) render keeps its exact bytes. Synthetic data only.
  */
 import { describe, expect, it } from "vitest";
-import { renderRelease } from "../../src/render/index.js";
+import { renderRelease } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
 import { CSP_ORIGINS_PRE_SPLIT, inputFor } from "./render-helpers.js";
 

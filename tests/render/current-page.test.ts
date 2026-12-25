@@ -7,8 +7,9 @@
 import { act, createElement } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderRelease, type RenderInput } from "../../src/render/index.js";
-import { SiteDocument, type SitePayload } from "../../src/render/site-app.js";
+import { renderRelease, type RenderInput } from "../../src/react/render/index.js";
+import { SiteDocument } from "../../src/react/render/site-app.js";
+import type { SitePayload } from "../../src/render/site-payload.js";
 import { THEME_ASSETS, inputFor, themedDocument } from "./render-helpers.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

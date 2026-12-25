@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
-import { renderPage, renderRelease, tagBootstrap } from "../../src/render/index.js";
+import { renderPage, renderRelease, tagBootstrap } from "../../src/react/render/index.js";
 import { logoOnlyProblems } from "../../src/render/export-checks.js";
 import { inputFor } from "./render-helpers.js";
 

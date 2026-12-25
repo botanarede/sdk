@@ -6,9 +6,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderRelease, renderPage, type RenderInput } from "../../src/render/index.js";
+import { renderRelease, renderPage, type RenderInput } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
-import { SITE_CHROME_CURRENT_CSS } from "../../src/render/site-chrome.js";
+import { SITE_CHROME_CURRENT_CSS } from "../../src/react/render/site-chrome.js";
 import {
   BACKGROUND_IMAGE,
   CONFIG_REVISION,

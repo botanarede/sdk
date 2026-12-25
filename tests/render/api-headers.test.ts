@@ -5,9 +5,9 @@
  * header tokens are a `RenderProblem` (an output check, not a security control). Synthetic data only.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderPage, renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderPage, renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
-import type { SitePayload } from "../../src/render/site-app.js";
+import type { SitePayload } from "../../src/render/site-payload.js";
 import { pageApi } from "../../src/render/browser/page-api.js";
 import { INERT_API } from "../../src/render/inert-api.js";
 import type { ApiHeaderNames } from "../../src/contracts/index.js";

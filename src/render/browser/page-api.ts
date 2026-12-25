@@ -5,7 +5,7 @@
  */
 import { createCmsApiClient, type CmsApiClient } from "../../client/cms-api-client.js";
 import { INERT_API } from "../inert-api.js";
-import type { SitePayload } from "../site-app.js";
+import type { SitePayload } from "../site-payload.js";
 
 export function pageApi(
   payload: Pick<SitePayload, "apiHeaders">,

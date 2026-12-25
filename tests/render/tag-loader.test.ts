@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderPage, renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderPage, renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { inputFor } from "./render-helpers.js";
 
 /** Test fixture only: the loader URL the engine had hard-coded before the platform split. */
@@ -58,7 +58,7 @@ describe("tag manager loader URL as an engine input", () => {
 
   it("the engine source names no loader origin", () => {
     for (const file of ["seo.ts", "render-release.ts"]) {
-      const source = readFileSync(join(__dirname, "..", "..", "src", "render", file), "utf8");
+      const source = readFileSync(join(__dirname, "..", "..", "src", "react", "render", file), "utf8");
       const literals = source.match(/["'`]https:\/\/[^"'`]*/g) ?? [];
       expect(literals.filter((literal) => literal.slice(1) !== "https://schema.org")).toEqual([]);
       expect(source).not.toContain(new URL(TAG_LOADER_PRE_SPLIT).host);

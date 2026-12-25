@@ -49,7 +49,7 @@ export const PACK_ALLOW_LIST = [
   /^dist\/index\.(?:mjs|d\.ts)$/,
   /^dist\/[a-zA-Z0-9_]+-[a-zA-Z0-9_-]+\.(?:mjs|d\.ts)$/,
   /^dist\/(?:contracts|behaviors|interactions|motion|react|theme|render)\/index\.(?:mjs|d\.ts)$/,
-  /^dist\/react\/components\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/react\/(?:components|render)\/index\.(?:mjs|d\.ts)$/,
   /^dist\/deploy\/index\.(?:mjs|d\.ts)$/,
   /^dist\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/react\/dock\/index\.(?:mjs|d\.ts)$/,
@@ -62,9 +62,9 @@ export const PACK_ALLOW_LIST = [
   /^dist\/cli\/bin\/botanarede\.mjs$/,
   /^dist\/templates\/[a-z0-9-]+\.json$/,
   // The render engine's browser runtime (content-hashed), its asset list and the site icon.
-  /^dist\/render\/runtime\/(?:runtime\.[a-f0-9]{16}\.js|engine-assets\.json|icon\.svg)$/,
+  /^dist\/react\/render\/runtime\/(?:runtime\.[a-f0-9]{16}\.js|engine-assets\.json|icon\.svg)$/,
   // The self-contained server engine (React pair inlined) and the generated engine-assets module.
-  /^dist\/render\/engine\/(?:index\.mjs|assets\.mjs|assets\.d\.ts)$/,
+  /^dist\/react\/render\/engine\/(?:index\.mjs|assets\.mjs|assets\.d\.ts)$/,
 ];
 
 /** Errors for packed paths outside the allow-list; `dist/server` and `dist/firebase` are named. */
@@ -156,7 +156,7 @@ export function inspectPackedFile(path, text, manifest, paths, denylist = []) {
   // the import checks; it is not a proof about arbitrary bundled code.
   // The server engine inlines React, React DOM, react-markdown and zod on purpose (the same pair as the
   // browser runtime bundle, whatever React the host app provides); it is the only module exempt from this rule.
-  if (path !== "dist/render/engine/index.mjs" && /^\s*\/\/\s*#region .*node_modules\//m.test(text)) {
+  if (path !== "dist/react/render/engine/index.mjs" && /^\s*\/\/\s*#region .*node_modules\//m.test(text)) {
     errors.push(`${label}: bundled third-party dependency region`);
   }
   const declared = new Set(

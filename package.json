@@ -101,13 +101,17 @@
       "types": "./dist/render/index.d.ts",
       "import": "./dist/render/index.mjs"
     },
-    "./render/engine": {
-      "types": "./dist/render/index.d.ts",
-      "import": "./dist/render/engine/index.mjs"
+    "./react/render": {
+      "types": "./dist/react/render/index.d.ts",
+      "import": "./dist/react/render/index.mjs"
     },
-    "./render/engine-assets": {
-      "types": "./dist/render/engine/assets.d.ts",
-      "import": "./dist/render/engine/assets.mjs"
+    "./react/render/engine": {
+      "types": "./dist/react/render/index.d.ts",
+      "import": "./dist/react/render/engine/index.mjs"
+    },
+    "./react/render/engine-assets": {
+      "types": "./dist/react/render/engine/assets.d.ts",
+      "import": "./dist/react/render/engine/assets.mjs"
     },
     "./dock": {
       "types": "./dist/dock/index.d.ts",

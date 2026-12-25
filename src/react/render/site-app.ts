@@ -7,17 +7,15 @@
  * kind centres the logo inside `<main>`.
  */
 import { createElement, Fragment, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import * as Components from "../react/components/index.js";
-import type { CmsComponentProps } from "../core/component-props.js";
-import type { CmsApiClient } from "../client/cms-api-client.js";
-import type { ResolutionPlan } from "../resolution/index.js";
-import type { SurfaceName, TenantConfiguration } from "../schema/tenant-config.js";
-import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
-import type { ApiHeaderNames } from "../contracts/api-headers.js";
-import { CmsProvider } from "../react/cms-provider.js";
-import { useStaticBehaviorEnvironment } from "../react/use-static-behavior-environment.js";
-import { PlanRenderer, type ComponentMap } from "../react/plan-renderer.js";
-import { DeclaredForm, type DeclaredFormProps } from "../react/declared-form.js";
+import * as Components from "../components/index.js";
+import type { CmsComponentProps } from "../../core/component-props.js";
+import type { CmsApiClient } from "../../client/cms-api-client.js";
+import type { ResolutionPlan } from "../../resolution/index.js";
+import type { SitePayload, SectionData } from "../../render/site-payload.js";
+import { CmsProvider } from "../cms-provider.js";
+import { useStaticBehaviorEnvironment } from "../use-static-behavior-environment.js";
+import { PlanRenderer, type ComponentMap } from "../plan-renderer.js";
+import { DeclaredForm, type DeclaredFormProps } from "../declared-form.js";
 import {
   SITE_CHROME_CSS,
   SITE_CHROME_CURRENT_CSS,
@@ -25,58 +23,7 @@ import {
   SITE_CHROME_SURFACE_CSS,
   SiteFooterBlock,
   SiteHeader,
-  type HeaderLayout,
-  type NavLink,
 } from "./site-chrome.js";
-
-/** One bound data file of a page and the sections it feeds. */
-export interface PayloadBinding {
-  readonly bindingKey: string;
-  readonly path: string;
-  readonly kind: "collection" | "document";
-  readonly sections: readonly string[];
-  readonly deferred?: PublishedDataDeferred;
-}
-
-/** What the browser runtime needs to hydrate the page; serialized into `<script type="application/json" id="__cms_data">`. */
-export interface SitePayload {
-  readonly v: 1;
-  readonly kind: "full" | "logo-only";
-  readonly locale: string;
-  readonly timeZone: string;
-  readonly chrome: {
-    readonly title: string;
-    readonly logo?: { readonly url: string; readonly alt: string };
-    readonly nav: readonly NavLink[];
-    readonly menuLinks: readonly NavLink[];
-    readonly menuLabel: string;
-    readonly closeLabel: string;
-    readonly footer?: Record<string, unknown>;
-    /** Theme surface of the header (and its menu sheet) and of the footer; absent: the chrome is unchanged. */
-    readonly headerSurface?: SurfaceName;
-    readonly footerSurface?: SurfaceName;
-    /** Header logo size and menu position; absent: the header layout is unchanged. */
-    readonly headerLayout?: HeaderLayout;
-  };
-  /** Set on the not-found page only. */
-  readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };
-  /** Set on a route page: the plan with bound data inlined as `__data`, and the tenant with only that page. */
-  readonly plan?: ResolutionPlan;
-  readonly tenant?: TenantConfiguration;
-  readonly dataRevision: number;
-  /** `YYYY-MM-DD` in the site's time zone at `builtAt`: the day the inlined `"@today"` snapshot was taken. */
-  readonly snapshotDay: string;
-  readonly bindings: readonly PayloadBinding[];
-  /** The API's header names (`RenderInput.apiHeaders`); absent when not given, and then the page makes no API call. */
-  readonly apiHeaders?: ApiHeaderNames;
-  /** Path prefix the release is served under; absent at `/`, so the payload bytes stay as before. */
-  readonly basePath?: string;
-  /** `standard` writes `data-cms-motion` on `<html>`, which the motion CSS keys on; absent otherwise, so the bytes stay as before. */
-  readonly motion?: "standard";
-}
-
-/** Bound data a refresh replaces, by section id. */
-export type SectionData = Readonly<Record<string, unknown>>;
 
 export interface SiteDocumentProps {
   readonly payload: SitePayload;

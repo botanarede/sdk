@@ -9,7 +9,7 @@
  */
 import { PublishedDataSchema } from "../../contracts/render/published-data.js";
 import { applyDeferred, todayIn } from "../binding.js";
-import type { SectionData, SitePayload } from "../site-app.js";
+import type { SectionData, SitePayload } from "../site-payload.js";
 import { prefixUrl } from "../base-path.js";
 
 export interface RefreshDeps {

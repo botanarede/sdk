@@ -15,9 +15,13 @@ const EXPECTED_EXPORTS = {
   "./react/components": { types: "./dist/react/components/index.d.ts", import: "./dist/react/components/index.mjs" },
   "./operations": { types: "./dist/operations/index.d.ts", import: "./dist/operations/index.mjs" },
   "./render": { types: "./dist/render/index.d.ts", import: "./dist/render/index.mjs" },
-  // The server engine with the runtime's React pair inlined, and the generated engine assets.
-  "./render/engine": { types: "./dist/render/index.d.ts", import: "./dist/render/engine/index.mjs" },
-  "./render/engine-assets": { types: "./dist/render/engine/assets.d.ts", import: "./dist/render/engine/assets.mjs" },
+  // The React render engine, then the same with the runtime's React pair inlined, and the generated engine assets.
+  "./react/render": { types: "./dist/react/render/index.d.ts", import: "./dist/react/render/index.mjs" },
+  "./react/render/engine": { types: "./dist/react/render/index.d.ts", import: "./dist/react/render/engine/index.mjs" },
+  "./react/render/engine-assets": {
+    types: "./dist/react/render/engine/assets.d.ts",
+    import: "./dist/react/render/engine/assets.mjs",
+  },
   "./dock": { types: "./dist/dock/index.d.ts", import: "./dist/dock/index.mjs" },
   "./react/dock": { types: "./dist/react/dock/index.d.ts", import: "./dist/react/dock/index.mjs" },
   "./connectors": { types: "./dist/connectors/index.d.ts", import: "./dist/connectors/index.mjs" },
@@ -42,13 +46,13 @@ const EXPECTED_ARTIFACTS = Object.values(EXPECTED_EXPORTS)
     "operations/adapters/node-process-executor.mjs",
     "operations/adapters/node-process-executor.d.ts",
     // The render engine's browser runtime (the bundle name is its content hash).
-    "render/runtime/engine-assets.json",
-    "render/runtime/icon.svg",
+    "react/render/runtime/engine-assets.json",
+    "react/render/runtime/icon.svg",
   ])
   .sort();
 
 /** The render runtime bundle, named by its content hash; exactly one must exist. */
-export const RUNTIME_BUNDLE = /^render\/runtime\/runtime\.[a-f0-9]{16}\.js$/;
+export const RUNTIME_BUNDLE = /^react\/render\/runtime\/runtime\.[a-f0-9]{16}\.js$/;
 
 /** tsdown shared chunks: root-level internal modules with content-hash names. */
 export const CHUNK = /^[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+\.(d\.ts|mjs)$/;

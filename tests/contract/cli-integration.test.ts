@@ -117,8 +117,8 @@ describe("CLI structure (thin coordinator)", () => {
   });
 
   it("builds with the package's own engine, never an external framework", () => {
-    expect(source).toContain("render/engine/index.mjs");
-    expect(source).toContain("render/engine/assets.mjs");
+    expect(source).toContain("react/render/engine/index.mjs");
+    expect(source).toContain("react/render/engine/assets.mjs");
     expect(source).toContain("site.json");
     expect(source).not.toMatch(/\bnext (build|dev|start)\b/);
     expect(source).not.toContain("cms.config.json");

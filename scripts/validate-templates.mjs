@@ -48,8 +48,8 @@ async function main() {
   const { validateTenantConfig, createRegistry, V1_COMPONENT_CONTRACTS, SiteDocumentSchema } = await import(
     join(distDir, "index.mjs")
   );
-  const { renderRelease, logoOnlyProblems } = await import(join(distDir, "render", "engine", "index.mjs"));
-  const { ENGINE_ASSETS } = await import(join(distDir, "render", "engine", "assets.mjs"));
+  const { renderRelease, logoOnlyProblems } = await import(join(distDir, "react", "render", "engine", "index.mjs"));
+  const { ENGINE_ASSETS } = await import(join(distDir, "react", "render", "engine", "assets.mjs"));
 
   const registry = createRegistry(V1_COMPONENT_CONTRACTS);
 

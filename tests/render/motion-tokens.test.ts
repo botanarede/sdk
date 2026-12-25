@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { ThemeSchema } from "../../src/schema/index.js";
 import { MOTION_SCALE, cssVariablesMotionStyle, motionCss, type MotionStylePort } from "../../src/motion/index.js";
-import { renderRelease, type RenderInput } from "../../src/render/index.js";
+import { renderRelease, type RenderInput } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
 import { fixture, inputFor } from "./render-helpers.js";
 

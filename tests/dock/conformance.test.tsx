@@ -10,7 +10,7 @@ import {
   DockTrace as DockTracePane,
   DockUnitPicker,
   type DockSlots,
-} from "../../src/dock/react/index.js";
+} from "../../src/react/dock/index.js";
 import {
   describeDockAdapterConformance,
   type DockAdapterHarness,

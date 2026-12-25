@@ -1,4 +1,4 @@
-import type { DockTrace as DockTraceModel } from "../contracts.js";
+import type { DockTrace as DockTraceModel } from "../../dock/contracts.js";
 import type { DockSlots } from "./slots.js";
 
 export interface DockTraceProps {

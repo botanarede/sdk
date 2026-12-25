@@ -59,7 +59,7 @@ const EXCLUDED_PATHS = ["src/cli/bin/"];
 export const FRAMEWORK_ADAPTERS = [
   {
     name: "react",
-    directories: ["src/react/", "src/components/", "src/render/", "src/dock/react/"],
+    directories: ["src/react/", "src/components/", "src/render/"],
     modules: [/^react(?:\/.*)?$/, /^react-dom(?:\/.*)?$/, /^react-markdown$/],
   },
   { name: "vue", directories: [], modules: [/^vue(?:\/.*)?$/, /^@vue\/.+$/] },

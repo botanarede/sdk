@@ -84,17 +84,27 @@ describe("neutrality guard", () => {
     ["a task id", 'describe("' + "T" + '4 panes", () => {})'],
     ["a story id", "// " + "Story " + "2" + ".1 follow-up"],
     ["a story reference", "// A later " + "sto" + "ry adds this"],
-  ])("fails on %s in src, tests and scripts", async (_name, content) => {
-    for (const file of ["src/a.ts", "tests/a.test.ts", "scripts/a.mjs"]) {
+    ["a decision record id", "// see " + "AD" + "-1"],
+    ["a requirement id", "// covers " + "FR" + "-12"],
+    ["a quality requirement id", "// covers " + "NFR" + "-3"],
+    ["a planning tool folder", "// from " + "_" + "bmad-output"],
+  ])("fails on %s in every checked directory", async (_name, content) => {
+    for (const file of ["src/a.ts", "tests/a.test.ts", "scripts/a.mjs", "docs/a.md", "website/src/a.astro"]) {
       const result = await runFixture({ [file]: `${content}\n` });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(`${file}:1: internal planning label`);
     }
   });
 
-  it("ignores planning-shaped text outside src, tests and scripts and on data-URI lines", async () => {
+  it("ignores planning-shaped text outside the checked directories, in generated files and on data-URI lines", async () => {
+    const label = "// " + "AC" + "3 and a " + "sto" + "ry\n";
     const result = await runFixture({
-      "docs/plan.md": "// " + "AC" + "3 and a " + "sto" + "ry\n",
+      "examples/plan.md": label,
+      "website/.astro/types.d.ts": label,
+      "website/.reference-entrypoints/a.ts": label,
+      "website/src/content/docs/components/a.md": label,
+      "website/src/content/docs/reference/a.md": label,
+      "website/pnpm-lock.yaml": label,
       "src/image.json": '{"url": "data:image/png;base64,AAAD4AAT1' + 'D5"}\n',
       "src/colors.css": "a { color: #" + "D41; }\n",
     });

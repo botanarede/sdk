@@ -33,12 +33,19 @@ src/
 ├── contracts/    # API contracts only: ports, endpoint shapes, roles, error codes
 ├── behaviors/    # framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance
 ├── react/        # provider and hooks
+│   ├── dock/        # React presentation of the dock
 │   ├── components/  # React presentation blocks (props-driven)
 │   └── render/      # React render engine and browser runtime bundle
 ├── theme/        # design tokens and presets
 ├── operations/   # local build/preview and Node adapters (no host deploy)
 ├── render/       # framework-neutral release helpers
 ├── cli/          # scaffold service and the bin
+├── interactions/ # framework-free modal, focus, autoplay and slide transition utilities
+├── motion/       # framework-free motion tokens, style port and CSS variables adapter
+├── forms/        # framework-free form submission controller
+├── dock/         # framework-free dock core: store, keymap, markup, schemas
+├── connectors/   # connector contracts and conformance kits (connectors/testing)
+├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
 scripts/          # build helpers and verify-* gates
@@ -89,7 +96,7 @@ authoring standard above.
 
 A conformance case is DOM-level and reusable by another framework adapter. Given a component key and props, it asserts
 roles, ARIA state, keyboard behaviour, declared behaviour dispatch, missing-component and error behaviour, and cleanup
-on unmount. The kit that runs these cases is not in the repository yet.
+on unmount. The kit that runs these cases is in `tests/conformance/` (framework-neutral cases, React harness).
 
 ## Conventions
 

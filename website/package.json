@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/fixture-coverage.mjs && astro build",
+    "build": "node scripts/verify-single-zod.mjs && node scripts/fixture-coverage.mjs && astro build",
     "dev": "astro dev --host 127.0.0.1"
   },
   "engines": {
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.4.0",
-    "@botanarede/sdk": "0.2.0",
+    "@botanarede/sdk": "link:..",
     "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/starlight": "0.43.4",
     "astro": "7.5.3",
@@ -20,8 +20,7 @@
     "starlight-typedoc": "0.23.3",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",
-    "typescript": "6.0.3",
-    "zod": "4.6.7"
+    "typescript": "6.0.3"
   },
   "pnpm": {
     "overrides": {

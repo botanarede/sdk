@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.4.0",
-    "@botanarede/sdk": "0.1.8",
+    "@botanarede/sdk": "0.2.0",
     "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/starlight": "0.43.4",
     "astro": "7.5.3",

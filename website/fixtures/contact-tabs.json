@@ -3,12 +3,28 @@
     {
       "id": "visit",
       "label": "Visit",
-      "content": "Open daily from 9:00 to 17:00 at Example Hall."
+      "sections": [
+        {
+          "id": "visit-text",
+          "type": "TextMedia",
+          "props": {
+            "paragraphs": ["Open daily from 9:00 to 17:00 at Example Hall."]
+          }
+        }
+      ]
     },
     {
       "id": "write",
       "label": "Write",
-      "content": "Send a note to hello@example.com."
+      "sections": [
+        {
+          "id": "write-text",
+          "type": "TextMedia",
+          "props": {
+            "paragraphs": ["Send a note to hello@example.com."]
+          }
+        }
+      ]
     }
   ],
   "defaultTab": "visit"

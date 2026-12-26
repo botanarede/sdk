@@ -152,8 +152,11 @@ export const FullscreenMediaPayloadSchema = z.object({
 /**
  * Map from behavior kind to its strict Zod runtime schema.
  * Used for complete payload validation before dispatch.
+ *
+ * The table holds exactly one schema per BehaviorType; the mapped Record type
+ * makes the compiler reject a missing kind or a key that is not a kind.
  */
-const PAYLOAD_SCHEMAS: Record<string, z.ZodType> = {
+const PAYLOAD_SCHEMAS: Readonly<Record<BehaviorType, z.ZodType>> = {
   "route-navigate": RouteNavigatePayloadSchema,
   "hash-navigate": HashNavigatePayloadSchema,
   "external-link": ExternalLinkPayloadSchema,
@@ -298,19 +301,10 @@ export function prefixBasePath(basePath: string | undefined, path: string): stri
 }
 
 // ---------------------------------------------------------------------------
-// Valid Behavior Kinds (compile-time exhaustive set)
+// Valid Behavior Kinds (derived from the payload table)
 // ---------------------------------------------------------------------------
 
-const VALID_BEHAVIOR_KINDS: ReadonlySet<string> = new Set<BehaviorType>([
-  "route-navigate",
-  "hash-navigate",
-  "external-link",
-  "dialog-open",
-  "dialog-close",
-  "tab-sync",
-  "toast",
-  "fullscreen-media",
-]);
+const VALID_BEHAVIOR_KINDS: ReadonlySet<string> = new Set<string>(Object.keys(PAYLOAD_SCHEMAS));
 
 // ---------------------------------------------------------------------------
 // Dispatch Function
@@ -376,7 +370,7 @@ export async function dispatchBehavior(
     }
 
     // --- Step 3: Full payload validation with Zod schema ---
-    const schema = PAYLOAD_SCHEMAS[kind];
+    const schema = PAYLOAD_SCHEMAS[kind as BehaviorType];
     const parseResult = schema.safeParse(payload);
     if (!parseResult.success) {
       return {

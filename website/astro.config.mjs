@@ -1,5 +1,6 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import starlightLinksValidator from "starlight-links-validator";
 import starlightLlmsTxt from "starlight-llms-txt";
 import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 
@@ -17,6 +18,7 @@ export default defineConfig({
       title: "Botana Rede SDK",
       description: "TypeScript SDK for tenant-agnostic sites, components, and rendering.",
       plugins: [
+        starlightLinksValidator({ exclude: ["/playground/**"] }),
         starlightTypeDoc({
           entryPoints,
           tsconfig: "./tsconfig.typedoc.json",

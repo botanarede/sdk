@@ -15,8 +15,9 @@ import { fileURLToPath } from "node:url";
  * vocabulary, environment reads, hosts, registry internals). Names that belong to one platform are never listed here:
  * the denylist above carries them.
  *
- * It also fails when internal planning labels (acceptance-criterion, task, decision, story or epic ids) appear in
- * `src`, `tests` or `scripts`. Lines carrying a data URI are exempt.
+ * It also fails when internal planning labels (acceptance-criterion, task, decision, requirement, story or epic ids)
+ * appear in `src`, `tests`, `scripts`, `docs` or `website`. Lines carrying a data URI are exempt, and so are the
+ * generated files of the docs site.
  */
 
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", "dist", "coverage", ".pnpm-store", ".next", ".turbo"]);
@@ -34,12 +35,16 @@ export const CREDENTIAL_PATTERNS = [
   { name: "Stripe live secret key", pattern: /\b[sr]k_live_[A-Za-z0-9]{16,}/ },
 ];
 
-const PLANNING_LABEL_SCOPE = /^(?:src|tests|scripts)\//;
+const PLANNING_LABEL_SCOPE = /^(?:src|tests|scripts|docs|website)\//;
+// Docs-site build output (gitignored) and its lockfile, whose integrity hashes can look like short ids.
+const PLANNING_LABEL_GENERATED =
+  /^website\/(?:pnpm-lock\.yaml$|(?:\.astro|\.reference-entrypoints|src\/content\/docs\/(?:components|reference))\/)/;
 // The guard and its test spell out the patterns, so they are the only allowlisted files.
 const PLANNING_LABEL_ALLOWLIST = new Set(["scripts/verify-neutrality.mjs", "tests/neutrality.test.ts"]);
-// Id forms are case-sensitive; the prose words are not.
+// Id forms are case-sensitive; the prose words are not. The bracket in the last alternative keeps this file clear of
+// the workflow text search, which also reads `scripts`.
 const PLANNING_ID_PATTERN =
-  /(?<!#)\b(?:AC[- ]?[0-9]+|T[0-9]{1,2}|D[0-9]{1,2}|OD-[0-9]+|Story[- ]?[0-9]+(?:\.[0-9]+)?|Epic[- ]?[0-9]+)\b/;
+  /(?<!#)\b(?:AC[- ]?[0-9]+|T[0-9]{1,2}|D[0-9]{1,2}|OD-[0-9]+|(?:AD|FR|NFR)-[0-9]+|Story[- ]?[0-9]+(?:\.[0-9]+)?|Epic[- ]?[0-9]+)\b|_[b]mad/;
 const PLANNING_WORD_PATTERN = /\b(?:story|stories|epic)\b/i;
 
 // The connector contracts are shapes only. They must reveal nothing of the platform that implements them: no route
@@ -115,6 +120,7 @@ export async function verifyNeutrality(projectRoot = process.cwd(), denylistValu
       if (
         PLANNING_LABEL_SCOPE.test(relativePath) &&
         !PLANNING_LABEL_ALLOWLIST.has(relativePath) &&
+        !PLANNING_LABEL_GENERATED.test(relativePath) &&
         !line.includes("data:") &&
         (PLANNING_ID_PATTERN.test(line) || PLANNING_WORD_PATTERN.test(line))
       ) {

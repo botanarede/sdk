@@ -45,10 +45,10 @@ Specifically:
     - `generateGitHubPagesArtifact` — produces the GitHub Actions workflow text and the artifact directory layout for GitHub Pages from a parsed `ReleaseManifest` value
     - `computeDeployPlan` — computes a `DeployPlan` (target, files to write, artifact layout) from a parsed `ReleaseManifest` value and a `HostTarget`
   - A GitHub Pages adapter that only returns a plan and generated text stays pure; only spawn-based adapters (Cloudflare, Netlify) need the separate amendment
-- Adapters that drive host CLIs (Cloudflare `wrangler`, Netlify `netlify-cli`, GitHub Pages via Actions artifacts) are a later story.
+- Adapters that drive host CLIs (Cloudflare `wrangler`, Netlify `netlify-cli`, GitHub Pages via Actions artifacts) are a later change.
 - **The `./deploy` subpath is never imported by the managed platform.**
 - **The CLI command `botanarede deploy` is NOT in the first release; the library subpath comes first.**
-- **`node:child_process` is FORBIDDEN in `dist/deploy`. Spawn is allowed only in a later story, after an owner decision and its own ADR amendment.**
+- **`node:child_process` is FORBIDDEN in `dist/deploy`. Spawn is allowed only in a later change, after an owner decision and its own ADR amendment.**
 - **No network I/O, no filesystem writes, no environment reads, no new runtime dependency, and SDK code never reads credentials in `dist/deploy`.**
 
 ## Gate Enforcement
@@ -74,10 +74,10 @@ No new `dist/deploy` files are added. No new tsdown entry is added. The explicit
 ## Consequences
 
 - Users gain SDK support for deploying to GitHub Pages, Cloudflare Pages, and Netlify without writing their own config
-  translators (in a later story).
+  translators (in a later change).
 - The SDK adds no runtime dependency for deploy; host CLIs are the user's own pinned dependencies.
 - The managed platform boundary is preserved: `deploy` is a leaf subpath that nothing else imports.
-- This story stays minimal; no wording updates to README, AGENTS.md, or other files are made in this story.
+- This change stays minimal; no wording updates to README, AGENTS.md, or other files are made with it.
 
 ## References
 

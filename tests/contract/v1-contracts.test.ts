@@ -6,6 +6,8 @@
  * - Registrable without collision
  * - Derived from documented kit source (categories, bindings, behaviors match)
  */
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   createRegistry,
@@ -32,9 +34,21 @@ import type { ComponentContract } from "../../src/registry/index.js";
 // All 15 contracts exist and are registrable
 // ---------------------------------------------------------------------------
 
+const CONTRACTS_DIR = fileURLToPath(new URL("../../src/registry/contracts", import.meta.url));
+
 describe("V1 Component Contracts", () => {
-  it("V1_COMPONENT_CONTRACTS contains exactly 23 entries", () => {
-    expect(Object.keys(V1_COMPONENT_CONTRACTS)).toHaveLength(23);
+  it("every contract file has one map entry and the reverse", () => {
+    const contractKeys = readdirSync(CONTRACTS_DIR)
+      .filter((file) => file !== "freeze.ts" && file !== "shared-schemas.ts")
+      .map((file) =>
+        file
+          .replace(/\.ts$/, "")
+          .split("-")
+          .map((part) => part[0].toUpperCase() + part.slice(1))
+          .join(""),
+      )
+      .sort();
+    expect(contractKeys).toEqual(Object.keys(V1_COMPONENT_CONTRACTS).sort());
   });
 
   it("all 15 keys are PascalCase", () => {
@@ -44,9 +58,9 @@ describe("V1 Component Contracts", () => {
     }
   });
 
-  it("all 23 contracts can be registered without collision", () => {
+  it("all contracts can be registered without collision", () => {
     const registry = createRegistry(V1_COMPONENT_CONTRACTS);
-    expect(registry.size).toBe(23);
+    expect(registry.size).toBe(Object.keys(V1_COMPONENT_CONTRACTS).length);
   });
 
   it("registry contract map is frozen after creation", () => {

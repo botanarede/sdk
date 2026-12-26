@@ -1,0 +1,30 @@
+import { z } from "zod";
+import type { ComponentContract } from "../component-contract.js";
+import { freeze } from "./freeze.js";
+import { FormFieldSchema } from "./shared-schemas.js";
+
+/**
+ * ContactSectionConnected — promoted app-local connected component.
+ * Derived from: component-contracts-derived.md §"Promoted App-Local Component Contracts".
+ * Category: connected (multi-tenant form submission through Port).
+ * Config: mirrors ContactSection (same form fields; Port-mediated submission).
+ * Data Bindings: none (contact config through direct props, submission through Port).
+ * Behaviors: toast — uses use-form-binding which dispatches toast for submission feedback.
+ */
+export const ContactSectionConnectedContract: ComponentContract = freeze({
+  category: "connected",
+  configSchema: z.object({
+    heading: z.string().optional(),
+    email: z.string().optional(),
+    whatsapp: z.string().optional(),
+    whatsappDisplay: z.string().optional(),
+    location: z.string().optional(),
+    fields: z.array(FormFieldSchema).optional(),
+    submitLabel: z.string().optional(),
+    submittingLabel: z.string().optional(),
+  }),
+  slots: ["main"],
+  dataBinding: "none",
+  declaredBehaviors: ["toast"],
+  interactions: ["form"],
+});

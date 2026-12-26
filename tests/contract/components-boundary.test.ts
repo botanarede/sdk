@@ -5,7 +5,7 @@
  * never from /react, /theme, or the API implementation outside the SDK.
  */
 import { readdir, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const COMPONENTS_DIR = resolve("src/react/components");
@@ -36,6 +36,9 @@ const ALLOWED_RELATIVE_PREFIXES = [
   "../../dto/", // root DTO
   "../../interactions/", // native dialog helpers
 ];
+
+/** Same-directory modules every component may import. Any other `./` import couples two components. */
+const SHARED_COMPONENT_MODULES = ["./helpers.js", "./icons.js"];
 
 async function listTsFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -94,6 +97,26 @@ describe("components entry boundary compliance", () => {
     }
 
     expect(unexpectedImports).toEqual([]);
+  });
+
+  it("imports no sibling component", async () => {
+    const files = await listTsFiles(COMPONENTS_DIR);
+    const siblingImports: string[] = [];
+
+    for (const file of files) {
+      if (basename(file) === "index.ts") continue;
+
+      const source = await readFile(file, "utf8");
+      const imports = extractImports(source);
+
+      for (const imp of imports) {
+        if (imp.startsWith("./") && !SHARED_COMPONENT_MODULES.includes(imp)) {
+          siblingImports.push(`${basename(file)} imports "${imp}"`);
+        }
+      }
+    }
+
+    expect(siblingImports).toEqual([]);
   });
 
   it("uses only React as a non-local package import", async () => {

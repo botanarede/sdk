@@ -35,7 +35,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   <p>
     The JSON is synthetic. Edits are checked with
     <code>V1_COMPONENT_CONTRACTS.{componentKey}.configSchema.safeParse</code> and rendered through
-    <code>@botanarede/sdk/render/engine</code> in a sandboxed iframe.
+    <code>@botanarede/sdk/react/render/engine</code> in a sandboxed iframe.
   </p>
   {note ? <p><strong>Note:</strong> {note}</p> : null}
   <Playground componentKey={componentKey} fixture={fixture} />

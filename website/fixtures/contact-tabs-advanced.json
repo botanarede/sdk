@@ -3,12 +3,28 @@
     {
       "id": "general",
       "label": "General",
-      "content": "General enquiries: hello@example.com."
+      "sections": [
+        {
+          "id": "general-text",
+          "type": "TextMedia",
+          "props": {
+            "paragraphs": ["General enquiries: hello@example.com."]
+          }
+        }
+      ]
     },
     {
       "id": "visits",
       "label": "Visits",
-      "content": "Visits are arranged for weekdays at Example Hall."
+      "sections": [
+        {
+          "id": "visits-text",
+          "type": "TextMedia",
+          "props": {
+            "paragraphs": ["Visits are arranged for weekdays at Example Hall."]
+          }
+        }
+      ]
     }
   ],
   "defaultTab": "general",

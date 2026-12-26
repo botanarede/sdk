@@ -5,6 +5,7 @@ import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 
 import { catalogueEntries } from "./scripts/component-catalogue.mjs";
 import { getExportEntryPoints } from "./scripts/reference-entrypoints.mjs";
+import { architectureDocuments } from "./scripts/repository-docs.mjs";
 
 const entryPoints = getExportEntryPoints();
 const componentPages = catalogueEntries();
@@ -54,6 +55,17 @@ export default defineConfig({
         {
           label: "Behaviours",
           items: [{ label: "Behaviour kinds", link: "/behaviours/" }],
+        },
+        {
+          label: "Architecture",
+          items: architectureDocuments().map((document) => ({
+            label: document.title,
+            link: `/architecture/${document.slug}/`,
+          })),
+        },
+        {
+          label: "Changelog",
+          items: [{ label: "Changelog", link: "/changelog/" }],
         },
         typeDocSidebarGroup,
       ],

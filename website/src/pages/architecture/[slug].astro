@@ -1,0 +1,26 @@
+---
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+import { architectureDocuments } from "../../../scripts/repository-docs.mjs";
+
+export function getStaticPaths() {
+  return architectureDocuments().map((document) => ({
+    params: { slug: document.slug },
+    props: { document },
+  }));
+}
+
+const { document } = Astro.props;
+const processor = await createMarkdownProcessor();
+const { code } = await processor.render(document.body);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: document.title,
+    description: "Rendered in place from the repository document.",
+  }}
+>
+  <Fragment set:html={code} />
+</StarlightPage>

@@ -1,0 +1,19 @@
+---
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+import { changelogDocument } from "../../../scripts/repository-docs.mjs";
+
+const document = changelogDocument();
+const processor = await createMarkdownProcessor();
+const { code } = await processor.render(document.body);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: document.title,
+    description: "Every notable change to the package, rendered from the repository changelog.",
+  }}
+>
+  <Fragment set:html={code} />
+</StarlightPage>

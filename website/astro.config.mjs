@@ -3,9 +3,11 @@ import { defineConfig } from "astro/config";
 import starlightLlmsTxt from "starlight-llms-txt";
 import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 
+import { catalogueEntries } from "./scripts/component-catalogue.mjs";
 import { getExportEntryPoints } from "./scripts/reference-entrypoints.mjs";
 
 const entryPoints = getExportEntryPoints();
+const componentPages = catalogueEntries();
 
 export default defineConfig({
   site: "https://botanarede.github.io/sdk",
@@ -37,6 +39,13 @@ export default defineConfig({
         {
           label: "Start",
           items: [{ label: "Introduction", slug: "index" }],
+        },
+        {
+          label: "Components",
+          items: componentPages.map((entry) => ({
+            label: entry.key,
+            link: `/components/${entry.slug}/`,
+          })),
         },
         typeDocSidebarGroup,
       ],

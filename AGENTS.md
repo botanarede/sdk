@@ -69,6 +69,28 @@ project ids, production URLs, screenshots or real data. Describe features generi
 `scripts/verify-neutrality.mjs` fails on credential patterns and on any identifier in the `TENANT_DENYLIST`
 environment variable (comma-separated, case-insensitive). Set it locally before committing; never commit its value.
 
+## Component authoring standard
+
+Every new component ships:
+
+1. Its contract in `src/registry`, with serializable props only (`tests/contract/serializable-config.test.ts`).
+2. Any state machine, keyboard map or timer as a framework-free controller in `src/interactions` (or `src/behaviors`
+   for dispatch), as `createAutoplayController` in `src/interactions/autoplay.ts` does.
+3. A React shell in `src/react/components` that only binds the controller to markup.
+4. Styling through theme tokens (CSS variables), with no framework-specific styling library.
+
+Existing components move to the standard only when other work already touches them, starting with `hero-carousel`,
+`menu-display` and `section-dialog`. This standard alone does not call for a rewrite.
+
+### Review checklist
+
+A new component without a controller for its state, or without a conformance case, fails review against the
+authoring standard above.
+
+A conformance case is DOM-level and reusable by another framework adapter. Given a component key and props, it asserts
+roles, ARIA state, keyboard behaviour, declared behaviour dispatch, missing-component and error behaviour, and cleanup
+on unmount. The kit that runs these cases is not in the repository yet.
+
 ## Conventions
 
 - Files `kebab-case.ts`; types `PascalCase`; functions `camelCase`; constants `SCREAMING_SNAKE_CASE`;

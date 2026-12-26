@@ -503,6 +503,13 @@ describe("HeroCarousel additive props", () => {
 
 describe("PhotoGallery additive props", () => {
   const images = [1, 2, 3, 4].map((n) => ({ src: `/img/${n}.png`, alt: `Photo ${n}` }));
+  // The DOM serializes calc() in its simplified form, so compare against the expected template read back the same way.
+  const columnsTemplate = (n: number) => {
+    const probe = document.createElement("div");
+    probe.style.gridTemplateColumns = `repeat(auto-fill, minmax(max(140px, calc((100% - ${n - 1} * 0.5rem) / ${n} - 1px)), 1fr))`;
+    expect(probe.style.gridTemplateColumns).not.toBe("");
+    return probe.style.gridTemplateColumns;
+  };
 
   it("columns gives exactly that many equal columns", () => {
     const { container } = render(
@@ -518,9 +525,7 @@ describe("PhotoGallery additive props", () => {
     const grid = container.querySelector("img")!.parentElement!;
     // Each track is at least 140px and at least an Nth of the row, so N columns fit when the width allows and fewer
     // wrap on narrow screens (390px: two columns at most, whatever N is).
-    expect(grid.style.gridTemplateColumns).toBe(
-      "repeat(auto-fill, minmax(max(140px, calc((100% - 2 * 0.5rem) / 3 - 1px)), 1fr))",
-    );
+    expect(grid.style.gridTemplateColumns).toBe(columnsTemplate(3));
     expect(container.querySelector("img")!.getAttribute("sizes")).toBe("(max-width: 768px) 50vw, 34vw");
   });
 
@@ -532,9 +537,7 @@ describe("PhotoGallery additive props", () => {
       [0, 1],
     ] as const) {
       const { container } = render(createElement(PhotoGallery, props({ columns: given, sections: [{ images }] })));
-      expect(container.querySelector("img")!.parentElement!.style.gridTemplateColumns).toContain(
-        `calc((100% - ${used - 1} * 0.5rem) / ${used} - 1px)`,
-      );
+      expect(container.querySelector("img")!.parentElement!.style.gridTemplateColumns).toBe(columnsTemplate(used));
       cleanup();
     }
   });

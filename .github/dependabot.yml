@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    versioning-strategy: increase
+    # Published library: keep the default strategy so consumer ranges are widened, not raised.
     groups:
       minor-and-patch:
         patterns: ["*"]

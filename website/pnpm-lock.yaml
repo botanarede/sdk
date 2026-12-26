@@ -22,7 +22,7 @@ importers:
         version: 0.5.1
       '@astrojs/starlight':
         specifier: 0.43.4
-        version: 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3)
+        version: 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3)
       '@botanarede/sdk':
         specifier: 0.2.0
         version: 0.2.0(zod@4.6.7)
@@ -31,19 +31,19 @@ importers:
         version: 7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)
       starlight-llms-txt:
         specifier: 0.12.0
-        version: 0.12.0(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.5.1)(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))
+        version: 0.12.0(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.5.1)(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))
       starlight-typedoc:
         specifier: 0.23.3
-        version: 0.23.3(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@5.8.3)))(typedoc@0.28.20(typescript@5.8.3))
+        version: 0.23.3(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@6.0.3)))(typedoc@0.28.20(typescript@6.0.3))
       typedoc:
         specifier: 0.28.20
-        version: 0.28.20(typescript@5.8.3)
+        version: 0.28.20(typescript@6.0.3)
       typedoc-plugin-markdown:
         specifier: 4.14.1
-        version: 4.14.1(typedoc@0.28.20(typescript@5.8.3))
+        version: 4.14.1(typedoc@0.28.20(typescript@6.0.3))
       typescript:
-        specifier: 5.8.3
-        version: 5.8.3
+        specifier: 6.0.3
+        version: 6.0.3
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1937,8 +1937,8 @@ packages:
     peerDependencies:
       typescript: 5.0.x || 5.1.x || 5.2.x || 5.3.x || 5.4.x || 5.5.x || 5.6.x || 5.7.x || 5.8.x || 5.9.x || 6.0.x
 
-  typescript@5.8.3:
-    resolution: {integrity: sha512-p1diW6TqL9L07nNxvRMM7hMMw4c5XOo/1ibL4aAIGmSAt9slTE1Xgw5KWuof2uTOvCg9BY7ZRi+GaF+7sfgPeQ==}
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -2302,7 +2302,7 @@ snapshots:
       sitemap: 10.0.0
       zod: 4.6.7
 
-  '@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3)':
+  '@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.10
       '@astrojs/mdx': 8.2.1(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.4.10)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))
@@ -2318,7 +2318,7 @@ snapshots:
       hast-util-to-html: 9.0.7
       hast-util-to-string: 3.0.1
       hastscript: 9.0.3
-      i18next: 27.2.16(typescript@5.8.3)
+      i18next: 27.2.16(typescript@6.0.3)
       klona: 2.0.6
       magic-string: 1.5.3
       mdast-util-directive: 3.2.1
@@ -3512,9 +3512,9 @@ snapshots:
 
   http-cache-semantics@4.3.0: {}
 
-  i18next@27.2.16(typescript@5.8.3):
+  i18next@27.2.16(typescript@6.0.3):
     optionalDependencies:
-      typescript: 5.8.3
+      typescript: 6.0.3
 
   inline-style-parser@0.2.10: {}
 
@@ -4545,10 +4545,10 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  starlight-llms-txt@0.12.0(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.5.1)(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)):
+  starlight-llms-txt@0.12.0(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.5.1)(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)):
     dependencies:
       '@astrojs/mdx': 8.2.1(@astrojs/markdown-remark@7.4.0)(@astrojs/markdown-satteri@0.5.1)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))
-      '@astrojs/starlight': 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3)
+      '@astrojs/starlight': 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3)
       '@types/hast': 3.0.5
       '@types/micromatch': 4.0.10
       astro: 7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)
@@ -4566,13 +4566,13 @@ snapshots:
       - '@astrojs/markdown-satteri'
       - supports-color
 
-  starlight-typedoc@0.23.3(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@5.8.3)))(typedoc@0.28.20(typescript@5.8.3)):
+  starlight-typedoc@0.23.3(@astrojs/starlight@0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3))(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@6.0.3)))(typedoc@0.28.20(typescript@6.0.3)):
     dependencies:
-      '@astrojs/starlight': 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@5.8.3)
+      '@astrojs/starlight': 0.43.4(@astrojs/markdown-remark@7.4.0)(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1))(typescript@6.0.3)
       astro: 7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@26.6.12)(yaml@2.9.1)
       github-slugger: 2.0.0
-      typedoc: 0.28.20(typescript@5.8.3)
-      typedoc-plugin-markdown: 4.14.1(typedoc@0.28.20(typescript@5.8.3))
+      typedoc: 0.28.20(typescript@6.0.3)
+      typedoc-plugin-markdown: 4.14.1(typedoc@0.28.20(typescript@6.0.3))
 
   stringify-entities@4.0.5:
     dependencies:
@@ -4619,20 +4619,20 @@ snapshots:
   tslib@2.9.1:
     optional: true
 
-  typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@5.8.3)):
+  typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@6.0.3)):
     dependencies:
-      typedoc: 0.28.20(typescript@5.8.3)
+      typedoc: 0.28.20(typescript@6.0.3)
 
-  typedoc@0.28.20(typescript@5.8.3):
+  typedoc@0.28.20(typescript@6.0.3):
     dependencies:
       '@gerrit0/mini-shiki': 3.23.0
       lunr: 2.3.9
       markdown-it: 14.4.0
       minimatch: 11.0.23
-      typescript: 5.8.3
+      typescript: 6.0.3
       yaml: 2.9.1
 
-  typescript@5.8.3: {}
+  typescript@6.0.3: {}
 
   uc.micro@2.1.0: {}
 

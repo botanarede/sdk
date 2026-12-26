@@ -8,7 +8,7 @@
 
 The package ships a framework-agnostic core (schemas, validation, registry, resolution, theme tokens, contracts) and
 one framework adapter, React. Today the React code is spread across several top-level source directories
-(`src/react`, `src/components`, `src/dock`, `src/render`) and public subpaths (`./react`, `./components`, `./react/dock`,
+(`src/react`, `src/components`, `src/dock`, `src/render`) and public subpaths (`./react`, `./components`, `./dock/react`,
 `./render/engine`). A reader cannot tell from a path whether a module needs React.
 
 Support for other frameworks (Vue, Angular) is planned. Before any of that code exists, the package needs one rule for
@@ -31,6 +31,8 @@ where framework code lives, how it is exported and how the boundary check decide
 - **The boundary check assigns each file to the deepest entry directory that contains it.** When entry directories
   nest (`src/react` and `src/react/components`), a file belongs to the deepest one, so each nested entry keeps its own
   import rules.
+- **Shared data stays serializable.** Shared schemas and persisted props hold serializable data only, never a
+  framework value. A schema test (`tests/contract/serializable-config.test.ts`) enforces it.
 - **Static rendering is per framework.** Each adapter owns its static renderer under its own prefix. Framework-neutral
   release helpers stay outside the prefix; no renderer interface shared across frameworks is defined now.
 - **An Angular adapter may ship as a separate package.** Angular's build tooling may not fit this package's build.

@@ -1,5 +1,9 @@
 export { DockShell, useDockStore } from "./dock-shell.js";
 export type { DockShellProps } from "./dock-shell.js";
+export { DockConfigure, DOCK_CONFIGURE_STEP_LABELS } from "./configure.js";
+export type { DockConfigureProps } from "./configure.js";
+export { DockSettingsForm, DOCK_SETTINGS_ERROR_MESSAGES } from "./settings-form.js";
+export type { DockSettingsFormProps } from "./settings-form.js";
 export { DockConfigView, DOCK_CONFIG_SECTION_IDS, DOCK_CONFIG_SECTION_LABELS } from "./config-view.js";
 export type { DockConfigField, DockConfigSectionId, DockConfigViewProps } from "./config-view.js";
 export { DockSession, DOCK_SESSION_ERROR_MESSAGES } from "./session.js";

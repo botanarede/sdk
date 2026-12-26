@@ -47,6 +47,14 @@ export default defineConfig({
             link: `/components/${entry.slug}/`,
           })),
         },
+        {
+          label: "Entry points",
+          items: [{ label: "Package exports", link: "/entry-points/" }],
+        },
+        {
+          label: "Behaviours",
+          items: [{ label: "Behaviour kinds", link: "/behaviours/" }],
+        },
         typeDocSidebarGroup,
       ],
     }),

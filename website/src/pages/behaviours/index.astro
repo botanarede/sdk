@@ -1,0 +1,55 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+import { behaviourData } from "../../../scripts/behaviours.mjs";
+
+const behaviours = behaviourData();
+const headings = behaviours.map((behaviour) => ({
+  depth: 2,
+  slug: behaviour.kind,
+  text: behaviour.kind,
+}));
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Behaviours",
+    description: "Every behaviour kind, its payload, and whether a static handler implements it.",
+  }}
+  headings={headings}
+>
+  <p>
+    This reference is generated from the public SDK entry at build time: the kind list comes from
+    <code>BehaviorTypeSchema</code>, each payload table from its exported payload schema, and static handler
+    availability from <code>STATIC_BEHAVIOR_KINDS</code>.
+  </p>
+
+  {
+    behaviours.map((behaviour) => (
+      <section>
+        <h2 id={behaviour.kind}>{behaviour.kind}</h2>
+        <p>Static handler: {behaviour.staticHandler ? "yes" : "no"}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Type</th>
+              <th>Required</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              behaviour.payload.map((field) => (
+                <tr>
+                  <td><code>{field.name}</code></td>
+                  <td><code>{field.type}</code></td>
+                  <td>{field.required ? "yes" : "no"}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+</StarlightPage>

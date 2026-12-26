@@ -4,6 +4,29 @@ export { DOCK_KEYMAP, handleDockKey, isDockSeparatorEvent } from "./keymap.js";
 export type { DockKeyEventLike } from "./keymap.js";
 export { escapeHtml, renderDockMarkup } from "./markup.js";
 export {
+  createDockConfigureFlow,
+  createDockSettingsForm,
+  DOCK_CONFIGURE_STEPS,
+  toDockSettingsSubmit,
+} from "./settings-form.js";
+export type {
+  DockConfigureFlow,
+  DockConfigureState,
+  DockConfigureStep,
+  DockConnector,
+  DockEndpointOption,
+  DockSecretStatus,
+  DockSettingsDraft,
+  DockSettingsEvent,
+  DockSettingsField,
+  DockSettingsFieldOption,
+  DockSettingsFormInput,
+  DockSettingsFormModel,
+  DockSettingsSubmitEvent,
+  DockSettingsSubmitResult,
+  DockSettingsTestResult,
+} from "./settings-form.js";
+export {
   DOCK_ERROR_CODES,
   DockErrorCodeSchema,
   DockRunInputSchema,

@@ -8,10 +8,9 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": {
-      "@schema/*": ["src/schema/*"],
-      "@core/*": ["src/core/*"]
+      "@schema/*": ["./src/schema/*"],
+      "@core/*": ["./src/core/*"]
     }
   },
   "include": [

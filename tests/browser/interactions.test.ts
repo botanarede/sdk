@@ -452,7 +452,7 @@ describe("section interactions in a real browser", () => {
               buttons,
               (nodes, i) => {
                 const panelId = nodes[i]?.getAttribute("aria-controls");
-                return panelId ? (document.getElementById(panelId)?.hidden ?? true) : true;
+                return panelId ? Boolean(document.getElementById(panelId)?.hidden ?? true) : true;
               },
               index,
             );

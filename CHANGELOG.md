@@ -4,6 +4,40 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.2.0 - 2026-12-26
+
+Minor release by owner decision: every React module now lives under `/react`, so an import path says whether it needs
+React. The old paths are removed with no alias.
+
+### Breaking
+
+| Before                                    | After                                        |
+| ----------------------------------------- | -------------------------------------------- |
+| `@botanarede/sdk/components`              | `@botanarede/sdk/react/components`           |
+| `@botanarede/sdk/dock/react`              | `@botanarede/sdk/react/dock`                 |
+| `@botanarede/sdk/render/engine`           | `@botanarede/sdk/react/render/engine`        |
+| `@botanarede/sdk/render/engine-assets`    | `@botanarede/sdk/react/render/engine-assets` |
+| React SSR symbols of `/render` (below)    | `@botanarede/sdk/react/render`               |
+| `tabs[].content` (contact tab components) | `tabs[].sections`                            |
+
+- The React SSR symbols that leave `@botanarede/sdk/render` are `renderRelease`, `renderPage`, `bindingPlansOf`,
+  `routeFile`, `RUNTIME_PATH_PATTERN`, `robotsTxt`, `sitemapXml`, `jsonLdBlocks`, `tagBootstrap` and the types
+  `CspOrigins`, `EngineAssets`, `EngineFile`, `RenderData`, `RenderInput`, `RenderPageResult` and
+  `RenderReleaseResult`. `/render` keeps the framework-neutral release helpers, which `/react/render` also exports.
+- `tabs[].content` is removed from `ContactTabs` and `ContactTabsAdvanced`. A tab definition is now strict: a document
+  that still carries `content` is rejected.
+
+### Added
+
+- Repository only (not in the package): a framework-neutral component conformance kit with a React harness under
+  `tests/`, a framework adapter table in the boundary check and a test that every framework-free entry loads with no
+  framework installed.
+- A component authoring standard for new components, in the repository's contributor guidelines.
+
+### Fixed
+
+- `ContactTabsAdvanced` renders the sections of its tabs.
+
 ## 0.1.9 - 2026-12-25
 
 Model gateway port and its conformance kit, both optional. They add to the connector subpaths and append two error

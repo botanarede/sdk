@@ -19,8 +19,14 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO    |
 | `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors      |
 | `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
+| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities            |
+| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter              |
+| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
+| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup and schemas                     |
+| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                              |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
+| `@botanarede/sdk/react/dock`                 | React presentation of the dock                                                  |
 | `@botanarede/sdk/theme`                      | Design tokens and presets                                                       |
 | `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                          |
 | `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, checks, parity)         |
@@ -32,13 +38,16 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Peer dependencies
 
-| Peer             | Version    | Required for                                                                 |
-| ---------------- | ---------- | ---------------------------------------------------------------------------- |
-| `zod`            | `^4.0.0`   | Every entry                                                                  |
-| `react`          | `>=19`     | `/react`, `/react/components`, `/react/render` (optional)                    |
-| `react-dom`      | `>=19`     | `/react`, `/react/components`, `/react/render` (optional)                    |
-| `react-markdown` | `>=10`     | `/react` (`CmsMarkdown`); `/react/render` for pages with Markdown (optional) |
-| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                         |
+| Peer             | Version    | Required for                                                              |
+| ---------------- | ---------- | ------------------------------------------------------------------------- |
+| `zod`            | `^4.0.0`   | Every entry                                                               |
+| `react`          | `>=19`     | `/react`, `/react/components`, `/react/dock`, `/react/render` (optional)  |
+| `react-dom`      | `>=19`     | `/react/render`; mounting the other React entries in a browser (optional) |
+| `react-markdown` | `>=10`     | `/react`; `/react/render` for pages with Markdown (optional)              |
+| `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                      |
+
+Entries outside `/react` load with no framework installed. `/react/render/engine` carries its own React pair and
+`react-markdown`, and `/react/render/engine-assets` imports no framework.
 
 ## Behaviours
 
@@ -66,8 +75,10 @@ fields, read with `getCapabilityManifest`. The conformance check (`checkBehavior
 declared kind has no handler or a declared interaction has no browser case.
 
 `/behaviors` imports only the root graph, `/contracts` and `zod` — no framework and no `node:` built-in — and a
-consumer that never imports it is unaffected. The extension points `@botanarede/sdk/vue` and
-`@botanarede/sdk/angular` are future adapters over this same core; no code for them is built yet.
+consumer that never imports it is unaffected. Vue and Angular adapters are planned over this same core; no code for
+them is built yet.
+[ADR 0002](https://github.com/botanarede/sdk/blob/main/docs/adr/0002-framework-adapter-layout.md) fixes where each
+framework's code lives and how it is exported.
 
 ## Theme
 

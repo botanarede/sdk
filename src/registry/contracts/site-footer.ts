@@ -1,0 +1,53 @@
+import { z } from "zod";
+import type { ComponentContract } from "../component-contract.js";
+import { freeze } from "./freeze.js";
+import { QuickLinkSchema } from "./shared-schemas.js";
+
+const SocialLinkSchema = z.object({
+  platform: z.string(),
+  url: z.string(),
+  icon: z.enum(["instagram", "whatsapp", "facebook", "youtube"]).optional(),
+});
+
+const OpeningHoursSchema = z.object({
+  day: z.string(),
+  value: z.string(),
+});
+
+/**
+ * SiteFooter — layout component for footer slot.
+ * Category: layout.
+ * Data Bindings: none (all content through direct props).
+ * Behaviors: none observed (links are direct anchors).
+ */
+export const SiteFooterContract: ComponentContract = freeze({
+  category: "layout",
+  configSchema: z.object({
+    brandName: z.string().optional(),
+    tagline: z.string().optional(),
+    quickLinks: z.array(QuickLinkSchema).optional(),
+    social: z.array(SocialLinkSchema).optional(),
+    copyrightYear: z.number().optional(),
+    logo: z.object({ url: z.string(), alt: z.string().optional() }).optional(),
+    location: z
+      .object({
+        heading: z.string().optional(),
+        address: z.string().optional(),
+        mapImage: z.string().optional(),
+        mapAlt: z.string().optional(),
+        mapLink: z.string().optional(),
+        mapLinkLabel: z.string().optional(),
+      })
+      .optional(),
+    restrictedLink: QuickLinkSchema.optional(),
+    linksHeading: z.string().optional(),
+    socialHeading: z.string().optional(),
+    rightsText: z.string().optional(),
+    hours: z.array(OpeningHoursSchema).optional(),
+    hoursHeading: z.string().optional(),
+    about: z.array(z.string()).optional(),
+  }),
+  slots: ["footer"],
+  dataBinding: "none",
+  declaredBehaviors: [],
+});

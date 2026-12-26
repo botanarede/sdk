@@ -1,0 +1,64 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+import { entryPointData } from "../../../scripts/entry-points.mjs";
+
+const { entries, peers } = entryPointData();
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Entry points",
+    description: "Every package export, its framework requirement, and its API reference page.",
+  }}
+>
+  <p>
+    This table is generated from the package manifest at build time. Entries under <code>/react</code> need React;
+    every other entry loads without a framework. Each entry links to its API reference page.
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Export</th>
+        <th>Import path</th>
+        <th>Framework</th>
+        <th>API reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        entries.map((entry) => (
+          <tr>
+            <td><code>{entry.exportKey}</code></td>
+            <td><code>{entry.importPath}</code></td>
+            <td>{entry.framework}</td>
+            <td><a href={entry.reference}>{entry.reference}</a></td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <h2>Peer dependencies</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Peer</th>
+        <th>Version</th>
+        <th>Optional</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        peers.map((peer) => (
+          <tr>
+            <td><code>{peer.name}</code></td>
+            <td><code>{peer.range}</code></td>
+            <td>{peer.optional ? "yes" : "no"}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</StarlightPage>

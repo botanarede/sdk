@@ -84,18 +84,7 @@ export type MotionType = z.infer<typeof MotionTypeSchema>;
  * `kind` describes the value an editor presents; it is descriptive metadata,
  * never a control or a validation rule.
  */
-export const FieldKindSchema = z.enum([
-  "text",
-  "multiline",
-  "markdown",
-  "link",
-  "contact-link",
-  "image",
-  "enum",
-  "number",
-  "boolean",
-  "list",
-]);
+export const FieldKindSchema = z.enum(["text", "link", "contact-link", "image", "enum", "number", "boolean"]);
 
 export type FieldKind = z.infer<typeof FieldKindSchema>;
 

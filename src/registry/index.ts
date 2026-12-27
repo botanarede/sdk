@@ -18,6 +18,14 @@ export {
 } from "./component-contract.js";
 export type { ContractMap, ComponentRegistry } from "./component-registry.js";
 export { createRegistry, extendRegistry } from "./component-registry.js";
+export type {
+  JsonSchema,
+  ComponentCapabilityManifest,
+  ComponentDesignManifest,
+  ThemeDesignManifest,
+  RegistryDesignManifest,
+} from "./design-manifest.js";
+export { describeRegistry } from "./design-manifest.js";
 export { RegistryCollisionError } from "./registry-collision-error.js";
 export {
   ContactSectionContract,

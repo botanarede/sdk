@@ -152,6 +152,11 @@ The theme contract is classified once, in the frozen `THEME_FIELD_CLASSES` expor
 shared CSS file, while `structural` fields (`header`, `footer`, `motion`) also change page markup and need a full
 render. A theme field added to the schema without a class fails the SDK's contract tests.
 
+`describeRegistry()` (root entry) returns the versioned design manifest: each component's category, slots, binding
+kind, capability manifest (behaviours, interactions, motion) and props as JSON Schema, plus the theme field classes
+and the closed token-name list. The docs catalogue is generated from this manifest, so tooling reads the registry
+without importing Zod schemas.
+
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The
 engine checks the path, hash and type so a release stays consistent; it does not authorize or validate the files, and

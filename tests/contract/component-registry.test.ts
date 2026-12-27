@@ -62,6 +62,30 @@ describe("createRegistry", () => {
     expect(Object.isFrozen(registry.contracts)).toBe(true);
   });
 
+  it("keeps interactions and motion on the copied contract", () => {
+    const source = makeContract({ interactions: ["carousel"], motion: ["transition"] });
+    const registry = createRegistry({ HeroCarousel: source });
+    const copy = registry.get("HeroCarousel")!;
+
+    expect(copy).toEqual(source);
+    expect(copy.interactions).toEqual(["carousel"]);
+    expect(copy.motion).toEqual(["transition"]);
+    expect(copy.interactions).not.toBe(source.interactions);
+    expect(copy.motion).not.toBe(source.motion);
+    expect(Object.isFrozen(copy.interactions)).toBe(true);
+    expect(Object.isFrozen(copy.motion)).toBe(true);
+  });
+
+  it("keeps the capability arrays of every V1 contract", () => {
+    const registry = createRegistry(V1_COMPONENT_CONTRACTS);
+    for (const key of registry.keys()) {
+      const source = V1_COMPONENT_CONTRACTS[key]!;
+      const copy = registry.get(key)!;
+      expect(copy.interactions).toEqual(source.interactions);
+      expect(copy.motion).toEqual(source.motion);
+    }
+  });
+
   it("does not mutate when attempting property assignment on contract map", () => {
     const registry = createRegistry({ Foo: makeContract() });
     expect(() => {

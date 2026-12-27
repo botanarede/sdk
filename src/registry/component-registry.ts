@@ -45,15 +45,16 @@ export interface ComponentRegistry {
 
 /**
  * Deep-freeze a ComponentContract: freezes the contract object itself,
- * plus its slots and declaredBehaviors arrays. Returns the frozen copy.
+ * plus its slots, declaredBehaviors and any capability arrays. Returns a
+ * frozen copy that keeps every field of the given contract.
  */
 function deepFreezeContract(contract: ComponentContract): ComponentContract {
   const frozen: ComponentContract = Object.freeze({
-    category: contract.category,
-    configSchema: contract.configSchema,
+    ...contract,
     slots: Object.freeze([...contract.slots]),
-    dataBinding: contract.dataBinding,
     declaredBehaviors: Object.freeze([...contract.declaredBehaviors]),
+    ...(contract.interactions !== undefined ? { interactions: Object.freeze([...contract.interactions]) } : {}),
+    ...(contract.motion !== undefined ? { motion: Object.freeze([...contract.motion]) } : {}),
   });
   return frozen;
 }

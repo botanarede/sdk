@@ -30,6 +30,9 @@ Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`
 same site, used surfaces, used reveal values and base path, and the frozen `THEME_FIELD_CLASSES` classification of the
 theme contract (`token` or `structural`); `./react/render` re-exports `themeCss` and the root entry exports the
 classification. A `token` field changes only the CSS file, a `structural` one also changes page markup.
+The root entry also exports `describeRegistry()`, the versioned design manifest: per component key it carries category,
+slots, binding kind, the capability manifest (behaviours, interactions, motion) and props as JSON Schema, plus every
+theme field's class and the closed token-name list. It adds no package entry.
 
 ```
 src/

@@ -6,6 +6,7 @@ import type { ResolutionPlan } from "../resolution/index.js";
 import type { SurfaceName, TenantConfiguration } from "../schema/tenant-config.js";
 import type { PublishedDataDeferred } from "../contracts/render/published-data.js";
 import type { ApiHeaderNames } from "../contracts/api-headers.js";
+import type { AttestationConfig } from "../attestation/index.js";
 
 export interface NavLink {
   readonly label: string;
@@ -59,6 +60,8 @@ export interface SitePayload {
   readonly bindings: readonly PayloadBinding[];
   /** The API's header names (`RenderInput.apiHeaders`); absent when not given, and then the page makes no API call. */
   readonly apiHeaders?: ApiHeaderNames;
+  /** The attestation provider's public configuration (`RenderInput.attestation`); absent: the development adapter. */
+  readonly attestation?: AttestationConfig;
   /** Path prefix the release is served under; absent at `/`, so the payload bytes stay as before. */
   readonly basePath?: string;
   /** `standard` writes `data-cms-motion` on `<html>`, which the motion CSS keys on; absent otherwise, so the bytes stay as before. */

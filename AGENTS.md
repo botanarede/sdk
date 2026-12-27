@@ -25,7 +25,7 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 
 Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
-`./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
+`./connectors/testing`, `./forms`, `./attestation`, `./attestation/app-check`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 `./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
 same site, used surfaces, used reveal values and base path, and the frozen `THEME_FIELD_CLASSES` classification of the
 theme contract (`token` or `structural`); `./react/render` re-exports `themeCss` and the root entry exports the
@@ -51,6 +51,7 @@ src/
 ├── interactions/ # framework-free modal, focus, autoplay and slide transition utilities
 ├── motion/       # framework-free motion tokens, style port and CSS variables adapter
 ├── forms/        # framework-free form submission controller
+├── attestation/  # browser attestation port, development adapter and provider adapters (app-check/)
 ├── dock/         # framework-free dock core: store, keymap, markup, schemas
 ├── connectors/   # connector contracts and conformance kits (connectors/testing)
 ├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
@@ -66,6 +67,8 @@ scripts/          # build helpers and verify-* gates
 - `/react/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
   Where entry directories nest, a file belongs to the deepest one.
 - `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
+- `src/attestation` is a leaf: only `zod` and itself, no `fetch`, `node:` or env. Only `attestation/app-check` names
+  `firebase` (an optional peer), and only with `import()`.
 - The render engine (`src/react/render`) and the release helpers (`src/render`) are pure: no port, no `fetch` (one named
   data-file reader in `src/render/browser` excepted), no `node:` built-in, no environment read.
 

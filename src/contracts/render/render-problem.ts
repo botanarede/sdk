@@ -28,6 +28,7 @@ export const RENDER_PROBLEM_CODES = [
   "theme_font_undefined",
   "invalid_base_path",
   "dangling_url",
+  "invalid_attestation",
 ] as const;
 
 export type RenderProblemCode = (typeof RENDER_PROBLEM_CODES)[number];

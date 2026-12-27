@@ -18,6 +18,9 @@ export type FormSubmitPort = {
   submitForm(name: string, input: Record<string, unknown>): Promise<SubmitResult>;
 };
 
+/** What a drawn form reports after a submit, for a host that shows its own feedback. */
+export type FormOutcome = { readonly kind: "sent" | "failed" | "invalid"; readonly message: string };
+
 /** Submit state: idle before any submit, pending during, then submitted/invalid/failed on outcome. */
 export type SubmitState =
   | { readonly kind: "idle" }

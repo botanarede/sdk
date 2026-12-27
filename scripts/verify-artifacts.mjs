@@ -31,6 +31,11 @@ const EXPECTED_EXPORTS = {
     import: "./dist/connectors/testing/index.mjs",
   },
   "./forms": { types: "./dist/forms/index.d.ts", import: "./dist/forms/index.mjs" },
+  "./attestation": { types: "./dist/attestation/index.d.ts", import: "./dist/attestation/index.mjs" },
+  "./attestation/app-check": {
+    types: "./dist/attestation/app-check/index.d.ts",
+    import: "./dist/attestation/app-check/index.mjs",
+  },
 };
 
 // API implementation entries are not package entries; API implementations live outside the SDK.
@@ -54,6 +59,8 @@ const EXPECTED_ARTIFACTS = Object.values(EXPECTED_EXPORTS)
 
 /** The render runtime bundle, named by its content hash; exactly one must exist. */
 export const RUNTIME_BUNDLE = /^react\/render\/runtime\/runtime\.[a-f0-9]{16}\.js$/;
+/** The chunk the runtime loads for a form with App Check; exactly one must exist. */
+const ATTESTATION_CHUNK = /^react\/render\/runtime\/app-check\.[a-f0-9]{16}\.js$/;
 
 /** tsdown shared chunks: root-level internal modules with content-hash names. */
 export const CHUNK = /^[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+\.(d\.ts|mjs)$/;
@@ -159,11 +166,14 @@ export async function verifyArtifacts(distDirectory = "dist", packageFile = "pac
       !EXPECTED_ARTIFACTS.includes(file) &&
       // Allow tsdown shared chunks (internal modules with content-hash names)
       !CHUNK.test(file) &&
-      !RUNTIME_BUNDLE.test(file),
+      !RUNTIME_BUNDLE.test(file) &&
+      !ATTESTATION_CHUNK.test(file),
   );
   if (missing.length > 0) errors.push(`Missing artifacts: ${missing.join(", ")}`);
   if (actualArtifacts.filter((file) => RUNTIME_BUNDLE.test(file)).length !== 1)
     errors.push("Expected exactly one render runtime bundle");
+  if (actualArtifacts.filter((file) => ATTESTATION_CHUNK.test(file)).length !== 1)
+    errors.push("Expected exactly one render attestation chunk");
   if (unexpected.length > 0) errors.push(`Unexpected artifacts: ${unexpected.join(", ")}`);
 
   let packageJson;

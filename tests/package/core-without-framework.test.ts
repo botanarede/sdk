@@ -24,6 +24,9 @@ const CORE_SUBPATHS = [
   "@botanarede/sdk/operations",
   "@botanarede/sdk/render",
   "@botanarede/sdk/theme",
+  "@botanarede/sdk/attestation",
+  // `firebase` is an optional peer that is not installed here: the adapter only imports it on the first token.
+  "@botanarede/sdk/attestation/app-check",
 ] as const;
 
 describe("core without a framework", () => {

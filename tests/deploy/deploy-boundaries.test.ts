@@ -29,6 +29,7 @@ const defaultEntries: Record<string, string> = {
   "src/dock/index.ts": "export {};\n",
   "src/forms/index.ts": "export {};\n",
   "src/connectors/index.ts": "export {};\n",
+  "src/attestation/index.ts": "export {};\n",
 };
 
 async function runBoundaryFixture(overrides: Record<string, string>) {

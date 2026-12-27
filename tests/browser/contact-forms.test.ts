@@ -1,9 +1,8 @@
 /**
- * Browser tests for contact form API wiring: form submission to fake /api,
- * API outcomes (201/400/500), and double-submit guard.
+ * Browser tests for contact form API wiring: the declared form loaded from a fake /api, submission, API outcomes
+ * (201/400/500), the double-submit guard, and the attestation chunk loading only on a page with a form.
  *
- * Uses the same test infrastructure as interactions.test.ts but focuses on
- * the ContactSection form prop behavior with API responses.
+ * Uses the same test infrastructure as interactions.test.ts but focuses on the ContactSection form.
  */
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
@@ -61,8 +60,8 @@ const PAGES: JsonRecord[] = [
   page("contact-api", "/contact-api", [
     section("api-contact", "ContactSection", {
       heading: "API Contact",
+      // Deprecated: render ignores it.
       fields: contactFields,
-      form: "contact",
       submitLabel: "Send",
       successMessage: "Message sent!",
       failureMessage: "Failed to send.",
@@ -70,11 +69,27 @@ const PAGES: JsonRecord[] = [
   ]),
 ];
 
+const FORM_DEFINITION = {
+  name: "contact",
+  description: "Contact form",
+  input: {
+    type: "object",
+    properties: {
+      name: { fieldType: "text", label: "Name", maxLength: 80 },
+      email: { fieldType: "text", format: "email", label: "Email" },
+      message: { fieldType: "textarea", label: "Message" },
+    },
+    required: ["name"],
+  },
+  requiresConfirmation: false,
+  options: {},
+};
+
 // Track API responses to control test scenarios
 let nextApiResponse: { status: number; body: unknown } = { status: 201, body: { id: "sub-1" } };
 const submissions: Submission[] = [];
 
-async function render(): Promise<readonly ReleaseFile[]> {
+async function render(extra: JsonRecord = {}): Promise<readonly ReleaseFile[]> {
   const engine = (await import(join(ROOT, "dist/react/render/engine/index.mjs"))) as {
     renderRelease: (input: unknown) => { ok: boolean; files?: readonly ReleaseFile[]; problems?: unknown };
     canonicalJson: (value: unknown) => string;
@@ -105,6 +120,7 @@ async function render(): Promise<readonly ReleaseFile[]> {
     engine: assets.ENGINE_ASSETS,
     standalone: true,
     apiHeaders: { attestation: "x-test-attestation", tenantHost: "x-test-tenant-host" },
+    ...extra,
   });
   if (!result.ok || !result.files) throw new Error(JSON.stringify(result.problems));
   return result.files;
@@ -117,6 +133,10 @@ function serve(files: readonly ReleaseFile[]): Promise<{ server: Server; origin:
     const json = (status: number, body: unknown): void => {
       response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
     };
+    if (url.pathname === "/api/forms/contact" && request.method === "GET") {
+      json(200, FORM_DEFINITION);
+      return;
+    }
     // Handle contact form submission
     if (url.pathname === "/api/forms/contact/submit" && request.method === "POST") {
       const chunks: Buffer[] = [];
@@ -337,13 +357,46 @@ describe("Contact form API wiring in browser", () => {
       await poll("toast dismissed", async () => !(await exists(page, ".cms-toast")), 7_000);
     });
   }, 60_000);
+
+  it("loads the attestation chunk only on a page with a form", async () => {
+    const attestation = {
+      provider: "app-check",
+      siteKey: ["site", "key"].join("-"),
+      apiKey: ["api", "key"].join("-"),
+      projectId: "proj-a1",
+      appId: "app-a1",
+    };
+    const attested = await serve(await render({ attestation }));
+    const page = await browser.newPage();
+    const requests: string[] = [];
+    try {
+      // The provider's own servers are out of reach: the adapter loads, then gets no token.
+      await page.setRequestInterception(true);
+      page.on("request", (request) => {
+        requests.push(request.url());
+        void (request.url().startsWith(attested.origin) ? request.continue() : request.abort());
+      });
+      await page.goto(`${attested.origin}/`, { waitUntil: "networkidle0" });
+      await sleep(250);
+      expect(requests.filter((url) => url.includes("app-check."))).toEqual([]);
+
+      await page.goto(`${attested.origin}/contact-api`, { waitUntil: "networkidle0" });
+      await poll("load failure", async () =>
+        (await textOf(page, '[data-section-id="api-contact"]')).includes("The form could not be loaded"),
+      );
+      expect(requests.filter((url) => url.includes("/_cms/static/app-check."))).toHaveLength(1);
+      expect(requests.filter((url) => url.includes("/api/"))).toEqual([]);
+    } finally {
+      await page.close();
+      attested.server.close();
+    }
+  }, 60_000);
 });
 
 /**
  * Browser tests for ContactSectionConnected with no apiHeaders (unavailable API).
  *
- * When a release is built without apiHeaders, the page gets INERT_API and forms
- * should show the unavailable state with disabled fields.
+ * When a release is built without apiHeaders, contact sections show their links and no form.
  *
  * NOTE: These tests require Chrome/Chromium. If not available, they are skipped.
  */
@@ -377,7 +430,7 @@ describe("Contact form without apiHeaders (unavailable API)", () => {
           fields: contactFields,
           form: "contact",
           submitLabel: "Send",
-          fallbackEmail: "support@example.test",
+          email: "support@example.test",
         }),
       ]),
     ];
@@ -470,59 +523,14 @@ describe("Contact form without apiHeaders (unavailable API)", () => {
     await sleep(250);
   }
 
-  it("shows unavailable notice when apiHeaders is not provided", async () => {
+  it("shows the contact links and no form when apiHeaders is not provided", async () => {
     await withPageNoApi(async (page) => {
       await openNoApi(page, "/contact-no-api");
-      await page.waitForSelector('[data-section-id="noapi-contact"]');
+      const scope = '[data-section-id="noapi-contact"]';
+      await page.waitForSelector(scope);
 
-      // Should show unavailable notice
-      const sectionText = await textOf(page, '[data-section-id="noapi-contact"]');
-      expect(sectionText).toContain("This form is not available yet");
-    });
-  }, 60_000);
-
-  it("shows fallback email link in unavailable notice", async () => {
-    await withPageNoApi(async (page) => {
-      await openNoApi(page, "/contact-no-api");
-      await page.waitForSelector('[data-section-id="noapi-contact"]');
-
-      // Should show fallback email
-      const link = await page.$('[data-section-id="noapi-contact"] a[href*="mailto:"]');
-      expect(link).toBeTruthy();
-      const href = await page.$eval('[data-section-id="noapi-contact"] a[href*="mailto:"]', (el) =>
-        el.getAttribute("href"),
-      );
-      expect(href).toContain("support%40example.test");
-    });
-  }, 60_000);
-
-  it("disables form fields when apiHeaders is not provided", async () => {
-    await withPageNoApi(async (page) => {
-      await openNoApi(page, "/contact-no-api");
-      await page.waitForSelector("#noapi-contact-name");
-
-      // All fields should be disabled
-      const nameDisabled = await page.$eval("#noapi-contact-name", (el) => (el as HTMLInputElement).disabled);
-      expect(nameDisabled).toBe(true);
-
-      const emailDisabled = await page.$eval("#noapi-contact-email", (el) => (el as HTMLInputElement).disabled);
-      expect(emailDisabled).toBe(true);
-
-      const messageDisabled = await page.$eval("#noapi-contact-message", (el) => (el as HTMLTextAreaElement).disabled);
-      expect(messageDisabled).toBe(true);
-    });
-  }, 60_000);
-
-  it("disables submit button when apiHeaders is not provided", async () => {
-    await withPageNoApi(async (page) => {
-      await openNoApi(page, "/contact-no-api");
-      await page.waitForSelector('[data-section-id="noapi-contact"] button[type="submit"]');
-
-      const buttonDisabled = await page.$eval(
-        '[data-section-id="noapi-contact"] button[type="submit"]',
-        (el) => (el as HTMLButtonElement).disabled,
-      );
-      expect(buttonDisabled).toBe(true);
+      expect(await page.$eval(`${scope} a`, (node) => node.getAttribute("href"))).toBe("mailto:support@example.test");
+      expect(await page.$$(`${scope} form, ${scope} input, ${scope} textarea, ${scope} button`)).toEqual([]);
     });
   }, 60_000);
 });

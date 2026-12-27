@@ -297,6 +297,10 @@ function serve(files: readonly ReleaseFile[]): Promise<{ server: Server; origin:
     const json = (status: number, body: unknown): void => {
       response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
     };
+    if (url.pathname === "/api/forms/contact" && request.method === "GET") {
+      json(200, { ...FORM_DEFINITION, name: "contact", description: "Contact form" });
+      return;
+    }
     if (url.pathname === "/api/forms/booking" && request.method === "GET") {
       json(200, FORM_DEFINITION);
       return;
@@ -736,28 +740,17 @@ describe("section interactions in a real browser", () => {
         );
       }, 60_000);
 
-      it("ContactSection and ContactSectionConnected without a form are honestly unavailable", async () => {
+      it("ContactSection and ContactSectionConnected draw the declared contact form", async () => {
         await withPage(viewport, async (page) => {
           await open(page, "/contact-sections");
-          // A declarative section that names no form has nothing to submit to: its fields and button are
-          // disabled and a notice says so. The submit flows are covered by contact-forms.test.ts.
+          // Both sections name no form, so both ask for `contact`. The submit flows are covered by
+          // contact-forms.test.ts.
           for (const [sectionId, label] of [
             ["plain-contact", "Send plain"],
             ["connected-contact", "Send connected"],
           ] as const) {
-            const scope = `[data-section-id="${sectionId}"]`;
-            await page.waitForSelector(`#${sectionId}-name`);
-            expect(await page.$eval(`#${sectionId}-name`, (node) => (node as HTMLInputElement).disabled)).toBe(true);
-            expect(await textOf(page, scope)).toContain("This form is not available yet.");
-            const button = await page.$$eval(
-              `${scope} button`,
-              (buttons, wanted) => {
-                const found = buttons.find((candidate) => (candidate.textContent ?? "").trim() === wanted);
-                return found ? (found as HTMLButtonElement).disabled : null;
-              },
-              label,
-            );
-            expect(button).toBe(true);
+            await page.waitForSelector(`#${sectionId}-name`, { timeout: 10_000 });
+            expect(await textOf(page, `[data-section-id="${sectionId}"] button[type="submit"]`)).toBe(label);
           }
         });
       }, 60_000);

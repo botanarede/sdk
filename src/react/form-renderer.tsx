@@ -37,6 +37,8 @@ export interface FormRendererProps {
   readonly initialValues?: Readonly<Record<string, unknown>>;
   /** Render every control disabled and no submit button (a viewer's read-only view). */
   readonly readOnly?: boolean;
+  /** Prefix of the field ids (default `field`), for more than one form on a page. */
+  readonly idPrefix?: string;
 }
 
 function defaultValueFor(field: FieldSchema): string | number | boolean {
@@ -157,8 +159,13 @@ function renderFieldControl(
   onChange: (value: unknown) => void,
   extras: FieldExtras = {},
   onFileSelected?: (file: File) => void,
+  attributes: Readonly<Record<string, unknown>> = {},
 ): ReactNode {
-  const commonProps = { id: `field-${name}`, name };
+  const commonProps: Record<string, unknown> & { id: string; name: string } = {
+    id: `field-${name}`,
+    name,
+    ...attributes,
+  };
   const styled = { ...commonProps, style: controlStyle };
 
   switch (field.fieldType) {
@@ -194,7 +201,15 @@ function renderFieldControl(
       // A closed list of days (booking rule) replaces the free date picker,
       // so a day that cannot be booked is never selectable.
       if (extras.options) {
-        return renderFieldControl(name, { ...field, fieldType: "select" }, value, onChange, extras);
+        return renderFieldControl(
+          name,
+          { ...field, fieldType: "select" },
+          value,
+          onChange,
+          extras,
+          undefined,
+          attributes,
+        );
       }
       return createElement("input", {
         ...styled,
@@ -276,6 +291,7 @@ export function FormRenderer({
   resetKey,
   initialValues: startValues,
   readOnly = false,
+  idPrefix = "field",
 }: FormRendererProps): ReactNode {
   const initialValues = (): Record<string, unknown> => {
     const initial: Record<string, unknown> = {};
@@ -338,7 +354,7 @@ export function FormRenderer({
       { key: name, "data-field": name, "data-field-type": field.fieldType, style: fieldStyle },
       createElement(
         "label",
-        { htmlFor: `field-${name}`, style: labelStyle },
+        { htmlFor: `${idPrefix}-${name}`, style: labelStyle },
         field.label,
         isRequired ? createElement("span", { "aria-hidden": true }, " *") : null,
       ),
@@ -349,6 +365,11 @@ export function FormRenderer({
         (value) => update(name, value),
         extras,
         extras.onFile ? (file) => upload(name, file, extras.onFile!) : undefined,
+        {
+          id: `${idPrefix}-${name}`,
+          ...(isRequired ? { "aria-required": true } : {}),
+          ...(error ? { "aria-invalid": true, "aria-describedby": `${idPrefix}-${name}-error` } : {}),
+        },
       ),
       tags.length > 0
         ? createElement(
@@ -371,7 +392,13 @@ export function FormRenderer({
             ),
           )
         : null,
-      error ? createElement("p", { role: "alert", "data-field-error": name, style: errorStyle }, error) : null,
+      error
+        ? createElement(
+            "p",
+            { id: `${idPrefix}-${name}-error`, role: "alert", "data-field-error": name, style: errorStyle },
+            error,
+          )
+        : null,
     );
   });
 

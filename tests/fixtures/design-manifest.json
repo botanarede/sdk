@@ -33,6 +33,9 @@
           "location": {
             "type": "string"
           },
+          "form": {
+            "type": "string"
+          },
           "fields": {
             "type": "array",
             "items": {
@@ -1070,6 +1073,9 @@
             "type": "string"
           },
           "location": {
+            "type": "string"
+          },
+          "form": {
             "type": "string"
           },
           "fields": {

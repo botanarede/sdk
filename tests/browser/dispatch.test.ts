@@ -58,11 +58,18 @@ const PAGES: JsonRecord[] = [
     section("connected-contact", "ContactSectionConnected", {
       heading: "Connected contact",
       form: "contact",
-      fields: [{ name: "name", label: "Name", type: "text", required: true }],
       submitLabel: "Send connected",
     }),
   ]),
 ];
+
+const CONTACT_DEFINITION = {
+  name: "contact",
+  description: "Contact form",
+  input: { type: "object", properties: { name: { fieldType: "text", label: "Name" } }, required: ["name"] },
+  requiresConfirmation: false,
+  options: {},
+};
 
 interface ReleaseFile {
   readonly path: string;
@@ -110,6 +117,10 @@ function serve(files: readonly ReleaseFile[]): Promise<{ server: Server; origin:
   const byPath = new Map(files.map((file) => [file.path, file]));
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    if (url.pathname === "/api/forms/contact" && request.method === "GET") {
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(CONTACT_DEFINITION));
+      return;
+    }
     if (url.pathname === "/api/forms/contact/submit" && request.method === "POST") {
       request.resume();
       request.on("end", () => {
@@ -234,6 +245,7 @@ describe("behaviour dispatch in a real browser", () => {
   it("ContactSectionConnected submit shows the toast", async () => {
     await withPage(async (page) => {
       await open(page, "/contact");
+      await page.waitForSelector("#connected-contact-name");
       await page.type("#connected-contact-name", "Synthetic Visitor");
       await page.click('[data-section-id="connected-contact"] button[type="submit"]');
       await poll("success toast", async () =>

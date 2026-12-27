@@ -35,6 +35,7 @@ export const PACKAGE_FILES = [
   "dist/dock",
   "dist/connectors",
   "dist/forms",
+  "dist/attestation",
   "dist/cli",
   "dist/templates",
   "README.md",
@@ -57,14 +58,15 @@ export const PACK_ALLOW_LIST = [
   /^dist\/react\/dock\/index\.(?:mjs|d\.ts)$/,
   /^dist\/connectors\/(?:testing\/)?index\.(?:mjs|d\.ts)$/,
   /^dist\/forms\/index\.(?:mjs|d\.ts)$/,
+  /^dist\/attestation\/(?:app-check\/)?index\.(?:mjs|d\.ts)$/,
   /^dist\/behaviors\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/index\.(?:mjs|d\.ts)$/,
   /^dist\/operations\/adapters\/node-(?:filesystem|process-executor)\.(?:mjs|d\.ts)$/,
   /^dist\/cli\/scaffold\.(?:mjs|d\.ts)$/,
   /^dist\/cli\/bin\/botanarede\.mjs$/,
   /^dist\/templates\/[a-z0-9-]+\.json$/,
-  // The render engine's browser runtime (content-hashed), its asset list and the site icon.
-  /^dist\/react\/render\/runtime\/(?:runtime\.[a-f0-9]{16}\.js|engine-assets\.json|icon\.svg)$/,
+  // The render engine's browser runtime and its attestation chunk (content-hashed), asset list and site icon.
+  /^dist\/react\/render\/runtime\/(?:(?:runtime|app-check)\.[a-f0-9]{16}\.js|engine-assets\.json|icon\.svg)$/,
   // The self-contained server engine (React pair inlined) and the generated engine-assets module.
   /^dist\/react\/render\/engine\/(?:index\.mjs|assets\.mjs|assets\.d\.ts)$/,
 ];
@@ -120,8 +122,12 @@ export function scanImplementationSignatures(path, text, packageDenylist = []) {
   // The manifest names build-only devDependencies (for example firebase-admin); only built code is scanned.
   if (!path.startsWith("dist/")) return errors;
   const label = path;
+  // The App Check adapter is browser code that loads its provider on demand: in that one module,
+  // `import("firebase/app")` is expected. A static import there, or any import elsewhere, is still a hit.
+  const scanned =
+    path === "dist/attestation/app-check/index.mjs" ? text.replace(/\bimport\(\s*"firebase\/app"\s*\)/g, "") : text;
   for (const { name, pattern } of IMPLEMENTATION_SIGNATURES) {
-    if (pattern.test(text)) errors.push(`${label}: implementation signature (${name})`);
+    if (pattern.test(scanned)) errors.push(`${label}: implementation signature (${name})`);
   }
   // The entry itself is never printed: the list is private.
   if (packageDenylist.some((entry) => new RegExp(`(?<![\\w$])${escapeRegExp(entry)}(?![\\w$])`).test(text))) {
@@ -357,6 +363,8 @@ async function main() {
       manifest.name + "/dock",
       manifest.name + "/connectors",
       manifest.name + "/connectors/testing",
+      manifest.name + "/attestation",
+      manifest.name + "/attestation/app-check",
     ];
     stage = "import core entries";
     importEntries(core);

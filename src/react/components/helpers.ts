@@ -5,9 +5,10 @@
  * These helpers detect component states (loading, empty, error, populated)
  * and provide CSS variable references for theme token styling.
  */
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CmsComponentProps } from "../../core/component-props.js";
 import type { BehaviorDispatchResult, BehaviorPayload } from "../../behaviors/dispatch.js";
+import type { FormOutcome } from "../../forms/submit-controller.js";
 
 // Re-export CmsComponentProps for component files
 export type { CmsComponentProps } from "../../core/component-props.js";
@@ -170,4 +171,40 @@ export async function dispatchWithWarning(
     );
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// Contact form
+//
+// How a contact section draws its declared form. The host renders it (the render
+// engine passes `DeclaredForm` from `/react` with its API client); the contact
+// sections hold no field list and no transport.
+// ---------------------------------------------------------------------------
+
+export interface ContactFormRequest {
+  /** Declaration name in the tenant schema (the section's `form` prop). */
+  readonly name: string;
+  /** Prefix of the field ids, unique on the page. */
+  readonly idPrefix: string;
+  readonly submitLabel: string;
+  readonly submittingLabel: string;
+  readonly successMessage: string;
+  /** When set, replaces the API's failure message and the default. */
+  readonly failureMessage?: string;
+  /** Called after each submit, for the section's toast. */
+  readonly onOutcome: (outcome: FormOutcome) => void;
+}
+
+export type ContactFormRenderer = (request: ContactFormRequest) => ReactNode;
+
+/** The declared form a section draws when its `form` prop is unset. */
+export function contactFormName(form: unknown): string {
+  return typeof form === "string" && form ? form : "contact";
+}
+
+/** The toast text and severity of an outcome. */
+export function contactToast({ kind, message }: FormOutcome) {
+  if (kind === "sent") return { message, severity: "success" as const };
+  if (kind === "failed") return { message, severity: "error" as const };
+  return { message: `Please fix: ${message}`, severity: "warning" as const };
 }

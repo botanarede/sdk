@@ -16,6 +16,7 @@ import {
 import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../../schema/tenant-config.js";
 import type { RevealValue } from "../../motion/index.js";
 import type { ApiHeaderNames } from "../../contracts/api-headers.js";
+import { AttestationConfigSchema, type AttestationConfig } from "../../attestation/index.js";
 import {
   RELEASE_MANIFEST_PATH,
   type ReleaseCacheClass,
@@ -130,6 +131,12 @@ export interface RenderInput {
    */
   readonly apiHeaders?: ApiHeaderNames;
   /**
+   * The attestation provider the browser runtime uses, written into every page payload. Public values only. Omitted:
+   * the payload has no `attestation` key and the runtime uses the development adapter, which a production server
+   * refuses. The provider's origins go in {@link RenderInput.cspOrigins}.
+   */
+  readonly attestation?: AttestationConfig;
+  /**
    * Files the site theme refers to (WOFF2 fonts, background images), supplied by the caller (the platform) at
    * content-addressed paths `/_cms/assets/<sha256>.<ext>` with `ext` one of `woff2`, `png`, `jpg`, `webp`. They become
    * release files with the `immutable` cache rule. The engine checks each path pattern, the SHA-256 of the content
@@ -155,6 +162,8 @@ export type RenderPageResult =
 
 export const RUNTIME_PATH_PATTERN = /^\/_cms\/static\/runtime\.([a-f0-9]{16})\.js$/;
 const ENGINE_FILE_PATH = /^\/(?:_cms\/static\/[A-Za-z0-9._-]+|icon\.svg)$/;
+/** A script named by its content hash: the runtime bundle and the chunks it loads on demand. */
+const HASHED_SCRIPT_PATH = /^\/_cms\/static\/[a-z-]+\.([a-f0-9]{16})\.js$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 /** An `https:` origin or path prefix: lowercase host (one optional leading `*.` label), optional port and path. */
 const CSP_ORIGIN =
@@ -342,9 +351,11 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   for (const file of input.engine.files) {
     if (!ENGINE_FILE_PATH.test(file.path))
       problems.push(problem("missing_engine_asset", `Engine file path is not allowed: ${file.path}`));
-    const hashed = RUNTIME_PATH_PATTERN.exec(file.path);
-    if (hashed && sha256Hex(file.content).slice(0, 16) !== hashed[1])
-      problems.push(problem("missing_engine_asset", "The runtime bundle does not match its content hash"));
+    const hashed = HASHED_SCRIPT_PATH.exec(file.path);
+    if (hashed && sha256Hex(file.content).slice(0, 16) !== hashed[1]) {
+      const what = RUNTIME_PATH_PATTERN.test(file.path) ? "The runtime bundle" : "An engine script";
+      problems.push(problem("missing_engine_asset", `${what} does not match its content hash`));
+    }
   }
   if (!input.engine.version) problems.push(problem("missing_engine_asset", "engine.version is empty"));
   if (input.engine.react !== undefined && input.engine.react !== serverReactDomVersion) {
@@ -360,6 +371,8 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   if (input.tagLoader !== undefined && (typeof input.tagLoader !== "string" || !TAG_LOADER.test(input.tagLoader)))
     problems.push(problem("invalid_tag_loader", "tagLoader is not an https URL"));
   for (const message of apiHeaderProblems(input.apiHeaders)) problems.push(problem("invalid_api_headers", message));
+  if (input.attestation !== undefined && !AttestationConfigSchema.safeParse(input.attestation).success)
+    problems.push(problem("invalid_attestation", "attestation is not a supported provider configuration"));
   const basePath = normalizeBasePath(input.basePath);
   if (!basePath.ok) problems.push(problem("invalid_base_path", basePath.message));
   problems.push(...assetProblems(input.assets));
@@ -493,6 +506,11 @@ function tagScript(prepared: Prepared): string {
 function apiHeadersOf(input: RenderInput): Pick<SitePayload, "apiHeaders"> {
   const names = input.apiHeaders;
   return names ? { apiHeaders: { attestation: names.attestation, tenantHost: names.tenantHost } } : {};
+}
+
+/** The payload's `attestation` field, or nothing: without the input the key is absent, so the bytes stay as before. */
+function attestationOf(input: RenderInput): Pick<SitePayload, "attestation"> {
+  return input.attestation ? { attestation: AttestationConfigSchema.parse(input.attestation) } : {};
 }
 
 /** The header's layout keys that are set; nothing when none is (the payload and the page stay as before). */
@@ -632,6 +650,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: payloadBindings(bound),
     ...apiHeadersOf(input),
+    ...attestationOf(input),
     ...basePathOf(prepared),
     ...motionOf(prepared),
   };
@@ -651,6 +670,7 @@ function notFoundHtml(prepared: Prepared): string {
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: [],
     ...apiHeadersOf(input),
+    ...attestationOf(input),
     ...basePathOf(prepared),
     ...motionOf(prepared),
   };
@@ -750,7 +770,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
         engineFile.path,
         engineFile.content,
         engineFile.type,
-        RUNTIME_PATH_PATTERN.test(engineFile.path) ? "immutable" : "page",
+        HASHED_SCRIPT_PATH.test(engineFile.path) ? "immutable" : "page",
       ),
     );
   }

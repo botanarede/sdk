@@ -8,6 +8,7 @@
  */
 import { createElement, Fragment, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import * as Components from "../components/index.js";
+import type { ContactFormRenderer } from "../components/index.js";
 import type { CmsComponentProps } from "../../core/component-props.js";
 import type { CmsApiClient } from "../../client/cms-api-client.js";
 import type { ResolutionPlan } from "../../resolution/index.js";
@@ -62,17 +63,16 @@ function componentMap(
     map.RadarSection = (props: CmsComponentProps) =>
       createElement(RadarSection, { basePath, ...props } as CmsComponentProps);
   }
-  // Pass api and apiConfigured to both contact form components for form submission.
+  // Both contact sections draw their declared form with `DeclaredForm`, and no form on a page without an API.
   // apiConfigured is true when thread payload.apiHeaders is present, false otherwise.
-  const ContactSection = map.ContactSection;
-  if (ContactSection) {
-    map.ContactSection = (props: CmsComponentProps) =>
-      createElement(ContactSection, { ...props, api, apiConfigured } as CmsComponentProps);
-  }
-  const ContactSectionConnected = map.ContactSectionConnected;
-  if (ContactSectionConnected) {
-    map.ContactSectionConnected = (props: CmsComponentProps) =>
-      createElement(ContactSectionConnected, { ...props, api, apiConfigured } as CmsComponentProps);
+  const renderForm: ContactFormRenderer | undefined = apiConfigured
+    ? (request) => createElement(DeclaredForm, { locale, ...request, api })
+    : undefined;
+  for (const name of ["ContactSection", "ContactSectionConnected"]) {
+    const Contact = map[name];
+    if (Contact) {
+      map[name] = (props: CmsComponentProps) => createElement(Contact, { ...props, renderForm } as CmsComponentProps);
+    }
   }
   return map;
 }

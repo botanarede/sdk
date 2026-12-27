@@ -210,13 +210,15 @@ export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocument
 
 /** The whole document tree. The server renders it with an empty head that the engine fills; the browser hydrates it. */
 export function SiteDocument(props: SiteDocumentProps & { readonly lang: string }): ReactNode {
+  // The page id is on every rendered page (the not-found page has no plan): the shared theme keys page-scoped rules on it.
+  const pageId = props.payload.plan?.pageId;
   return createElement(
     "html",
     { lang: props.lang, ...(props.payload.motion ? { "data-cms-motion": props.payload.motion } : {}) },
     createElement("head", null),
     createElement(
       "body",
-      null,
+      pageId ? { "data-cms-page": pageId } : null,
       createElement(SiteBody, {
         payload: props.payload,
         api: props.api,

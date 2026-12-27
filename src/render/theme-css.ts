@@ -1,7 +1,7 @@
 /**
  * The theme's CSS bytes, as one pure function. The engine writes them to `/_cms/theme.css` and every page links
- * that file. A page with a `pageBackgrounds` entry keeps its own override in a small inline `body` rule (the page
- * id attribute that would move it into the shared file is a later step). No framework, I/O, environment or clock.
+ * that file. A page with a `pageBackgrounds` entry carries its page id in the page's `data-cms-page` attribute, so
+ * its override lives here with the rest of the theme. No framework, I/O, environment or clock.
  */
 import { GENERIC_FONT_FAMILIES, SURFACE_COLOR_KEYS, type SiteSettings, type Theme } from "../schema/site-document.js";
 import type { SurfaceName } from "../schema/tenant-config.js";
@@ -51,24 +51,57 @@ function backgroundCss(background: Background, basePath: string): string {
 }
 
 /**
- * The body rule with the theme's font stack and the given background (the plain shorthand when there is none).
- * `reset` first clears every background longhand: the shared file already sets the site background on `body`, so a
- * page override must reset the properties it does not set itself (attachment, position) or the site's would leak in.
+ * A page id as a CSS string: letters, digits, `_` and `-` stay readable, every other code point is a hex escape.
+ * A page id is document data, so it must not be able to end the attribute selector and open a rule.
  */
-function bodyCss(site: SiteSettings, background: Background | undefined, basePath: string, reset = false): string {
+function cssString(value: string): string {
+  let escaped = "";
+  for (const character of value) {
+    const code = character.codePointAt(0)!;
+    escaped += /^[A-Za-z0-9_-]$/.test(character) ? character : `\\${code.toString(16)} `;
+  }
+  return escaped;
+}
+
+/** The selector of the page's own background rule; the page id is an attribute on the page's `<body>`. */
+function pageSelector(pageId: string): string {
+  return `body[data-cms-page="${cssString(pageId)}"]`;
+}
+
+/**
+ * The body declarations with the theme's font stack and the given background (the plain shorthand when there is
+ * none). `reset` first clears every background longhand: the shared file already sets the site background on
+ * `body`, so a page override must reset the properties it does not set itself (attachment, position) or the site's
+ * would leak in.
+ */
+function bodyDeclarations(
+  site: SiteSettings,
+  background: Background | undefined,
+  basePath: string,
+  reset = false,
+): string {
   const bodyFont = site.theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
   // shortcut: the plain `background` shorthand stays when no image is set (byte-identical output); drop it once a release may change bytes.
   const backgroundRule = background
     ? backgroundCss(background, basePath)
     : "background:var(--cms-color-bg);color:var(--cms-color-text)";
-  return `body{margin:0;font-family:${bodyFont};${reset ? "background:var(--cms-color-bg);" : ""}${backgroundRule}}`;
+  return `margin:0;font-family:${bodyFont};${reset ? "background:var(--cms-color-bg);" : ""}${backgroundRule}`;
+}
+
+function bodyCss(site: SiteSettings, background: Background | undefined, basePath: string): string {
+  return `body{${bodyDeclarations(site, background, basePath)}}`;
+}
+
+/** One page's background rule, keyed by the page id attribute every rendered page carries. */
+function pageBackgroundRule(site: SiteSettings, pageId: string, background: Background, basePath: string): string {
+  return `${pageSelector(pageId)}{${bodyDeclarations(site, background, basePath, true)}}`;
 }
 
 /**
  * The complete shared theme stylesheet: colour tokens as CSS variables, then, only for the theme fields the site
- * sets, `@font-face` rules, font, second-accent and background tokens, one scoped rule per used surface, and the
- * motion rules. A page's `pageBackgrounds` entry is not in this file: it stays on that page until the page id
- * attribute can carry it (see {@link pageBackgroundCss}).
+ * sets, `@font-face` rules, font, second-accent and background tokens, one scoped rule per used surface, one
+ * page-id-keyed rule per `pageBackgrounds` entry, and the motion rules. A page without an entry keeps the site
+ * background; the not-found page has no page id and keeps it too.
  *
  * The fourth argument is the base path used to prefix URLs in the stylesheet.
  */
@@ -141,17 +174,10 @@ export function themeCss(
     );
     return `[data-cms-surface="${name}"]{${[...variables, "background-color:var(--cms-color-bg)", "color:var(--cms-color-text)"].join(";")}}`;
   });
-  return `${faces.join("")}:root{${declarations.join(";")}}${bodyCss(site, theme?.background, basePath)}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
-}
-
-/**
- * A page's own background rule when `site.theme.pageBackgrounds` names it, otherwise `undefined`. It stays inline
- * in that page's HTML: the shared file has no page id to key it on. The rule repeats the body defaults so the
- * page keeps the bytes it had when the whole theme was inline.
- */
-export function pageBackgroundCss(site: SiteSettings, pageId: string | undefined, basePath = "/"): string | undefined {
-  if (pageId === undefined) return undefined;
-  const entries = site.theme?.pageBackgrounds;
-  if (!entries || !Object.hasOwn(entries, pageId)) return undefined;
-  return bodyCss(site, entries[pageId], basePath, true);
+  // Sorted by id so the file is canonical even when the stored record's key order is not.
+  const pageBackgrounds = Object.entries(theme?.pageBackgrounds ?? {})
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([pageId, background]) => pageBackgroundRule(site, pageId, background, basePath))
+    .join("");
+  return `${faces.join("")}:root{${declarations.join(";")}}${bodyCss(site, theme?.background, basePath)}${pageBackgrounds}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
 }

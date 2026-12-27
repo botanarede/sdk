@@ -1,7 +1,7 @@
 /**
- * Per-page background (`site.theme.pageBackgrounds`): a page with an entry carries that background in its own HTML,
- * every other page is unchanged, bad keys and missing assets are render problems, and a document without the field
- * renders byte for byte as before. Synthetic data and synthetic image bytes only.
+ * Per-page background (`site.theme.pageBackgrounds`): every rendered page carries its page id, and the shared
+ * `/_cms/theme.css` selects the page's override by that id. An entry changes only the theme file and the manifest,
+ * never a page's HTML. Bad keys and missing assets are render problems. Synthetic data and image bytes only.
  */
 import { describe, expect, it } from "vitest";
 import { renderPage, renderRelease, type RenderInput } from "../../src/react/render/index.js";
@@ -32,8 +32,15 @@ function filesOf(input: RenderInput) {
   return new Map(result.files.map((file) => [file.path, text(file.content)]));
 }
 
-const bodyRule = (html: string) => /body\{margin:0;[^}]*\}/.exec(html)![0];
 const themeCss = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
+
+/** The one rule of a page id selector in the shared theme file. */
+function pageRule(css: string, pageId: string): string {
+  const selector = `body[data-cms-page="${pageId}"]`;
+  const start = css.indexOf(selector);
+  if (start < 0) throw new Error(`no rule for ${selector}`);
+  return css.slice(start, css.indexOf("}", start) + 1);
+}
 
 function problemsOf(input: RenderInput) {
   const result = renderRelease(input);
@@ -46,32 +53,35 @@ describe("page with and without an override", () => {
   const files = filesOf(input);
   const baseline = filesOf(withBackgrounds(undefined));
 
-  it("the page with an entry carries its own background, with colors.bg as the fallback", () => {
-    expect(bodyRule(files.get("/menu.html")!)).toBe(
-      `body{margin:0;font-family:var(--cms-font-body, system-ui,sans-serif);background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${PAGE_IMAGE.path}");background-size:contain;background-repeat:repeat-x}`,
+  it("emits the page's own background in the shared theme file, with colors.bg as the fallback", () => {
+    expect(pageRule(themeCss(files), "menu")).toBe(
+      `body[data-cms-page="menu"]{margin:0;font-family:var(--cms-font-body, system-ui,sans-serif);background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${PAGE_IMAGE.path}");background-size:contain;background-repeat:repeat-x}`,
     );
+    expect(files.get("/menu.html")).toContain('<body data-cms-page="menu">');
   });
 
   it("the entry replaces the site background: no property of it leaks into the page", () => {
-    const rule = bodyRule(files.get("/menu.html")!);
+    const rule = pageRule(themeCss(files), "menu");
     expect(rule).not.toContain(BACKGROUND_IMAGE.path);
     expect(rule).not.toContain("background-attachment");
     expect(rule).not.toContain("background-position");
   });
 
-  it("every other page and the not-found page are byte-identical to the render without the field", () => {
-    for (const [path, html] of baseline) {
-      // The manifest lists each file's hash, so it differs by exactly the page that changed.
-      if (path === "/menu.html" || path === "/cms-release.json") continue;
-      expect(files.get(path), path).toBe(html);
+  it("a page id attribute is on every page, and none is on the not-found page", () => {
+    for (const page of themedDocument().tenant.pages) {
+      const path = page.route === "/" ? "/index.html" : `${page.route}.html`;
+      expect(files.get(path), path).toContain(`<body data-cms-page="${page.id}">`);
     }
-    expect(files.get("/menu.html")).not.toBe(baseline.get("/menu.html"));
-    expect(bodyRule(themeCss(files))).toContain(`url("${BACKGROUND_IMAGE.path}")`);
+    expect(files.get("/404.html")).not.toContain("data-cms-page");
   });
 
-  it("only the style text of the page changes, and the security headers and script hashes stay", () => {
-    const strip = (html: string) => html.replace(/<style>[^<]*<\/style>/g, "");
-    expect(strip(files.get("/menu.html")!)).toBe(strip(baseline.get("/menu.html")!));
+  it("only the theme file changes: every page, the not-found page and the headers are byte-identical", () => {
+    for (const [path, content] of baseline) {
+      // The manifest lists the theme file's new hash; the HTML pages do not change at all.
+      if (path === "/_cms/theme.css" || path === "/cms-release.json") continue;
+      expect(files.get(path), path).toBe(content);
+    }
+    expect(themeCss(files)).not.toBe(themeCss(baseline));
     const a = renderRelease(input);
     const b = renderRelease(withBackgrounds(undefined));
     if (!a.ok || !b.ok) throw new Error("expected releases");
@@ -83,12 +93,25 @@ describe("page with and without an override", () => {
     const plain = withBackgrounds({ lunch: { image: "https://images.example.test/p.webp" } }, () =>
       fixture("tenant-a"),
     );
-    const html = filesOf(plain).get("/lunch.html")!;
-    expect(bodyRule(html)).toBe(
-      'body{margin:0;font-family:system-ui,sans-serif;background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("https://images.example.test/p.webp")}',
+    const files = filesOf(plain);
+    expect(pageRule(themeCss(files), "lunch")).toBe(
+      'body[data-cms-page="lunch"]{margin:0;font-family:system-ui,sans-serif;background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("https://images.example.test/p.webp")}',
     );
+    const html = files.get("/lunch.html")!;
     const page = renderPage(plain, "/lunch");
     expect(page.ok && page.html).toBe(html);
+  });
+
+  it("the page id cannot escape the attribute selector", () => {
+    const document = themedDocument();
+    const page = document.tenant.pages.find((candidate: any) => candidate.route === "/menu");
+    page.id = 'bad"];background:red;/*';
+    document.site.theme.pageBackgrounds = { [page.id]: { image: PAGE_IMAGE.path } };
+    const files = filesOf(inputFor("tenant-a", { document, assets }));
+    const css = themeCss(files);
+    expect(css).not.toContain('bad"]');
+    expect(css).toContain('body[data-cms-page="bad\\22 \\5d \\3b background\\3a red\\3b \\2f \\2a "]');
+    expect(files.get("/menu.html")).toContain('data-cms-page="bad&quot;];background:red;/*"');
   });
 });
 
@@ -177,14 +200,14 @@ const hashesWithoutMarker = (files: readonly { path: string; content: Uint8Array
   );
 
 describe("golden: a document without the field keeps the accepted page bytes", () => {
-  // SHA-256 of each page of the themed synthetic document, taken after the theme CSS moved to its own file.
+  // Re-taken after every page gained its `data-cms-page` attribute; the not-found page has none and keeps its bytes.
   const HASHES_0_1_2 = {
     "/404.html": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
-    "/contact.html": "ef068e616345d87cc445d379428cf0a653c0fd85097bcf59894ba106a838f6e7",
-    "/index.html": "8c2d2716079ddf67fb3e36914996414e0c1ca1c23a5f32a7ea0201b6e1fcb654",
-    "/lunch.html": "0ed7cf4f77b970fda2caa299a190adafc9c38c451d4c6c52f185dea6af6ffd50",
-    "/members.html": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
-    "/menu.html": "eb421d05c39069e97ead78e15d6ce1824a2def50896da45f7a8cd934e61c1944",
+    "/contact.html": "590334a35ffe434f3ed528347d4083a668140bb05cd8c7cc1b3306d0b1c960ac",
+    "/index.html": "d4d751d4d6217ac40ce7c229f101d01cea242b2c7c3d0447851f2a3126b787ef",
+    "/lunch.html": "131a2f499dbe3aa3160c073439200239953e05875ac8f7d2a40d9fda19fd05b1",
+    "/members.html": "488a90610216303bb450b33e2fb56ba748c078f12c44ba73d4c21ad170016759",
+    "/menu.html": "c8541ae61ea5efa1c9af72ef7b6f57efe354ab8e7f6c3cb259254d1d7cae7bfd",
   };
 
   it("every page of the themed document has the accepted bytes when the field is absent", () => {
@@ -194,10 +217,9 @@ describe("golden: a document without the field keeps the accepted page bytes", (
     expect(hashes).toEqual(HASHES_0_1_2);
   });
 
-  it("an entry for one page changes the bytes of that page only", () => {
+  it("an entry for one page changes no page's bytes", () => {
     const result = renderRelease(withBackgrounds({ menu: { image: PAGE_IMAGE.path } }));
     if (!result.ok) throw new Error(JSON.stringify(result.problems));
-    const hashes = hashesWithoutMarker(result.files);
-    expect({ ...hashes, "/menu.html": HASHES_0_1_2["/menu.html"] }).toEqual(HASHES_0_1_2);
+    expect(hashesWithoutMarker(result.files)).toEqual(HASHES_0_1_2);
   });
 });

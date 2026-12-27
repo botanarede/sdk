@@ -18,11 +18,12 @@ describe("renderRelease standalone option", () => {
     const cspOrigins = CSP_ORIGINS_PRE_SPLIT;
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
       // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`.
-      "3b5b6abce9b5937537456f42c95d1180c301c3547a814ba1e4fc50b739ab62fc",
+      // Re-taken after every page gained its page id attribute.
+      "94429d53bd317336aff6a5bc8c79a5e4f4c84ea3124d6f4b1e1dec410712311f",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
-      // Re-taken for the same shared-theme change.
-      "ac45a9cdf2532f18aa548358d294add4ca0df1cefee2dc9603e9b72414bd124b",
+      // Re-taken for the same shared-theme change and the page id attribute.
+      "3f7dd20736bd3b4920354a5a39709f6dfd8a52b47991675ea4b61001e66145a8",
     );
   });
 

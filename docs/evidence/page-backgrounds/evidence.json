@@ -1,0 +1,28 @@
+[
+  {
+    "page": "home",
+    "url": "http://127.0.0.1:4173/",
+    "title": "Two-page background demo",
+    "pageId": "home",
+    "backgroundImage": "url(\"https://placehold.co/1200x800/f4a261/1f2933/png?text=HOME\")",
+    "backgroundSize": "cover",
+    "sampledBackgroundPixels": {
+      "center": "rgb(244, 162, 97)",
+      "bottom": "rgb(244, 162, 97)"
+    },
+    "screenshot": "home.png"
+  },
+  {
+    "page": "about",
+    "url": "http://127.0.0.1:4173/about",
+    "title": "About page | Two-page background demo",
+    "pageId": "about",
+    "backgroundImage": "url(\"https://placehold.co/1200x800/2a9d8f/ffffff/png?text=ABOUT\")",
+    "backgroundSize": "cover",
+    "sampledBackgroundPixels": {
+      "center": "rgb(42, 157, 143)",
+      "bottom": "rgb(42, 157, 143)"
+    },
+    "screenshot": "about.png"
+  }
+]

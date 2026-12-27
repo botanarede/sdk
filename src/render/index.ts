@@ -14,6 +14,8 @@ export { checkExportConfig, checkRedirects, logoOnlyProblems, SAFE_ROUTE_PATTERN
 export type { ExportProblem } from "./export-checks.js";
 export { sha256Hex, cspHash, canonicalJson } from "./hash.js";
 export { THEME_CSS_PATH, themeCss } from "./theme-css.js";
+export { THEME_FIELD_CLASSES } from "../schema/index.js";
+export type { ThemeField, ThemeFieldClass } from "../schema/index.js";
 export type { SitePayload, PayloadBinding } from "./site-payload.js";
 export {
   parityExtract,

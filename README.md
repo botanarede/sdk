@@ -136,13 +136,21 @@ its own `width` (`min(width, 100% - 2rem)`) inside the column, so with a content
 with the sections.
 
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
-entries. A page with an entry carries that background in its own HTML (its `body` rule uses the page entry instead of
-the site `background`, and `colors.bg` stays the fallback colour); every other page, the not-found page included,
-carries the site `background` or none, byte for byte as before. There is no "no background" value: a page that should
-show no image gets none by not being listed while the site sets no `background`. A key that is not a page `id` of the
-document is an `invalid_document` render problem (path `site.theme.pageBackgrounds.<key>`), and an image that is an
-asset path and was not supplied in `assets` is `theme_asset_missing` (path `site.theme.pageBackgrounds.<pageId>.image`).
-The engine checks that the document is consistent; who may set a page background is decided by the platform.
+entries. Every rendered page carries its id in `data-cms-page` on `<body>`, and `/_cms/theme.css` selects the page's
+override with `body[data-cms-page="<id>"]` (the `body` rule uses the page entry instead of the site `background`, and
+`colors.bg` stays the fallback colour). A page without an entry, the not-found page included, carries the site
+`background` or none. Adding, changing or removing an entry changes only the theme file and the release manifest: no
+page's HTML changes, so a background can ship as a theme-only release. There is no "no background" value: a page that
+should show no image gets none by not being listed while the site sets no `background`. A key that is not a page `id`
+of the document is an `invalid_document` render problem (path `site.theme.pageBackgrounds.<key>`), and an image that
+is an asset path and was not supplied in `assets` is `theme_asset_missing` (path
+`site.theme.pageBackgrounds.<pageId>.image`). The engine checks that the document is consistent; who may set a page
+background is decided by the platform.
+
+The theme contract is classified once, in the frozen `THEME_FIELD_CLASSES` export (root and `@botanarede/sdk/render`):
+`token` fields (`fontFaces`, `fonts`, `background`, `pageBackgrounds`, `surfaces`, `hero`, `layout`) change only the
+shared CSS file, while `structural` fields (`header`, `footer`, `motion`) also change page markup and need a full
+render. A theme field added to the schema without a class fails the SDK's contract tests.
 
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The

@@ -23,7 +23,7 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 
 ## Entry points
 
-Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
+Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 `./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
@@ -54,6 +54,7 @@ src/
 ├── dock/         # framework-free dock core: store, keymap, markup, schemas
 ├── connectors/   # connector contracts and conformance kits (connectors/testing)
 ├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
+├── design/       # strict design patch, source-adapter port and structured-tree adapter
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
 scripts/          # build helpers and verify-* gates

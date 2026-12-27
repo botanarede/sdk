@@ -10,6 +10,7 @@ export const ENTRY_PATHS = {
   interactions: "src/interactions/index.ts",
   motion: "src/motion/index.ts",
   deploy: "src/deploy/index.ts",
+  design: "src/design/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
   components: "src/react/components/index.ts",
@@ -30,6 +31,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/interactions": "interactions",
   "@botanarede/sdk/motion": "motion",
   "@botanarede/sdk/deploy": "deploy",
+  "@botanarede/sdk/design": "design",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
   "@botanarede/sdk/react/components": "components",
@@ -296,15 +298,15 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   // no other entry reaches the engine or the helpers.
   // Deploy is a leaf that may import only contracts; no other entry may import deploy.
   const rules = [
-    ["root", ["react", "theme", "components", "operations", "cli", "render", "reactRender"]],
-    ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender"]],
-    ["react", ["theme", "components", "operations", "cli", "render", "reactRender"]],
-    ["theme", ["root", "contracts", "react", "components", "operations", "cli", "render", "reactRender"]],
-    ["components", ["react", "theme", "operations", "cli", "render", "reactRender"]],
-    ["operations", ["react", "theme", "components", "cli", "render", "reactRender"]],
-    ["cli", ["react", "theme", "components", "render", "reactRender"]],
-    ["render", ["operations", "cli", "reactRender"]],
-    ["reactRender", ["operations", "cli", "deploy"]],
+    ["root", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "design"]],
+    ["contracts", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender", "design"]],
+    ["react", ["theme", "components", "operations", "cli", "render", "reactRender", "design"]],
+    ["theme", ["root", "contracts", "react", "components", "operations", "cli", "render", "reactRender", "design"]],
+    ["components", ["react", "theme", "operations", "cli", "render", "reactRender", "design"]],
+    ["operations", ["react", "theme", "components", "cli", "render", "reactRender", "design"]],
+    ["cli", ["react", "theme", "components", "render", "reactRender", "design"]],
+    ["render", ["operations", "cli", "reactRender", "design"]],
+    ["reactRender", ["operations", "cli", "deploy", "design"]],
     // Deploy isolation: no other entry may import deploy.
     ["root", ["deploy"]],
     ["contracts", ["deploy"]],
@@ -314,29 +316,90 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["operations", ["deploy"]],
     ["cli", ["deploy"]],
     ["render", ["deploy"]],
+    // Design is a leaf: no other entry may import it.
+    ["root", ["design"]],
+    ["contracts", ["design"]],
+    ["react", ["design"]],
+    ["theme", ["design"]],
+    ["components", ["design"]],
+    ["operations", ["design"]],
+    ["cli", ["design"]],
+    ["render", ["design"]],
+    ["reactRender", ["design"]],
+    ["behaviors", ["design"]],
+    ["interactions", ["design"]],
+    ["motion", ["design"]],
+    ["dock", ["design"]],
+    ["forms", ["design"]],
+    ["connectors", ["design"]],
     // Deploy is a leaf that may import only contracts; no other entry may import deploy.
-    ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender"]],
+    ["deploy", ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender", "design"]],
+    // Design may import zod, the schema and the registry (checked as a leaf below); it never reaches an
+    // optional entry. It may reach the root graph only transitively through the schema and registry.
+    [
+      "design",
+      [
+        "contracts",
+        "react",
+        "theme",
+        "components",
+        "operations",
+        "cli",
+        "render",
+        "reactRender",
+        "deploy",
+        "behaviors",
+        "interactions",
+        "motion",
+        "dock",
+        "forms",
+        "connectors",
+      ],
+    ],
     // Behaviours is the framework-free core: it may reach the root graph and contracts
     // (checked as a leaf below), never a framework adapter or local tooling.
-    ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
+    ["behaviors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
     ["contracts", ["behaviors"]],
     ["deploy", ["behaviors"]],
     // Interactions is a framework-free leaf: it imports only DOM types and itself,
     // never a framework adapter, root graph or local tooling.
     [
       "interactions",
-      ["root", "react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "behaviors"],
+      [
+        "root",
+        "react",
+        "theme",
+        "components",
+        "operations",
+        "cli",
+        "render",
+        "reactRender",
+        "deploy",
+        "behaviors",
+        "design",
+      ],
     ],
     // Motion is a framework-free core: it may reach the root graph (types) and nothing else (checked as a leaf below).
     [
       "motion",
-      ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "interactions"],
+      [
+        "react",
+        "theme",
+        "components",
+        "operations",
+        "cli",
+        "render",
+        "reactRender",
+        "deploy",
+        "interactions",
+        "design",
+      ],
     ],
     // Dock, forms and connectors are framework-free entries: never a framework adapter,
     // local tooling or deploy.
-    ["dock", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
-    ["forms", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
-    ["connectors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy"]],
+    ["dock", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
+    ["forms", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
+    ["connectors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -376,6 +439,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   errors.push(...(await verifyInteractionsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyMotionLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyDesignLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
   return [...new Set(errors)].sort();
@@ -519,6 +583,34 @@ async function verifyDeployLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`deploy leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`deploy leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Design leaf rule: `src/design` imports only `zod`, `src/schema`, `src/registry` and itself, and holds
+ * no I/O: no `fetch`, no `node:` built-in, no environment read.
+ */
+async function verifyDesignLeaf(projectRoot, files) {
+  const errors = [];
+  const designRoot = resolve(projectRoot, "src/design");
+  const allowedRoots = ["src/design", "src/schema", "src/registry"].map((path) => resolve(projectRoot, path));
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(designRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !allowedRoots.some((root) => isInside(root, target))) {
+        errors.push(`design leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`design leaf rule: ${label} calls fetch`);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`design leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`design leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

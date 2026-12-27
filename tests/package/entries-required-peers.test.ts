@@ -15,6 +15,7 @@ const ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ["@botanarede/sdk", "ok"],
   ["@botanarede/sdk/contracts", "ok"],
   ["@botanarede/sdk/deploy", "ok"],
+  ["@botanarede/sdk/design", "ok"],
   ["@botanarede/sdk/behaviors", "ok"],
   ["@botanarede/sdk/interactions", "ok"],
   ["@botanarede/sdk/motion", "ok"],

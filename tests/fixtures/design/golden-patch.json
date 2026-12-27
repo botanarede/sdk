@@ -1,0 +1,19 @@
+{
+  "operations": [
+    {
+      "op": "theme.setToken",
+      "token": "bg",
+      "value": "#ffffff"
+    },
+    {
+      "op": "section.setProps",
+      "pageId": "home",
+      "sectionId": "intro",
+      "props": {
+        "heading": "Synthetic heading",
+        "paragraphs": ["A synthetic paragraph for the adapter."],
+        "imagePosition": "left"
+      }
+    }
+  ]
+}

@@ -74,6 +74,8 @@ describe("pack allow-list and implementation signatures", () => {
     "dist/build-site-AbC123.mjs",
     "dist/contracts/index.mjs",
     "dist/contracts/index.d.ts",
+    "dist/design/index.mjs",
+    "dist/design/index.d.ts",
     "dist/behaviors/index.mjs",
     "dist/behaviors/index.d.ts",
     "dist/react/index.mjs",

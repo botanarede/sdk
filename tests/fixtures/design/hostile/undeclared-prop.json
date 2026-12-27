@@ -1,0 +1,6 @@
+{
+  "type": "HeroCarousel",
+  "props": {
+    "notAProp": true
+  }
+}

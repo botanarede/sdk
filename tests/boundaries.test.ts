@@ -12,6 +12,7 @@ const defaultEntries: Record<string, string> = {
   "src/contracts/index.ts": "export {};\n",
   "src/behaviors/index.ts": "export {};\n",
   "src/deploy/index.ts": "export {};\n",
+  "src/design/index.ts": "export {};\n",
   "src/react/components/index.ts": "export {};\n",
   "src/operations/index.ts": "export {};\n",
   "src/cli/index.ts": "export {};\n",
@@ -64,6 +65,15 @@ describe("public entry dependency boundaries", () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("src/core/index.ts -> src/operations/index.ts");
+  });
+
+  it("prevents the root entry from reaching design", async () => {
+    const result = await runFixture({
+      "src/core/index.ts": 'export * from "../design/index.js";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("src/core/index.ts -> src/design/index.ts");
   });
 
   it("catches transitive React imports of the operations entry", async () => {
@@ -284,6 +294,32 @@ describe("render engine boundary", () => {
     const result = await runFixture({ "src/core/index.ts": 'export * from "../render/index.js";\n' });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("root entry reaches a forbidden optional entry");
+  });
+});
+
+describe("design entry boundary", () => {
+  it("allows zod, schema and registry imports", async () => {
+    const result = await runFixture({
+      "src/design/index.ts":
+        'import { z } from "zod";\nimport { token } from "../schema/token.js";\nimport { contract } from "../registry/contract.js";\nexport const value = [z, token, contract];\n',
+      "src/schema/token.ts": 'export const token = "bg";\n',
+      "src/registry/contract.ts": "export const contract = true;\n",
+    });
+
+    expect(result.status).toBe(0);
+  });
+
+  it("rejects fetch, node built-ins, environment reads and optional entries", async () => {
+    const result = await runFixture({
+      "src/design/index.ts":
+        'import { readFileSync } from "node:fs";\nimport "../connectors/index.js";\nconst key = process.env.KEY;\nexport const load = () => fetch("/design");\nexport const value = [readFileSync, key];\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("design leaf rule: src/design/index.ts calls fetch");
+    expect(result.stderr).toContain("design leaf rule: src/design/index.ts imports a node: built-in");
+    expect(result.stderr).toContain("design leaf rule: src/design/index.ts reads the environment");
+    expect(result.stderr).toContain("design entry reaches a forbidden optional entry");
   });
 });
 

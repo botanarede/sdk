@@ -24,6 +24,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings    |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
+| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter            |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                              |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
 | `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow      |

@@ -25,6 +25,12 @@ export const PhotoGalleryContract: ComponentContract = freeze({
     sections: z.array(GallerySectionSchema).optional(),
     initialVisibleCount: z.number().optional(),
     columns: z.number().int().min(1).max(6).optional(),
+    /** Space between thumbnails: `none` 0, `sm` 0.25rem, `md` 0.5rem (the default). */
+    gap: z.enum(["none", "sm", "md"]).optional(),
+    /** Rounded thumbnail corners; absent keeps them rounded. */
+    rounded: z.boolean().optional(),
+    /** Thumbnail shape; `auto` keeps the original fixed height. */
+    aspect: z.enum(["auto", "square", "portrait", "landscape"]).optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
@@ -34,5 +40,8 @@ export const PhotoGalleryContract: ComponentContract = freeze({
     "sections[].images[].src": { kind: "image", layer: "content" },
     "sections[].images[].thumb": { kind: "image", layer: "content" },
     initialVisibleCount: { kind: "number", layer: "behaviour" },
+    gap: { kind: "enum", layer: "appearance" },
+    rounded: { kind: "boolean", layer: "appearance" },
+    aspect: { kind: "enum", layer: "appearance" },
   },
 });

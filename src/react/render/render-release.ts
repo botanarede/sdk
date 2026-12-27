@@ -433,6 +433,24 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
               ),
             );
         }
+        // A component can name a theme surface in its own props: FloatingContact's button, or ItemShowcase's list card.
+        const componentSurface =
+          instance.componentType === "FloatingContact" && typeof instance.props.surface === "string"
+            ? { name: instance.props.surface as SurfaceName, field: "surface" }
+            : instance.componentType === "ItemShowcase" && typeof instance.props.cardSurface === "string"
+              ? { name: instance.props.cardSurface as SurfaceName, field: "cardSurface" }
+              : undefined;
+        if (componentSurface) {
+          usedSurfaces.add(componentSurface.name);
+          if (!document.site.theme?.surfaces?.[componentSurface.name])
+            problems.push(
+              problem(
+                "theme_surface_undefined",
+                "The component names a surface the theme does not define",
+                `${page.route} ${instance.sectionId} ${componentSurface.field}`,
+              ),
+            );
+        }
         if (!instance.binding) continue;
         const path = `${page.route} ${instance.sectionId}`;
         const binding = instance.binding as DataBinding;
@@ -514,11 +532,14 @@ function attestationOf(input: RenderInput): Pick<SitePayload, "attestation"> {
 }
 
 /** The header's layout keys that are set; nothing when none is (the payload and the page stay as before). */
-function headerLayoutOf(header: { logoSize?: string; nav?: string; navAlign?: string } | undefined) {
+function headerLayoutOf(
+  header: { logoSize?: string; nav?: string; navAlign?: string; menuButton?: string } | undefined,
+) {
   const layout = {
     ...(header?.logoSize ? { logoSize: header.logoSize } : {}),
     ...(header?.nav ? { nav: header.nav } : {}),
     ...(header?.navAlign ? { navAlign: header.navAlign } : {}),
+    ...(header?.menuButton ? { menuButton: header.menuButton } : {}),
   } as NonNullable<SitePayload["chrome"]["headerLayout"]>;
   return Object.keys(layout).length > 0 ? { headerLayout: layout } : {};
 }
@@ -536,6 +557,7 @@ function chromeOf(document: SiteDocument): SitePayload["chrome"] {
     ...(site.theme?.header?.surface ? { headerSurface: site.theme.header.surface } : {}),
     ...headerLayoutOf(site.theme?.header),
     ...(site.theme?.footer?.surface ? { footerSurface: site.theme.footer.surface } : {}),
+    ...(site.theme?.footer?.layout ? { footerLayout: site.theme.footer.layout } : {}),
   };
 }
 

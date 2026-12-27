@@ -19,7 +19,6 @@ const ALLOWED: Readonly<Record<string, readonly ("key-compare" | "timer" | "list
   "contact-tabs.tsx": ["key-compare", "listener"],
   "hero-carousel.tsx": ["key-compare"],
   "menu-display.tsx": ["key-compare"],
-  "menu-list.tsx": ["key-compare"],
   "section-dialog.tsx": ["listener"],
 };
 

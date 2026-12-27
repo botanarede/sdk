@@ -1,7 +1,7 @@
 /**
- * Tests for the validated template: `hello-world.json` is the only template, a logo-only site
- * document with the Bota na Rede logo. It passes the site-document schema, the default v1 Component Registry, the
- * export checks and the logo-only rules.
+ * Tests for the validated template: `hello-world.json` is the only template. It is a full synthetic site that
+ * exercises the layout components and their options, and it passes the site-document schema, the default v1 Component
+ * Registry and the export checks.
  *
  * Also covers process-level script validation (exit codes, error output).
  */
@@ -16,7 +16,7 @@ import {
   SiteDocumentSchema,
   V1_COMPONENT_CONTRACTS,
 } from "../../src/core/index.js";
-import { checkExportConfig, logoOnlyProblems } from "../../src/render/index.js";
+import { checkExportConfig } from "../../src/render/index.js";
 
 const TEMPLATES_DIR = resolve(__dirname, "../../src/templates");
 const PROJECT_ROOT = resolve(__dirname, "../..");
@@ -42,16 +42,47 @@ describe("hello-world.json template", () => {
     expect(result.valid).toBe(true);
   });
 
-  it("passes the export checks and the logo-only rules", () => {
+  it("passes the export checks", () => {
     expect(checkExportConfig(template, template.tenant.tenantId)).toEqual([]);
-    expect(logoOnlyProblems(template)).toEqual([]);
   });
 
-  it("embeds the logo as a PNG with alt text, and names no host", () => {
-    expect(template.site.logo.url.startsWith("data:image/png;base64,")).toBe(true);
-    expect(template.site.logo.alt).toBe("Bota na Rede");
+  it("embeds a synthetic logo with alt text, and names no host", () => {
+    expect(template.site.logo.url.startsWith("data:image/svg+xml,")).toBe(true);
+    expect(template.site.logo.alt).toBe("Hello, world");
     expect(template.site.baseUrl).toBe("https://example.com");
     expect(template.site.host).toBeUndefined();
+  });
+
+  it("exercises the showcase, the new option props and the theme layout options", () => {
+    const home = template.tenant.pages[0].sections;
+    const faq = template.tenant.pages[1].sections;
+    const byType = (sections: Array<{ type: string; props: Record<string, any> }>, type: string) =>
+      sections.find((section) => section.type === type)!;
+    expect(byType(home, "ItemShowcase").props.fieldMap.title).toBe("name");
+    expect(byType(home, "PhotoGallery").props).toMatchObject({ gap: "sm", rounded: true, aspect: "landscape" });
+    expect(byType(home, "EventGrid").props).toMatchObject({
+      metaLayout: "stacked",
+      cardSize: "wide",
+      imageAspect: "portrait",
+      timeZone: "America/New_York",
+      locale: "en-US",
+      ticketLabel: "Reserve a place",
+      ticketButton: "block",
+    });
+    expect(byType(home, "TextMedia").props).toMatchObject({ columns: "1:1", align: "start", mediaSide: "end" });
+    expect(home.find((section: { id: string }) => section.id === "lunch")!.props).toMatchObject({
+      mediaSide: "start",
+      columns: "1:1",
+    });
+    const faqCtas = faq.filter((section: { type: string }) => section.type === "CtaBanner");
+    expect(faqCtas.map((section: { props: { layout: string } }) => section.props.layout)).toEqual(["split", "strip"]);
+    expect(byType(faq, "FaqAccordion").props).toMatchObject({ variant: "cards", defaultOpen: "all" });
+    expect(byType(home, "FloatingContact").props).toMatchObject({ size: "lg", surface: "primary" });
+    expect(byType(home, "ItemShowcase").props.cardSurface).toBe("light");
+    expect(template.site.theme.header.menuButton).toBe("icon");
+    expect(template.site.theme.hero).toMatchObject({ arrows: "light", titleSize: "md" });
+    expect(template.site.theme.footer.layout).toBe("three");
+    expect(template.site.footer.logo).toMatchObject({ alt: "Hello, world" });
   });
 });
 

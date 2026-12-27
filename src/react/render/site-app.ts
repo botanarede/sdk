@@ -204,7 +204,13 @@ export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocument
       closeLabel: chrome.closeLabel,
     }),
     createElement("main", null, content),
-    chrome.footer ? createElement(SiteFooterBlock, { settings: chrome.footer, surface: chrome.footerSurface }) : null,
+    chrome.footer
+      ? createElement(SiteFooterBlock, {
+          settings: chrome.footer,
+          surface: chrome.footerSurface,
+          layout: chrome.footerLayout,
+        })
+      : null,
   );
 }
 

@@ -53,5 +53,6 @@ export {
   MenuListContract,
   CtaBannerContract,
   FloatingContactContract,
+  ItemShowcaseContract,
   V1_COMPONENT_CONTRACTS,
 } from "./v1-contracts.js";

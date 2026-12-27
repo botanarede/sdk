@@ -99,7 +99,7 @@ describe("dev server", () => {
     const root = await fetch(`${base}/`);
     expect(root.status).toBe(200);
     const html = await root.text();
-    expect(html).toContain('alt="Bota na Rede"');
+    expect(html).toContain('alt="Hello, world"');
     expect(html).toMatch(/<script type="module" src="\/_cms\/static\/runtime\.[a-f0-9]{16}\.js"><\/script>/);
     expect(root.headers.get("content-security-policy")).toContain("script-src 'self'");
     expect(root.headers.get("x-frame-options")).toBe("DENY");

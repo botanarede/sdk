@@ -44,3 +44,4 @@ export { TextMedia } from "./text-media.js";
 export { MenuList } from "./menu-list.js";
 export { CtaBanner } from "./cta-banner.js";
 export { FloatingContact } from "./floating-contact.js";
+export { ItemShowcase } from "./item-showcase.js";

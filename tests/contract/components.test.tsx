@@ -397,10 +397,12 @@ describe("HeroCarousel", () => {
     expect(region.getAttribute("aria-label")).toBe("Hero carousel");
   });
 
-  it("renders navigation dots for multiple slides", () => {
-    render(createElement(HeroCarousel, baseProps({ slides })));
-    const dots = screen.getAllByRole("tab");
-    expect(dots.length).toBe(2);
+  it.each([
+    [true, 2],
+    [false, 0],
+  ])("renders navigation dots when dots is %s", (dots, count) => {
+    render(createElement(HeroCarousel, baseProps({ slides, dots })));
+    expect(screen.queryAllByRole("tab").length).toBe(count);
   });
 
   it("navigates with keyboard arrows", () => {

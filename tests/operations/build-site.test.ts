@@ -43,13 +43,13 @@ describe("localRenderInput / siteProblems", () => {
       tenantId: "hello-world",
       revision: 1,
       configRevision: sha256Hex(canonicalJson(document)),
-      kind: "logo-only",
+      kind: "full",
     });
     expect(input.standalone).toBe(true);
     expect(input.data).toEqual({ dataRevision: 0, publicTables: [], bindings: {} });
   });
 
-  it("uses the full kind when the document breaks a logo-only rule", () => {
+  it("keeps the full kind when the document has no logo", () => {
     const withoutLogo = { ...document, site: { ...document.site, logo: undefined } };
     expect(localRenderInput(withoutLogo, BUILT_AT, engine).identity.kind).toBe("full");
   });
@@ -90,6 +90,7 @@ describe("buildSite", () => {
         ENGINE.files[0]!.path,
         "/_cms/theme.css",
         "/cms-release.json",
+        "/faq.html",
         "/icon.svg",
         "/index.html",
         "/robots.txt",
@@ -102,8 +103,8 @@ describe("buildSite", () => {
     }
     expect(manifest.proxies).toEqual([]);
     expect(manifest.requires).not.toContain("proxy");
-    expect(manifest.release.kind).toBe("logo-only");
-    expect(readFileSync(join(out, "index.html"), "utf8")).toContain('alt="Bota na Rede"');
+    expect(manifest.release.kind).toBe("full");
+    expect(readFileSync(join(out, "index.html"), "utf8")).toContain('alt="Hello, world"');
   });
 
   it("is byte-identical across two builds with the same build time", async () => {

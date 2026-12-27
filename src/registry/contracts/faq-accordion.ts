@@ -12,9 +12,18 @@ export const FaqAccordionContract: ComponentContract = freeze({
     heading: z.string().optional(),
     items: z.array(z.object({ question: z.string(), answer: z.string() })).optional(),
     emptyMessage: z.string().optional(),
+    /** `accordion` is today's divided list; `cards` puts each question in a bordered surface card. */
+    variant: z.enum(["accordion", "cards"]).optional(),
+    /** Which answers are open on first render: `none` (the default) or `all`. */
+    defaultOpen: z.enum(["none", "all"]).optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: [],
   interactions: ["disclosure"],
+  fields: {
+    emptyMessage: { kind: "text", layer: "content" },
+    variant: { kind: "enum", layer: "appearance" },
+    defaultOpen: { kind: "enum", layer: "behaviour" },
+  },
 });

@@ -1,0 +1,48 @@
+{
+  "heading": "Studio notes",
+  "emptyMessage": "Nothing is listed yet.",
+  "detailsLabel": "More",
+  "fieldMap": {
+    "title": "name",
+    "description": "summary",
+    "value": "amount",
+    "group": "collection",
+    "image": "picture",
+    "subtitle": "edition"
+  },
+  "groupOrder": ["Second", "First"],
+  "valueFormat": {
+    "kind": "currency",
+    "locale": "en-US",
+    "currency": "USD"
+  },
+  "carousel": "items",
+  "carouselSide": "start",
+  "items": [
+    {
+      "name": "Aster",
+      "summary": "A synthetic note about light, form and quiet detail.",
+      "amount": 1200,
+      "collection": "First",
+      "picture": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='710' height='1200'%3E%3Crect width='710' height='1200' fill='%23537a68'/%3E%3Ccircle cx='355' cy='420' r='180' fill='%23e0edc0'/%3E%3C/svg%3E",
+      "edition": "Edition one",
+      "unmapped": "This column is ignored"
+    },
+    {
+      "name": "Boreal",
+      "summary": "A second synthetic note with a different colour field.",
+      "amount": 980,
+      "collection": "Second",
+      "picture": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='710' height='1200'%3E%3Crect width='710' height='1200' fill='%23325d74'/%3E%3Crect x='140' y='300' width='430' height='560' fill='%23f3d7a1'/%3E%3C/svg%3E",
+      "edition": "Edition two",
+      "unmapped": "This column is ignored"
+    },
+    {
+      "name": "Cirrus",
+      "summary": "A third synthetic note kept without an image to exercise the list.",
+      "amount": 640,
+      "collection": "Second",
+      "edition": "Edition three"
+    }
+  ]
+}

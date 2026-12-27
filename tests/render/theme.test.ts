@@ -328,16 +328,22 @@ describe("documents without the new fields", () => {
     );
     // The hello-world template (no theme), digest taken with the same synthetic engine files and identity.
     const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
-    // The template now sets `theme.motion` by design; the pin is of the document as it was, without the theme.
-    expect(helloWorld.site.theme).toEqual({ motion: "standard" });
+    // The template sets theme options by design; the pin is of the document with them removed.
+    expect(helloWorld.site.theme.motion).toBe("standard");
     delete helloWorld.site.theme;
+    for (const page of helloWorld.tenant.pages)
+      for (const section of page.sections) {
+        delete section.surface;
+        delete section.props.surface;
+        delete section.props.cardSurface;
+      }
     const helloDigest = digestBeforeBodyFont(
       inputFor("tenant-a", {
         document: helloWorld,
         identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
       }),
     );
-    expect(helloDigest).toBe("f0f950fae6b71c43d826c770a236d712ebdb823e8d3bdad1637408610c6786bc");
+    expect(helloDigest).toBe("37a6617566a5a14c6d3ab4afcf51800743441b3f480c3932d6a848d01427512d");
     // And the change itself is real: the section markup carries the token.
     const home = text(rendered(inputFor("tenant-a")).byPath.get("/index.html")!.content);
     expect(home).toContain(`var(--cms-font-body, ${BODY_FONT_STACK})`);

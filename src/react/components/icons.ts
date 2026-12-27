@@ -12,6 +12,7 @@ export type IconName =
   | "youtube"
   | "phone"
   | "mail"
+  | "menu"
   | "calendar"
   | "clock"
   | "map-pin"
@@ -43,6 +44,11 @@ const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     ["path", { d: "M3 7l9 6 9-6" }],
   ],
   // The five below follow Lucide (ISC licence), see NOTICE.
+  menu: [
+    ["path", { d: "M4 6h16" }],
+    ["path", { d: "M4 12h16" }],
+    ["path", { d: "M4 18h16" }],
+  ],
   calendar: [
     ["path", { d: "M8 2v4" }],
     ["path", { d: "M16 2v4" }],

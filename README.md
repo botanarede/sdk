@@ -145,6 +145,14 @@ before. A centred menu is exactly centred only while the logo is not wider than 
 wide logo the menu is pushed off the centre. Below 769 px a `lg` logo is shown at the `md`
 height.
 
+`site.theme.header.menuButton` is `text` (the default) or `icon`: below 769 px the latter shows a hamburger icon and
+keeps the configured menu label as the button's accessible name.
+
+`site.theme.footer.layout` is `columns` (the default) or `three`. The `three` layout places the logo/brand and social
+icons, quick links, the location card and opening hours in a responsive grid, with the footer's about text below a
+divider. The footer's `location.mapImage` stays a string with `location.mapAlt`; `location.hidden` removes the whole
+location card. The card uses theme tokens only and never embeds an external map.
+
 `site.colors.navActive` (optional) is the colour of the current page's menu link: the page's route is matched to the
 menu links' `href`, the match gets `aria-current="page"` and bold text, and the colour applies to it in the inline menu
 and in the sheet. A chrome surface (`site.theme.surfaces.<name>.navActive`) can set its own. Without the key the link
@@ -206,6 +214,16 @@ content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as
 engine checks the path, hash and type so a release stays consistent; it does not authorize or validate the files, and
 it names no font provider. A theme reference to an asset, font family or surface that is not there is a render problem
 (`theme_asset_missing`, `theme_font_undefined`, `theme_surface_undefined`; `asset_invalid` for a bad asset).
+
+### Component layout options
+
+`PhotoGallery` takes `gap` (`none`, `sm`, `md`), `rounded` and `aspect` (`auto`, `square`, `portrait`, `landscape`).
+Its older props, including `columns`, keep their exact previous markup; setting one of the new props opts the gallery
+into its phone layout.
+
+`EventGrid` takes `cardSize` (`auto`, `wide`, `full`) and `imageAspect` (`auto`, `landscape`, `portrait`, `tall`).
+`TextMedia` takes `mediaSide` (`start`, `end`), which overrides the older `imagePosition`. `ItemShowcase` takes
+`cardSurface`, a theme surface name for the list card; its details state follows the row id, not its position.
 
 ## CLI
 

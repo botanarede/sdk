@@ -40,11 +40,24 @@ export function PhotoGallery(props: CmsComponentProps) {
   const [visibleCount, setVisibleCount] = useState(initialVisibleCount);
   const columns =
     props.columns === undefined ? undefined : Math.min(6, Math.max(1, Math.round(props.columns as number)));
+  const gap = (props.gap as "none" | "sm" | "md" | undefined) ?? "md";
+  const gapValue = gap === "none" ? "0" : gap === "sm" ? "0.25rem" : "0.5rem";
+  const rounded = (props.rounded as boolean | undefined) ?? true;
+  const aspect = (props.aspect as "auto" | "square" | "portrait" | "landscape" | undefined) ?? "auto";
+  const aspectRatio =
+    aspect === "square" ? "1 / 1" : aspect === "portrait" ? "3 / 4" : aspect === "landscape" ? "4 / 3" : undefined;
   // `columns` columns when the width allows (each at least 140px, the 1px keeps rounding from dropping a column),
   // fewer on narrow screens, with no media query: the track minimum is the larger of 140px and an Nth of the row.
   const columnsTemplate = columns
-    ? `repeat(auto-fill, minmax(max(140px, calc((100% - ${columns - 1} * 0.5rem) / ${columns} - 1px)), 1fr))`
+    ? `repeat(auto-fill, minmax(max(140px, calc((100% - ${columns - 1} * ${gapValue}) / ${columns} - 1px)), 1fr))`
     : undefined;
+  // The new gap/rounded/aspect props opt into the extra phone layout. A document using only the older props
+  // (including `columns`) must render exactly as it did before those props existed.
+  const responsiveColumns =
+    columns !== undefined && (props.gap !== undefined || props.rounded !== undefined || props.aspect !== undefined)
+      ? columns
+      : undefined;
+  const phoneColumns = responsiveColumns && responsiveColumns >= 4 ? 2 : 1;
 
   // Track the first image element of newly revealed photos
   const firstNewImageRef = useRef<HTMLImageElement | null>(null);
@@ -83,6 +96,14 @@ export function PhotoGallery(props: CmsComponentProps) {
   return createElement(
     "section",
     { "data-section-id": sectionId, style: sectionStyle, "aria-label": "Photo Gallery" },
+    // An explicit column count holds on wider screens; a phone gets a single readable column.
+    responsiveColumns
+      ? createElement(
+          "style",
+          { "data-photo-gallery-style": true },
+          `@media(max-width:640px){[data-photo-gallery-columns="${phoneColumns}"]{grid-template-columns:repeat(${phoneColumns},minmax(0,1fr))!important}}`,
+        )
+      : null,
     ...sections.map((gallerySection, sIndex) => {
       const visibleImages = gallerySection.images.slice(0, visibleCount);
       const hasMore = gallerySection.images.length > visibleCount;
@@ -96,9 +117,10 @@ export function PhotoGallery(props: CmsComponentProps) {
         createElement(
           "div",
           {
+            ...(responsiveColumns ? { "data-photo-gallery-columns": phoneColumns } : {}),
             style: columnsTemplate
-              ? { display: "grid", gridTemplateColumns: columnsTemplate, gap: "0.5rem" }
-              : gridStyle("200px", "0.5rem"),
+              ? { display: "grid", gridTemplateColumns: columnsTemplate, gap: gapValue }
+              : gridStyle("200px", gapValue),
           },
           ...visibleImages.map((image, iIndex) =>
             createElement("img", {
@@ -122,10 +144,11 @@ export function PhotoGallery(props: CmsComponentProps) {
               alt: image.alt,
               style: {
                 width: "100%",
-                height: "10rem",
+                height: aspectRatio ? "auto" : "10rem",
                 objectFit: "cover" as const,
-                borderRadius: "0.375rem",
+                borderRadius: rounded ? "0.375rem" : "0",
                 cursor: "pointer",
+                ...(aspectRatio ? { aspectRatio } : {}),
               },
             }),
           ),

@@ -49,6 +49,18 @@ export function TextMedia(props: CmsComponentProps) {
   const paragraphs = (props.paragraphs as string[] | undefined) ?? [];
   const image = props.image as { src: string; alt: string } | undefined;
   const imagePosition = (props.imagePosition as "left" | "right" | undefined) ?? "right";
+  const mediaSide = props.mediaSide as "start" | "end" | undefined;
+  const effectiveImagePosition = mediaSide ? (mediaSide === "start" ? "left" : "right") : imagePosition;
+  const columns = props.columns as "1:1" | "3:2" | "2:1" | undefined;
+  const align = (props.align as "start" | "center" | undefined) ?? "center";
+  // The ratio names text:media; an image on the left swaps the two tracks.
+  const textShare = columns === "3:2" ? 3 : columns === "2:1" ? 2 : 1;
+  const mediaShare = columns === "3:2" ? 2 : columns === "2:1" ? 1 : 1;
+  const ratioTemplate = columns
+    ? effectiveImagePosition === "left"
+      ? `minmax(0, ${mediaShare}fr) minmax(0, ${textShare}fr)`
+      : `minmax(0, ${textShare}fr) minmax(0, ${mediaShare}fr)`
+    : undefined;
   const tags = (props.tags as string[] | undefined) ?? [];
   const links = (props.links as TextMediaLink[] | undefined) ?? [];
 
@@ -127,20 +139,30 @@ export function TextMedia(props: CmsComponentProps) {
   return createElement(
     "section",
     { "data-section-id": sectionId, style: sectionStyle },
+    // Explicit ratios hold on wider screens; narrow screens always stack so the media and text stay readable.
+    columns
+      ? createElement(
+          "style",
+          { "data-text-media-columns": true },
+          "@media(max-width:768px){[data-text-media-columns]{grid-template-columns:minmax(0,1fr)!important}}",
+        )
+      : null,
     createElement(
       "div",
       {
-        "data-image-position": media ? imagePosition : undefined,
+        "data-image-position": media ? effectiveImagePosition : undefined,
+        ...(mediaSide ? { "data-media-side": mediaSide } : {}),
+        ...(columns ? { "data-text-media-columns": true } : {}),
         style: {
           display: "grid",
-          gridTemplateColumns: media ? "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" : "1fr",
+          gridTemplateColumns: media ? (ratioTemplate ?? "repeat(auto-fit, minmax(min(100%, 320px), 1fr))") : "1fr",
           gap: "2rem",
-          alignItems: "center",
+          alignItems: align,
           maxWidth: "1200px",
           margin: "0 auto",
         },
       },
-      ...(imagePosition === "left" ? [media, text] : [text, media]),
+      ...(effectiveImagePosition === "left" ? [media, text] : [text, media]),
     ),
   );
 }

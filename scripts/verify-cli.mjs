@@ -59,7 +59,7 @@ try {
     if (hash !== entry.sha256) fail(`${path} does not match its manifest hash`);
   }
   if (manifest.proxies.length !== 0 || manifest.requires.includes("proxy")) fail("the manifest has a proxy");
-  if (manifest.release.kind !== "logo-only") fail(`release kind is ${manifest.release.kind}`);
+  if (manifest.release.kind !== "full") fail(`release kind is ${manifest.release.kind}`);
 
   // `stop` never kills a live PID that is not the preview: the state file below names an unrelated process.
   const unrelated = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
@@ -80,7 +80,7 @@ try {
   started = true;
   const home = await fetchRetry(`http://127.0.0.1:${port}/`);
   const html = await home.text();
-  if (home.status !== 200 || !html.includes('alt="Bota na Rede"')) fail(`GET / answered ${home.status}`);
+  if (home.status !== 200 || !html.includes('alt="Hello, world"')) fail(`GET / answered ${home.status}`);
   if (!home.headers.get("content-security-policy")) fail("GET / has no Content-Security-Policy");
   const missing = await fetchRetry(`http://127.0.0.1:${port}/missing`);
   if (missing.status !== 404) fail(`GET /missing answered ${missing.status}`);

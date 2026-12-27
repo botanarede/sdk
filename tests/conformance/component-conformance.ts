@@ -4,6 +4,7 @@ import { faqAccordionCases, FAQ_PROPS } from "./cases/faq-accordion.js";
 import { contactSectionCases } from "./cases/contact-section.js";
 import { contactTabsAdvancedCases } from "./cases/contact-tabs-advanced.js";
 import { contactTabsCases } from "./cases/contact-tabs.js";
+import { itemShowcaseCases } from "./cases/item-showcase.js";
 import { textMediaCases, TEXT_MEDIA_PROPS } from "./cases/text-media.js";
 import { query } from "./dom.js";
 
@@ -29,6 +30,7 @@ export const CONFORMANCE_CASES: Readonly<Record<string, (harness: ComponentAdapt
   ContactTabs: contactTabsCases,
   ContactSection: contactSectionCases,
   ContactTabsAdvanced: contactTabsAdvancedCases,
+  ItemShowcase: itemShowcaseCases,
 };
 
 /**

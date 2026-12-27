@@ -56,6 +56,7 @@ export const HeroCarouselContract: ComponentContract = freeze({
     "overlay.ctaHref": { kind: "link", layer: "content" },
     autoplay: { kind: "boolean", layer: "behaviour" },
     interval: { kind: "number", layer: "behaviour" },
+    dots: { kind: "boolean", layer: "behaviour" },
     transition: { kind: "enum", layer: "behaviour" },
   },
 });

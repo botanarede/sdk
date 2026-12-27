@@ -33,6 +33,7 @@ function filesOf(input: RenderInput) {
 }
 
 const bodyRule = (html: string) => /body\{margin:0;[^}]*\}/.exec(html)![0];
+const themeCss = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
 
 function problemsOf(input: RenderInput) {
   const result = renderRelease(input);
@@ -47,7 +48,7 @@ describe("page with and without an override", () => {
 
   it("the page with an entry carries its own background, with colors.bg as the fallback", () => {
     expect(bodyRule(files.get("/menu.html")!)).toBe(
-      `body{margin:0;font-family:var(--cms-font-body, system-ui,sans-serif);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${PAGE_IMAGE.path}");background-size:contain;background-repeat:repeat-x}`,
+      `body{margin:0;font-family:var(--cms-font-body, system-ui,sans-serif);background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${PAGE_IMAGE.path}");background-size:contain;background-repeat:repeat-x}`,
     );
   });
 
@@ -65,11 +66,11 @@ describe("page with and without an override", () => {
       expect(files.get(path), path).toBe(html);
     }
     expect(files.get("/menu.html")).not.toBe(baseline.get("/menu.html"));
-    expect(bodyRule(files.get("/index.html")!)).toContain(`url("${BACKGROUND_IMAGE.path}")`);
+    expect(bodyRule(themeCss(files))).toContain(`url("${BACKGROUND_IMAGE.path}")`);
   });
 
   it("only the style text of the page changes, and the security headers and script hashes stay", () => {
-    const strip = (html: string) => html.replace(/<style>[^<]*<\/style>/, "");
+    const strip = (html: string) => html.replace(/<style>[^<]*<\/style>/g, "");
     expect(strip(files.get("/menu.html")!)).toBe(strip(baseline.get("/menu.html")!));
     const a = renderRelease(input);
     const b = renderRelease(withBackgrounds(undefined));
@@ -84,7 +85,7 @@ describe("page with and without an override", () => {
     );
     const html = filesOf(plain).get("/lunch.html")!;
     expect(bodyRule(html)).toBe(
-      'body{margin:0;font-family:system-ui,sans-serif;background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("https://images.example.test/p.webp")}',
+      'body{margin:0;font-family:system-ui,sans-serif;background:var(--cms-color-bg);background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("https://images.example.test/p.webp")}',
     );
     const page = renderPage(plain, "/lunch");
     expect(page.ok && page.html).toBe(html);
@@ -175,18 +176,18 @@ const hashesWithoutMarker = (files: readonly { path: string; content: Uint8Array
       ]),
   );
 
-describe("golden: a document without the field renders as 0.1.2", () => {
-  // SHA-256 of each page of the themed synthetic document, recorded from the 0.1.2 engine (main e9759ca).
+describe("golden: a document without the field keeps the accepted page bytes", () => {
+  // SHA-256 of each page of the themed synthetic document, taken after the theme CSS moved to its own file.
   const HASHES_0_1_2 = {
-    "/404.html": "f9f2cc0fac79b32ebbd6359b62af0b51a53c8c193582a54cc6f92e17c0dc071d",
-    "/contact.html": "4d44a2fadfab8b4c23856e994c373f14e4ba3339b5d67d3af3ce12337511a2c3",
-    "/index.html": "8f2e473f6d9804f3da26bd1bd894185075add60589ad763b42968c95bf51334b",
-    "/lunch.html": "85f0e3f423daca11aa245817d2a1cad18278349d1f509d56abae2ff2f9950e61",
-    "/members.html": "dab502257bd7b99a77ba1c4a739a3203af5f1760cd153504d375cb0af53861c2",
-    "/menu.html": "ac225ee74f3181d65025eb0d2a985f5515d3b3ff66a64c2f4897d678afe9c22c",
+    "/404.html": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
+    "/contact.html": "ef068e616345d87cc445d379428cf0a653c0fd85097bcf59894ba106a838f6e7",
+    "/index.html": "8c2d2716079ddf67fb3e36914996414e0c1ca1c23a5f32a7ea0201b6e1fcb654",
+    "/lunch.html": "0ed7cf4f77b970fda2caa299a190adafc9c38c451d4c6c52f185dea6af6ffd50",
+    "/members.html": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
+    "/menu.html": "eb421d05c39069e97ead78e15d6ce1824a2def50896da45f7a8cd934e61c1944",
   };
 
-  it("every page of the themed document has the 0.1.2 bytes when the field is absent", () => {
+  it("every page of the themed document has the accepted bytes when the field is absent", () => {
     const result = renderRelease(inputFor("tenant-a", { document: themedDocument(), assets: THEME_ASSETS }));
     if (!result.ok) throw new Error(JSON.stringify(result.problems));
     const hashes = hashesWithoutMarker(result.files);

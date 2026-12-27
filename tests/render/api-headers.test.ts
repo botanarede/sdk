@@ -83,7 +83,8 @@ describe("API header names as an engine input", () => {
       // Theme change: re-taken after the inline body font stack became `var(--cms-font-body, <stack>)` (was 7146825a...).
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
       // Re-taken for the current-page marker (the `aria-current` attribute and its rule on the pages a menu link points at); theme.test.ts proves that is the only change.
-      "4bc04110c1740d9e912aae0cdccade5a7d0b8f9e2b9ccb7eeaaa0943081e26a4",
+      // Re-taken after the theme CSS moved to the shared `/_cms/theme.css` file.
+      "392350dc9c4b8fa8bf2f0dca73033d9f0e910de336cada775adc36c52320b78b",
     );
   });
 

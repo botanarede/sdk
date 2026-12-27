@@ -12,12 +12,24 @@ import {
   renderPage,
   renderRelease,
   sha256Hex,
+  themeCss,
   todayIn,
+  THEME_CSS_PATH,
   type RenderInput,
 } from "../../src/react/render/index.js";
 import { base64, canonicalJson, cspHash, fromBase64, sha256 } from "../../src/render/hash.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
-import { ALBUMS, BUILT_AT, ENGINE, EVENTS, boundDocument, inputFor } from "./render-helpers.js";
+import {
+  ALBUMS,
+  BUILT_AT,
+  ENGINE,
+  EVENTS,
+  THEME_ASSETS,
+  boundDocument,
+  fixture,
+  inputFor,
+  themedDocument,
+} from "./render-helpers.js";
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
@@ -69,6 +81,7 @@ describe("renderRelease: release shape", () => {
     expect([...files.keys()]).toEqual([
       "/404.html",
       ENGINE.files[0]!.path,
+      THEME_CSS_PATH,
       "/contact.html",
       "/icon.svg",
       "/index.html",
@@ -90,6 +103,8 @@ describe("renderRelease: release shape", () => {
     });
     expect(result.manifest.redirects).toEqual([{ from: "/old-menu", to: "/menu", status: 301 }]);
     expect(result.manifest.files[ENGINE.files[0]!.path]!.cache).toBe("immutable");
+    expect(result.manifest.files[THEME_CSS_PATH]!.cache).toBe("no-cache");
+    expect(result.manifest.headerRules).toContainEqual({ match: THEME_CSS_PATH, cache: "no-cache" });
     expect(result.manifest.files["/index.html"]!.cache).toBe("page");
     expect(result.manifest.data).toBeUndefined();
     // Every manifest entry describes the bytes of its file.
@@ -105,6 +120,8 @@ describe("renderRelease: release shape", () => {
     expect(html.startsWith('<!DOCTYPE html><html lang="en-GB"><head><meta charSet="utf-8"/>')).toBe(true);
     expect(html).toContain(`<script type="module" src="${ENGINE.files[0]!.path}"></script></body></html>`);
     expect(html).toContain('<script type="application/json" id="__cms_data">');
+    expect(html).toContain(`<link rel="stylesheet" href="${THEME_CSS_PATH}"/>`);
+    expect(html).not.toContain("<style>:root");
   });
 
   it("logo-only fixture: one page, the logo inlined, no chrome", () => {
@@ -140,6 +157,60 @@ describe("determinism", () => {
     const later = filesOf(renderRelease(boundInput({ data: { ...boundInput().data, dataRevision: 6 } })));
     expect(later.get("/robots.txt")!.sha256).toBe(base.get("/robots.txt")!.sha256);
     expect(later.get("/menu.html")!.sha256).not.toBe(base.get("/menu.html")!.sha256); // the payload carries dataRevision
+  });
+});
+
+describe("theme stylesheet", () => {
+  it("every page links the one shared stylesheet and no page inlines the theme", () => {
+    const result = renderRelease(inputFor("tenant-a"));
+    if (!result.ok) throw new Error(JSON.stringify(result.problems));
+    const pages = result.files.filter((file) => file.path.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) {
+      const html = text(page.content);
+      expect(html.match(new RegExp(`<link rel="stylesheet" href="${THEME_CSS_PATH}"/>`, "g")), page.path).toHaveLength(
+        1,
+      );
+      expect(html, page.path).not.toContain("<style>:root");
+    }
+    expect(result.files.filter((file) => file.path === THEME_CSS_PATH)).toHaveLength(1);
+  });
+
+  it("the exported function returns exactly the bytes written to /_cms/theme.css", () => {
+    const input = inputFor("tenant-a");
+    const result = renderRelease(input);
+    if (!result.ok) throw new Error(JSON.stringify(result.problems));
+    const file = result.files.find((entry) => entry.path === THEME_CSS_PATH)!;
+    const site = SiteDocumentSchema.parse(input.document).site;
+    expect(themeCss(site)).toBe(text(file.content));
+  });
+
+  it("the exported function also returns the themed file bytes, with used surfaces, reveals and the base path", () => {
+    const document = themedDocument();
+    document.site.theme.motion = "standard";
+    const home = document.tenant.pages.find((page: { route: string }) => page.route === "/");
+    home.sections[0].reveal = "fade";
+    const input = inputFor("tenant-a", { document, assets: THEME_ASSETS, basePath: "/sub" });
+    const result = renderRelease(input);
+    if (!result.ok) throw new Error(JSON.stringify(result.problems));
+    const file = result.files.find((entry) => entry.path === THEME_CSS_PATH)!;
+    const site = SiteDocumentSchema.parse(input.document).site;
+    expect(themeCss(site, ["dark"], ["fade"], "/sub/")).toBe(text(file.content));
+  });
+
+  it("two documents that differ only in content give byte-identical theme CSS", () => {
+    const a = fixture("tenant-a");
+    const b = fixture("tenant-a");
+    const content = b.tenant.pages.find((page: { route: string }) => page.route === "/members").sections[0].props
+      .content;
+    b.tenant.pages.find((page: { route: string }) => page.route === "/members").sections[0].props.content =
+      `${content}\n\nDifferent synthetic words.`;
+    const css = (document: unknown) => {
+      const result = renderRelease(inputFor("tenant-a", { document }));
+      if (!result.ok) throw new Error(JSON.stringify(result.problems));
+      return result.files.find((entry) => entry.path === THEME_CSS_PATH)!.content;
+    };
+    expect(css(a)).toEqual(css(b));
   });
 });
 

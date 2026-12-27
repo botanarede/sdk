@@ -37,19 +37,20 @@ function problemsOf(input: RenderInput) {
 
 const headerTag = (html: string) => /<header class="site-header"[^>]*>/.exec(html)![0];
 const footerTag = (html: string) => /<footer [^>]*>/.exec(html)![0];
-const themeStyle = (html: string) => /<style>((?:@font-face|:root)[^<]*)<\/style>/.exec(html)![1]!;
+const themeStyle = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
 
 describe("header surface", () => {
-  const home = filesOf(
+  const files = filesOf(
     withChrome({
       header: { surface: "primary" },
       surfaces: { primary: { bg: "#112233", text: "#ffffff", border: "#445566", accent: "#ffcc00" } },
     }),
-  ).get("/index.html")!;
+  );
+  const home = files.get("/index.html")!;
 
   it("the header carries the attribute and the emitted rule sets the surface tokens and background", () => {
     expect(headerTag(home)).toContain('data-cms-surface="primary"');
-    const style = themeStyle(home);
+    const style = themeStyle(files);
     expect(style).toContain(
       '[data-cms-surface="primary"]{--cms-color-bg:#112233;--cms-color-border:#445566;--cms-color-text:#ffffff;--cms-color-accent:#ffcc00;background-color:var(--cms-color-bg);color:var(--cms-color-text)}',
     );
@@ -69,13 +70,14 @@ describe("header surface", () => {
 });
 
 describe("footer surface", () => {
-  const home = filesOf(withChrome({ footer: { surface: "dark" } })).get("/index.html")!;
+  const files = filesOf(withChrome({ footer: { surface: "dark" } }));
+  const home = files.get("/index.html")!;
 
   it("the footer carries the attribute and its background is the surface bg", () => {
     expect(footerTag(home)).toContain('data-cms-surface="dark"');
     expect(footerTag(home)).toContain("background-color:var(--cms-color-bg)");
     expect(footerTag(home)).not.toContain("var(--cms-color-surface)");
-    expect(themeStyle(home)).toContain('[data-cms-surface="dark"]{');
+    expect(themeStyle(files)).toContain('[data-cms-surface="dark"]{');
   });
 
   it("the header keeps its own colour and gets no chrome surface rule", () => {

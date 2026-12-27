@@ -14,17 +14,15 @@ function releaseDigest(result: ReturnType<typeof renderRelease>): string {
 }
 
 describe("renderRelease standalone option", () => {
-  it("default render bytes are unchanged (byte regression, digests taken before the platform split, with the pre-split CSP origins)", () => {
+  it("default render bytes keep the accepted digests, with the pre-split CSP origins", () => {
     const cspOrigins = CSP_ORIGINS_PRE_SPLIT;
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
-      // Theme change: new digest, taken after the inline body font stack became `var(--cms-font-body, <stack>)`;
-      // theme.test.ts proves the only change from the previous digest (d60baafa...) is that stack.
-      // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
-      // Re-taken for the current-page marker (the `aria-current` attribute and its rule on the pages a menu link points at); theme.test.ts proves that is the only change.
-      "89153db480460322bbb2a13400e3dd8453ad8c78b44a62e0f3c89bfedc0c023b",
+      // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`.
+      "3b5b6abce9b5937537456f42c95d1180c301c3547a814ba1e4fc50b739ab62fc",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
-      "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",
+      // Re-taken for the same shared-theme change.
+      "ac45a9cdf2532f18aa548358d294add4ca0df1cefee2dc9603e9b72414bd124b",
     );
   });
 

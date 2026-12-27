@@ -26,6 +26,8 @@ Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
+`./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
+same site, used surfaces, used reveal values and base path; `./react/render` re-exports it.
 
 ```
 src/
@@ -38,7 +40,7 @@ src/
 │   └── render/      # React render engine and browser runtime bundle
 ├── theme/        # design tokens and presets
 ├── operations/   # local build/preview and Node adapters (no host deploy)
-├── render/       # framework-neutral release helpers
+├── render/       # framework-neutral release helpers: base path, bindings, checks, theme CSS, parity
 ├── cli/          # scaffold service and the bin
 ├── interactions/ # framework-free modal, focus, autoplay and slide transition utilities
 ├── motion/       # framework-free motion tokens, style port and CSS variables adapter
@@ -75,6 +77,13 @@ This SDK is tenant-agnostic. Never commit credentials or identifiers of any real
 project ids, production URLs, screenshots or real data. Describe features generically and keep fixtures synthetic.
 `scripts/verify-neutrality.mjs` fails on credential patterns and on any identifier in the `TENANT_DENYLIST`
 environment variable (comma-separated, case-insensitive). Set it locally before committing; never commit its value.
+
+## Theme CSS
+
+`/render` is the home of the pure `themeCss` function. It is the only producer of the shared `/_cms/theme.css` bytes; the
+React engine writes the file once with cache class `no-cache`, and pages link it instead of inlining it. A page with a
+`pageBackgrounds` entry keeps its own small inline body rule. Keep the function pure: no port, no `fetch`, no
+`node:` built-in, no environment read.
 
 ## Component authoring standard
 

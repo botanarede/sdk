@@ -30,4 +30,9 @@ export const PhotoGalleryContract: ComponentContract = freeze({
   dataBinding: "collection",
   declaredBehaviors: [],
   interactions: ["gallery", "disclosure"],
+  fields: {
+    "sections[].images[].src": { kind: "image", layer: "content" },
+    "sections[].images[].thumb": { kind: "image", layer: "content" },
+    initialVisibleCount: { kind: "number", layer: "behaviour" },
+  },
 });

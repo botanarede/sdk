@@ -21,4 +21,8 @@ export const CtaBannerContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    "image.src": { kind: "image", layer: "content" },
+    ctaHref: { kind: "link", layer: "content" },
+  },
 });

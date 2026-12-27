@@ -43,4 +43,8 @@ export const MenuListContract: ComponentContract = freeze({
   dataBinding: "collection",
   declaredBehaviors: [],
   interactions: ["tabs"],
+  fields: {
+    "items[].image": { kind: "image", layer: "content" },
+    tabField: { kind: "text", layer: "behaviour" },
+  },
 });

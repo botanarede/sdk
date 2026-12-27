@@ -18,4 +18,7 @@ export const FloatingContactContract: ComponentContract = freeze({
   slots: ["footer"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    href: { kind: "contact-link", layer: "content" },
+  },
 });

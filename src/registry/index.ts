@@ -8,6 +8,9 @@ export type {
   ComponentCategory,
   InteractionType,
   MotionType,
+  FieldKind,
+  FieldLayer,
+  FieldAnnotation,
 } from "./component-contract.js";
 export {
   DataBindingSupportSchema,
@@ -15,6 +18,9 @@ export {
   ComponentCategorySchema,
   InteractionTypeSchema,
   MotionTypeSchema,
+  FieldKindSchema,
+  FieldLayerSchema,
+  FieldAnnotationSchema,
 } from "./component-contract.js";
 export type { ContractMap, ComponentRegistry } from "./component-registry.js";
 export { createRegistry, extendRegistry } from "./component-registry.js";

@@ -36,4 +36,9 @@ export const RadarSectionContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "collection",
   declaredBehaviors: ["route-navigate"],
+  fields: {
+    "items[].image": { kind: "image", layer: "content" },
+    basePath: { kind: "text", layer: "behaviour" },
+    limit: { kind: "number", layer: "behaviour" },
+  },
 });

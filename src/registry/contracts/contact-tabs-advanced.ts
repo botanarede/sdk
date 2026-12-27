@@ -22,4 +22,8 @@ export const ContactTabsAdvancedContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: ["tab-sync"],
   interactions: ["tabs"],
+  fields: {
+    defaultTab: { kind: "text", layer: "behaviour" },
+    tabGroupId: { kind: "text", layer: "behaviour" },
+  },
 });

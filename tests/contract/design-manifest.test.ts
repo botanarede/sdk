@@ -52,6 +52,17 @@ describe("design manifest", () => {
     }
   });
 
+  it("carries editable-field annotations by prop path", () => {
+    const manifest = v1Manifest();
+    for (const [key, contract] of Object.entries(V1_COMPONENT_CONTRACTS)) {
+      expect(manifest.components[key]!.fields).toEqual({ ...(contract.fields ?? {}) });
+      expect(Object.isFrozen(manifest.components[key]!.fields)).toBe(true);
+      for (const annotation of Object.values(manifest.components[key]!.fields)) {
+        expect(Object.isFrozen(annotation)).toBe(true);
+      }
+    }
+  });
+
   it("includes every theme field with its class and the closed token-name list", () => {
     const manifest = v1Manifest();
     expect(Object.keys(manifest.theme.fields).sort()).toEqual(Object.keys(THEME_FIELD_CLASSES).sort());

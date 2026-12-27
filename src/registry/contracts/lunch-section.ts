@@ -27,4 +27,11 @@ export const LunchSectionContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    previewImage: { kind: "image", layer: "content" },
+    videoUrl: { kind: "link", layer: "content" },
+    "galleryImages[].src": { kind: "image", layer: "content" },
+    "links[].href": { kind: "link", layer: "content" },
+    videoKind: { kind: "enum", layer: "behaviour" },
+  },
 });

@@ -4,6 +4,7 @@
 export {
   createSubmitController,
   type CreateSubmitControllerOptions,
+  type FormOutcome,
   type FormSubmitPort,
   type SubmitController,
   type SubmitEvent,

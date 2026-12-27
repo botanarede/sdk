@@ -22,6 +22,8 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities            |
 | `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter              |
 | `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
+| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter      |
+| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)         |
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings    |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
 | `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter            |
@@ -46,9 +48,47 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `react-dom`      | `>=19`     | `/react/render`; mounting the other React entries in a browser (optional) |
 | `react-markdown` | `>=10`     | `/react`; `/react/render` for pages with Markdown (optional)              |
 | `@types/react`   | `^19.2.17` | TypeScript consumers of the React entries (optional)                      |
+| `firebase`       | `>=12`     | `/attestation/app-check` when a form asks for a token (optional)          |
 
 Entries outside `/react` load with no framework installed. `/react/render/engine` carries its own React pair and
-`react-markdown`, and `/react/render/engine-assets` imports no framework.
+`react-markdown`, and `/react/render/engine-assets` imports no framework. Its browser runtime ships `firebase` as a
+separate chunk, so a site rendered with the engine needs no `firebase` install.
+
+## Forms and attestation
+
+A form is declared once in the tenant schema. `DeclaredForm`, `ContactSection` and `ContactSectionConnected` load that
+declaration from the API, draw it and submit it through the API client. The contact sections take a `form` prop (the
+declaration name, default `contact`); their `fields` prop is deprecated and ignored. A page without an API client
+shows the contact links and no form. The render engine wires the form itself; a host that uses `/react/components`
+directly passes `renderForm`:
+
+```tsx
+<ContactSection {...props} renderForm={(request) => <DeclaredForm {...request} api={api} />} />
+```
+
+Every API call of a form carries an attestation token from a provider (`@botanarede/sdk/attestation`):
+`token({ kind: "read" | "write" })` resolves to `{ ok: true, token }` or `{ ok: false, reason }` and never rejects.
+The token is an input the server verifies; it grants nothing by itself. A failed token sends nothing, and the form
+shows its failure message so the visitor can try again. If the form itself could not be loaded, the message comes with
+a button, labelled like the submit button, that loads it again.
+
+`renderRelease` takes an optional `attestation` next to `apiHeaders`, written into every page payload. It holds public
+values only, all of them or none:
+
+```ts
+const attestation = { provider: "app-check", siteKey, apiKey, projectId, appId };
+```
+
+- Without it the runtime uses `devAttestation`, which sends `local-browser`: for a local page or an emulator. A
+  production server refuses it.
+- The App Check adapter uses the reCAPTCHA Enterprise `siteKey`, a standard token to read and a fresh limited-use
+  token for each submit. It loads only when a page with a form asks for a token.
+- On `localhost`, `127.0.0.1` and `*.localhost` it turns App Check debug mode on: the provider prints a debug token to
+  the browser console, to register with your project. No debug token is ever configured in the SDK.
+- Allow the provider in `cspOrigins`: `script` `https://www.google.com/recaptcha/` and
+  `https://www.gstatic.com/recaptcha/`; `connect` `https://content-firebaseappcheck.googleapis.com` and
+  `https://www.google.com/recaptcha/`; `frame` `https://www.google.com/recaptcha/` and
+  `https://recaptcha.google.com/recaptcha/`.
 
 ## Behaviours
 

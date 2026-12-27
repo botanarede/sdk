@@ -23,6 +23,7 @@ const defaultEntries: Record<string, string> = {
   "src/dock/index.ts": "export {};\n",
   "src/forms/index.ts": "export {};\n",
   "src/connectors/index.ts": "export {};\n",
+  "src/attestation/index.ts": "export {};\n",
 };
 
 async function runFixture(overrides: Record<string, string>) {
@@ -357,5 +358,27 @@ describe("framework adapters", () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("imported outside the vue adapter");
+  });
+});
+
+describe("attestation leaf rule", () => {
+  it("accepts a dynamic firebase import in the App Check adapter", async () => {
+    const result = await runFixture({
+      "src/attestation/app-check/index.ts": 'export const load = () => import("firebase/app-check");\n',
+    });
+
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ["src/attestation/app-check/index.ts", 'import "firebase/app";\n'],
+    ["src/attestation/app-check/index.ts", 'export const load = () => import("firebase/auth");\n'],
+    ["src/attestation/index.ts", 'export const load = () => import("firebase/app");\n'],
+    ["src/attestation/index.ts", 'export const call = () => fetch("/x");\n'],
+  ])("rejects %s with %s", async (file, source) => {
+    const result = await runFixture({ [file]: source });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("attestation");
   });
 });

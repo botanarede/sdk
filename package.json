@@ -51,6 +51,7 @@
     "dist/dock",
     "dist/connectors",
     "dist/forms",
+    "dist/attestation",
     "dist/cli",
     "dist/templates",
     "README.md",
@@ -138,6 +139,14 @@
       "types": "./dist/forms/index.d.ts",
       "import": "./dist/forms/index.mjs"
     },
+    "./attestation": {
+      "types": "./dist/attestation/index.d.ts",
+      "import": "./dist/attestation/index.mjs"
+    },
+    "./attestation/app-check": {
+      "types": "./dist/attestation/app-check/index.d.ts",
+      "import": "./dist/attestation/app-check/index.mjs"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -156,6 +165,7 @@
   },
   "peerDependencies": {
     "@types/react": "^19.2.17",
+    "firebase": ">=12",
     "react": ">=19",
     "react-dom": ">=19",
     "react-markdown": ">=10",
@@ -163,6 +173,9 @@
   },
   "peerDependenciesMeta": {
     "@types/react": {
+      "optional": true
+    },
+    "firebase": {
       "optional": true
     },
     "react": {
@@ -184,6 +197,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
+    "firebase": "13.5.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
     "prettier": "3.10.3",

@@ -242,24 +242,12 @@ describe("ContactSection", () => {
     expect(screen.getByText("No contact information configured.")).toBeDefined();
   });
 
-  it("renders form with fields and labels", () => {
-    render(
-      createElement(
-        ContactSection,
-        baseProps({
-          heading: "Contact Us",
-          fields: [
-            { name: "name", label: "Name", type: "text", required: true },
-            { name: "email", label: "Email", type: "email" },
-            { name: "message", label: "Message", type: "textarea" },
-          ],
-        }),
-      ),
-    );
+  it("draws the host's form under the heading", () => {
+    const renderForm = vi.fn(() => createElement("p", null, "host form"));
+    render(createElement(ContactSection, baseProps({ heading: "Contact Us", renderForm })));
     expect(screen.getByText("Contact Us")).toBeDefined();
-    expect(screen.getByLabelText(/Name/)).toBeDefined();
-    expect(screen.getByLabelText(/Email/)).toBeDefined();
-    expect(screen.getByLabelText(/Message/)).toBeDefined();
+    expect(screen.getByText("host form")).toBeDefined();
+    expect(renderForm).toHaveBeenCalledWith(expect.objectContaining({ name: "contact" }));
   });
 
   it("renders contact info", () => {
@@ -619,29 +607,14 @@ describe("ContactSectionConnected", () => {
     expect(screen.getByText("No contact information configured.")).toBeDefined();
   });
 
-  it("shows success toast on form submission with onSubmit callback", async () => {
-    const dispatch = vi.fn().mockResolvedValue({ ok: true });
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(
-      createElement(
-        ContactSectionConnected,
-        baseProps({
-          dispatch,
-          onSubmit,
-          heading: "Contact",
-          fields: [{ name: "msg", label: "Message", type: "text" }],
-        }),
-      ),
-    );
-    const form = screen.getByText("Send").closest("form")!;
+  it("shows the outcome of the host's form as a toast in the shared region", async () => {
+    const renderForm = ({ onOutcome }: { onOutcome: (outcome: { kind: "sent"; message: string }) => void }) =>
+      createElement("button", { onClick: () => onOutcome({ kind: "sent", message: "Sent" }) }, "Send");
+    render(createElement(ContactSectionConnected, baseProps({ renderForm })));
     await act(async () => {
-      fireEvent.submit(form);
+      fireEvent.click(screen.getByText("Send"));
     });
-    // onSubmit should be called, and a toast should appear in the shared region
-    expect(onSubmit).toHaveBeenCalled();
-    // The shared DOM toast region shows success
-    const toast = document.querySelector('.cms-toast[data-severity="success"]');
-    expect(toast).toBeTruthy();
+    expect(document.querySelector('.cms-toast[data-severity="success"]')).toBeTruthy();
   });
 });
 

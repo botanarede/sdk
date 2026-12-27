@@ -13,6 +13,7 @@ export type { ImageLoader } from "../../core/image.js";
 
 // 12 shared block components
 export { ContactSection } from "./contact-section.js";
+export type { ContactFormRenderer, ContactFormRequest } from "./helpers.js";
 export { ContactTabs } from "./contact-tabs.js";
 export { EventGrid } from "./event-grid.js";
 export { HeroCarousel } from "./hero-carousel.js";

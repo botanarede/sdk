@@ -21,6 +21,8 @@ export const ENTRY_PATHS = {
   dock: "src/dock/index.ts",
   forms: "src/forms/index.ts",
   connectors: "src/connectors/index.ts",
+  attestation: "src/attestation/index.ts",
+  attestationAppCheck: "src/attestation/app-check/index.ts",
 };
 
 /** SDK subpath -> entry name. */
@@ -44,6 +46,8 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/dock": "dock",
   "@botanarede/sdk/forms": "forms",
   "@botanarede/sdk/connectors": "connectors",
+  "@botanarede/sdk/attestation": "attestation",
+  "@botanarede/sdk/attestation/app-check": "attestationAppCheck",
 };
 
 /** Any `@botanarede/*` package other than `@botanarede/sdk` is private: SDK source never imports it. */
@@ -400,6 +404,23 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
     ["dock", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
     ["forms", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
     ["connectors", ["react", "theme", "components", "operations", "cli", "render", "reactRender", "deploy", "design"]],
+    // Attestation is a framework-free leaf (checked below). Its entry reaches no provider adapter.
+    [
+      "attestation",
+      [
+        "root",
+        "react",
+        "theme",
+        "components",
+        "operations",
+        "cli",
+        "render",
+        "reactRender",
+        "deploy",
+        "design",
+        "attestationAppCheck",
+      ],
+    ],
   ];
 
   for (const [entryName, forbiddenEntries] of rules) {
@@ -440,6 +461,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   errors.push(...(await verifyMotionLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDesignLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyAttestationLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
   return [...new Set(errors)].sort();
@@ -611,6 +633,45 @@ async function verifyDesignLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`design leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`design leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/** The provider modules the App Check adapter loads, by `import()` only. */
+const APP_CHECK_MODULES = new Set(["firebase/app", "firebase/app-check"]);
+
+/**
+ * Attestation leaf rule: `src/attestation` imports only `zod` and itself, and holds no `fetch`, `node:` built-in or
+ * environment read. Only `src/attestation/app-check` may name `firebase`, and only with `import()`: never a
+ * top-level import or export.
+ */
+async function verifyAttestationLeaf(projectRoot, files) {
+  const errors = [];
+  const attestationRoot = resolve(projectRoot, "src/attestation");
+  const adapterRoot = resolve(attestationRoot, "app-check");
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(attestationRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const topLevel = new Set(
+      source.statements
+        .filter((node) => (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier)
+        .map((node) => node.moduleSpecifier.text),
+    );
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      if (isInside(adapterRoot, file) && APP_CHECK_MODULES.has(specifier) && !topLevel.has(specifier)) continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !isInside(attestationRoot, target)) {
+        errors.push(`attestation leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`attestation leaf rule: ${label} calls fetch`);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`attestation leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`attestation leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

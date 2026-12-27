@@ -33,6 +33,20 @@ export default defineConfig([
     },
   },
   {
+    // Browser attestation: the framework-free port with its development adapter, and the App Check adapter.
+    // `firebase` stays an optional peer, imported dynamically.
+    entry: {
+      "attestation/index": "src/attestation/index.ts",
+      "attestation/app-check/index": "src/attestation/app-check/index.ts",
+    },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod", /^firebase(?:\/|$)/],
+    },
+  },
+  {
     // Self-host static deploy contracts. Types and generator contracts only.
     // Imports only from contracts. See ADR 0001.
     entry: { "deploy/index": "src/deploy/index.ts" },

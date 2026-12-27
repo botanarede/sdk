@@ -15,8 +15,6 @@ type PatternName = keyof typeof PATTERNS;
 // Existing code before the authoring standard; remove an entry when the file moves to a controller;
 // an entry may move with its code to a new file, but the total never grows.
 const ALLOWED: Readonly<Record<string, readonly ("key-compare" | "timer" | "listener")[]>> = {
-  "contact-section-connected.tsx": ["timer"],
-  "contact-section.tsx": ["timer"],
   "contact-tabs-advanced.tsx": ["key-compare", "listener"],
   "contact-tabs.tsx": ["key-compare", "listener"],
   "hero-carousel.tsx": ["key-compare"],

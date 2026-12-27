@@ -30,6 +30,8 @@ export function kebabKey(key) {
 const EMPTY_STATE_NOTES = {
   MarkdownPage: "needs bound data: preview shows the empty state",
   DeclaredForm: "needs bound data: preview shows the empty state",
+  ContactSection: "the host draws the declared form: preview shows the contact details only",
+  ContactSectionConnected: "the host draws the declared form: preview shows the contact details only",
 };
 
 /**

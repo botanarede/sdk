@@ -14,8 +14,9 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CmsApiClient, FormDefinition } from "../client/cms-api-client.js";
 import { bookableDays } from "../client/bookable-days.js";
+import type { FormOutcome } from "../forms/submit-controller.js";
 import type { Declaration } from "../schema/declarations.js";
-import { FormRenderer, type FieldExtras } from "./form-renderer.js";
+import { FormRenderer, submitStyle, type FieldExtras } from "./form-renderer.js";
 
 export interface DeclaredFormProps {
   readonly sectionId?: string;
@@ -41,6 +42,12 @@ export interface DeclaredFormProps {
   readonly selectPlaceholder?: string;
   /** Text while the form definition loads (default `Loading form…`). */
   readonly loadingMessage?: string;
+  /** Submit button text while a submit is in flight (default: unchanged). */
+  readonly submittingLabel?: string;
+  /** Prefix of the field ids (default `field`), for more than one form on a page. */
+  readonly idPrefix?: string;
+  /** Called after each submit with what the form showed (field errors are joined). */
+  readonly onOutcome?: (outcome: FormOutcome) => void;
 }
 
 function dayLabel(day: string, locale?: string): string {
@@ -55,6 +62,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
   const { name, api } = props;
   const [definition, setDefinition] = useState<FormDefinition | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [slotState, setSlotState] = useState<{
     day: string;
     options: { value: string; label: string }[];
@@ -76,7 +84,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
     return () => {
       active = false;
     };
-  }, [api, name]);
+  }, [api, name, loadAttempt]);
 
   // Unsaved input asks before the page is left.
   useEffect(() => {
@@ -91,7 +99,21 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
   }, [props.leaveMessage]);
 
   const sectionAttrs = { "data-section-id": props.sectionId, "data-form": name };
-  if (loadError) return createElement("section", { ...sectionAttrs, role: "alert" }, loadError);
+  const retryLoad = () => {
+    setLoadError(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+  if (loadError)
+    return createElement(
+      "section",
+      sectionAttrs,
+      createElement("p", { role: "alert" }, loadError),
+      createElement(
+        "button",
+        { type: "button", style: submitStyle, onClick: retryLoad },
+        props.submitLabel ?? "Submit",
+      ),
+    );
   if (!definition)
     return createElement("section", { ...sectionAttrs, "aria-busy": true }, props.loadingMessage ?? "Loading form…");
 
@@ -142,20 +164,29 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
     setStatus(null);
     // Unset optional fields are omitted, never sent as empty strings.
     const input = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ""));
+    const finish = (kind: "sent" | "failed", message: string) => {
+      setStatus({ kind, message });
+      props.onOutcome?.({ kind, message });
+    };
     try {
       const result = await api.submitForm(name, input);
       if (result.kind === "submitted") {
         setFieldErrors({});
         setSlotState(null);
         setResetKey((k) => k + 1);
-        setStatus({ kind: "sent", message: props.successMessage ?? "Sent. Thank you!" });
+        finish("sent", props.successMessage ?? "Sent. Thank you!");
       } else if (result.kind === "invalid") {
         setFieldErrors(Object.fromEntries(result.errors.map((e) => [e.field, e.message])));
+        const first = result.errors[0]?.field;
+        Array.from(wrapper.current?.querySelectorAll<HTMLElement>("[name]") ?? [])
+          .find((control) => control.getAttribute("name") === first)
+          ?.focus();
+        props.onOutcome?.({ kind: "invalid", message: result.errors.map((e) => e.message).join(", ") });
       } else {
-        setStatus({ kind: "failed", message: props.failureMessage ?? result.message });
+        finish("failed", props.failureMessage ?? result.message);
       }
     } catch {
-      setStatus({ kind: "failed", message: props.failureMessage ?? "The form could not be sent" });
+      finish("failed", props.failureMessage ?? "The form could not be sent");
     } finally {
       setSubmitting(false);
     }
@@ -172,7 +203,8 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
       isSubmitting: submitting,
       fieldExtras: extras,
       onValuesChange,
-      submitLabel: props.submitLabel,
+      submitLabel: submitting ? (props.submittingLabel ?? props.submitLabel) : props.submitLabel,
+      idPrefix: props.idPrefix,
       resetKey,
     }),
     status

@@ -70,30 +70,14 @@ function bodyCss(site: SiteSettings, background: Background | undefined, basePat
  * motion rules. A page's `pageBackgrounds` entry is not in this file: it stays on that page until the page id
  * attribute can carry it (see {@link pageBackgroundCss}).
  *
- * The fourth argument is the base path. For compatibility with the engine's former private helper, a page id in
- * that position (with the base path fifth) is accepted and ignored: the shared file never depends on a page.
+ * The fourth argument is the base path used to prefix URLs in the stylesheet.
  */
-export function themeCss(
-  site: SiteSettings,
-  surfaces?: readonly SurfaceName[],
-  reveals?: readonly RevealValue[],
-  basePath?: string,
-): string;
-export function themeCss(
-  site: SiteSettings,
-  surfaces: readonly SurfaceName[],
-  reveals: readonly RevealValue[],
-  pageId: string | undefined,
-  basePath: string,
-): string;
 export function themeCss(
   site: SiteSettings,
   surfaces: readonly SurfaceName[] = [],
   reveals: readonly RevealValue[] = [],
-  pageIdOrBasePath?: string,
   basePath = "/",
 ): string {
-  const base = pageIdOrBasePath === undefined || !pageIdOrBasePath.startsWith("/") ? basePath : pageIdOrBasePath;
   const { colors, theme } = site;
   const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
     const value = colors[key] ?? lightColors[key];
@@ -123,7 +107,7 @@ export function themeCss(
 
   const faces = (theme?.fontFaces ?? []).map(
     (face) =>
-      `@font-face{font-family:"${face.family}";src:url("${prefixUrl(base, face.src)}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
+      `@font-face{font-family:"${face.family}";src:url("${prefixUrl(basePath, face.src)}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
   );
   const headings = theme?.fonts?.heading ? "h1,h2,h3,h4,h5,h6{font-family:var(--cms-font-heading)}" : "";
   // The carousel keeps its inline style unchanged (pages without these keys stay byte-identical), so the rules exist
@@ -157,7 +141,7 @@ export function themeCss(
     );
     return `[data-cms-surface="${name}"]{${[...variables, "background-color:var(--cms-color-bg)", "color:var(--cms-color-text)"].join(";")}}`;
   });
-  return `${faces.join("")}:root{${declarations.join(";")}}${bodyCss(site, theme?.background, base)}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
+  return `${faces.join("")}:root{${declarations.join(";")}}${bodyCss(site, theme?.background, basePath)}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
 }
 
 /**

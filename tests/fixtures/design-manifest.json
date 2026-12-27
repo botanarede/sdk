@@ -1,0 +1,1575 @@
+{
+  "version": "0.2.1",
+  "components": {
+    "ContactSection": {
+      "category": "connected",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "form"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          },
+          "whatsappDisplay": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "tel",
+                    "textarea"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "placeholder": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "label",
+                "type"
+              ]
+            }
+          },
+          "submitLabel": {
+            "type": "string"
+          },
+          "submittingLabel": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ContactTabs": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "tabs"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "props": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaultTab": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "EventGrid": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "time": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "flyer": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "date"
+              ]
+            }
+          },
+          "heading": {
+            "type": "string"
+          },
+          "emptyMessage": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "string"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "ticketLabel": {
+            "type": "string"
+          },
+          "ticketEvent": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "moreLink": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "href"
+            ]
+          },
+          "moreLinkPosition": {
+            "type": "string",
+            "enum": [
+              "heading",
+              "bottom"
+            ]
+          },
+          "moreLinkVariant": {
+            "type": "string",
+            "enum": [
+              "link",
+              "button"
+            ]
+          },
+          "titleColor": {
+            "type": "string"
+          },
+          "cardTitleColor": {
+            "type": "string"
+          },
+          "cardTitleItalic": {
+            "type": "boolean"
+          },
+          "ticketButton": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "block"
+            ]
+          }
+        }
+      }
+    },
+    "HeroCarousel": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "carousel"
+        ],
+        "motion": [
+          "transition"
+        ]
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "slides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "desktopImage": {
+                  "type": "string"
+                },
+                "mobileImage": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "desktopImage",
+                "alt"
+              ]
+            }
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "interval": {
+            "type": "number"
+          },
+          "overlay": {
+            "type": "object",
+            "properties": {
+              "logo": {
+                "type": "string"
+              },
+              "logoAlt": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tagline": {
+                "type": "string"
+              },
+              "ctaLabel": {
+                "type": "string"
+              },
+              "ctaHref": {
+                "type": "string"
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "center",
+                  "bottom-left"
+                ]
+              }
+            }
+          },
+          "height": {
+            "type": "string"
+          },
+          "arrows": {
+            "type": "boolean"
+          },
+          "dots": {
+            "type": "boolean"
+          },
+          "prevLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "slide",
+              "none"
+            ]
+          },
+          "pauseLabel": {
+            "type": "string"
+          },
+          "playLabel": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "LunchSection": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "previewImage": {
+            "type": "string"
+          },
+          "videoUrl": {
+            "type": "string"
+          },
+          "galleryImages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "src": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "src",
+                "alt"
+              ]
+            }
+          },
+          "videoKind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "embed"
+            ]
+          },
+          "info": {
+            "type": "string"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "MarkdownPage": {
+      "category": "content",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "content",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "className": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "MediaGallery": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "gallery"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "poster": {
+                  "type": "string"
+                },
+                "videoUrl": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "poster"
+              ]
+            }
+          },
+          "heading": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "MembersGrid": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "instrument": {
+                  "type": "string"
+                },
+                "photo": {
+                  "type": "string"
+                },
+                "instagram": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "instrument",
+                "photo"
+              ]
+            }
+          },
+          "heading": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "MenuDisplay": {
+      "category": "content",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "gallery",
+          "dialog"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "front": {
+                  "type": "string"
+                },
+                "back": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "front"
+              ]
+            }
+          },
+          "frontLabel": {
+            "type": "string"
+          },
+          "backLabel": {
+            "type": "string"
+          },
+          "fullscreenLabel": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PhotoGallery": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "gallery",
+          "disclosure"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "src": {
+                        "type": "string"
+                      },
+                      "alt": {
+                        "type": "string"
+                      },
+                      "thumb": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "src",
+                      "alt"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "images"
+              ]
+            }
+          },
+          "initialVisibleCount": {
+            "type": "number"
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          }
+        }
+      }
+    },
+    "SiteFooter": {
+      "category": "layout",
+      "slots": [
+        "footer"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "quickLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "social": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "platform": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string",
+                  "enum": [
+                    "instagram",
+                    "whatsapp",
+                    "facebook",
+                    "youtube"
+                  ]
+                }
+              },
+              "required": [
+                "platform",
+                "url"
+              ]
+            }
+          },
+          "copyrightYear": {
+            "type": "number"
+          },
+          "logo": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "mapImage": {
+                "type": "string"
+              },
+              "mapAlt": {
+                "type": "string"
+              },
+              "mapLink": {
+                "type": "string"
+              },
+              "mapLinkLabel": {
+                "type": "string"
+              }
+            }
+          },
+          "restrictedLink": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "href"
+            ]
+          },
+          "linksHeading": {
+            "type": "string"
+          },
+          "socialHeading": {
+            "type": "string"
+          },
+          "rightsText": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day",
+                "value"
+              ]
+            }
+          },
+          "hoursHeading": {
+            "type": "string"
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "StructuredData": {
+      "category": "meta",
+      "slots": [
+        "header"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "LocalBusiness",
+              "Restaurant",
+              "Event"
+            ]
+          },
+          "schemaData": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        }
+      }
+    },
+    "ContactSectionConnected": {
+      "category": "connected",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [
+          "toast"
+        ],
+        "interactions": [
+          "form"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          },
+          "whatsappDisplay": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "tel",
+                    "textarea"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "placeholder": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "label",
+                "type"
+              ]
+            }
+          },
+          "submitLabel": {
+            "type": "string"
+          },
+          "submittingLabel": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ContactTabsAdvanced": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [
+          "tab-sync"
+        ],
+        "interactions": [
+          "tabs"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "props": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaultTab": {
+            "type": "string"
+          },
+          "tabGroupId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "RadarSection": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [
+          "route-navigate"
+        ],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "columns": {
+            "type": "string"
+          },
+          "emptyMessage": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "FaqAccordion": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "disclosure"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ]
+            }
+          },
+          "emptyMessage": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "AlbumGrid": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "gallery",
+          "dialog"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "cover": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "order": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          },
+          "emptyMessage": {
+            "type": "string"
+          },
+          "viewLabel": {
+            "type": "string"
+          },
+          "previewLabel": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DeclaredForm": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "form"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "heading": {
+            "type": "string"
+          },
+          "submitLabel": {
+            "type": "string"
+          },
+          "successMessage": {
+            "type": "string"
+          },
+          "failureMessage": {
+            "type": "string"
+          },
+          "suggestions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "fullLabel": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "bookingWindowDays": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "leaveMessage": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "SectionDialog": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "dialog"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "triggerLabel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "closeLabel": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {}
+          }
+        }
+      }
+    },
+    "TextMedia": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "image": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "src",
+              "alt"
+            ]
+          },
+          "imagePosition": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "MenuList": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "tabs"
+        ],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "order": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "group",
+                "name",
+                "price"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "heading": {
+            "type": "string"
+          },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "tabField": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "showImages": {
+            "type": "boolean"
+          },
+          "showDescription": {
+            "type": "boolean"
+          },
+          "emptyMessage": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CtaBanner": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "image": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "src",
+              "alt"
+            ]
+          },
+          "ctaLabel": {
+            "type": "string"
+          },
+          "ctaHref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "FloatingContact": {
+      "category": "layout",
+      "slots": [
+        "footer"
+      ],
+      "dataBinding": "none",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [],
+        "motion": []
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "phone",
+              "mail"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "theme": {
+    "fields": {
+      "fontFaces": "token",
+      "fonts": "token",
+      "background": "token",
+      "pageBackgrounds": "token",
+      "surfaces": "token",
+      "header": "structural",
+      "footer": "structural",
+      "hero": "token",
+      "layout": "token",
+      "motion": "structural"
+    },
+    "tokenNames": [
+      "bg",
+      "surface",
+      "border",
+      "text",
+      "textMuted",
+      "accent",
+      "accentHover",
+      "accentContrast",
+      "accent2",
+      "accent2Contrast",
+      "navActive"
+    ]
+  }
+}

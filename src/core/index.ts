@@ -71,6 +71,7 @@ export {
   MotionTypeSchema,
   createRegistry,
   extendRegistry,
+  describeRegistry,
   RegistryCollisionError,
   ContactSectionContract,
   ContactTabsContract,
@@ -103,6 +104,11 @@ export type {
   MotionType,
   ContractMap,
   ComponentRegistry,
+  JsonSchema,
+  ComponentCapabilityManifest,
+  ComponentDesignManifest,
+  ThemeDesignManifest,
+  RegistryDesignManifest,
 } from "../registry/index.js";
 
 export { validateTenantConfig, validate } from "../validation/index.js";

@@ -16,7 +16,7 @@ import type { CmsApiClient, FormDefinition } from "../client/cms-api-client.js";
 import { bookableDays } from "../client/bookable-days.js";
 import type { FormOutcome } from "../forms/submit-controller.js";
 import type { Declaration } from "../schema/declarations.js";
-import { FormRenderer, type FieldExtras } from "./form-renderer.js";
+import { FormRenderer, submitStyle, type FieldExtras } from "./form-renderer.js";
 
 export interface DeclaredFormProps {
   readonly sectionId?: string;
@@ -62,6 +62,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
   const { name, api } = props;
   const [definition, setDefinition] = useState<FormDefinition | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [slotState, setSlotState] = useState<{
     day: string;
     options: { value: string; label: string }[];
@@ -83,7 +84,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
     return () => {
       active = false;
     };
-  }, [api, name]);
+  }, [api, name, loadAttempt]);
 
   // Unsaved input asks before the page is left.
   useEffect(() => {
@@ -98,7 +99,21 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
   }, [props.leaveMessage]);
 
   const sectionAttrs = { "data-section-id": props.sectionId, "data-form": name };
-  if (loadError) return createElement("section", { ...sectionAttrs, role: "alert" }, loadError);
+  const retryLoad = () => {
+    setLoadError(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+  if (loadError)
+    return createElement(
+      "section",
+      sectionAttrs,
+      createElement("p", { role: "alert" }, loadError),
+      createElement(
+        "button",
+        { type: "button", style: submitStyle, onClick: retryLoad },
+        props.submitLabel ?? "Submit",
+      ),
+    );
   if (!definition)
     return createElement("section", { ...sectionAttrs, "aria-busy": true }, props.loadingMessage ?? "Loading form…");
 

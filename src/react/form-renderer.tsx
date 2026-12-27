@@ -141,7 +141,7 @@ const tagStyle: CSSProperties = {
   fontSize: "0.8rem",
 };
 const errorStyle: CSSProperties = { color: "#b91c1c", fontSize: "0.85rem", margin: 0 };
-const submitStyle: CSSProperties = {
+export const submitStyle: CSSProperties = {
   padding: "0.6rem 1.5rem",
   borderRadius: "0.375rem",
   border: "none",

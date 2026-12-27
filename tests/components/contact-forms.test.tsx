@@ -221,6 +221,39 @@ describe.each([
     expect((api.posts()[0]!.init.headers as Record<string, string>)[HEADERS.attestation]).toBe("token-write");
   });
 
+  it("offers a retry when no token is issued while the form loads", async () => {
+    const api = fakeFetch();
+    vi.stubGlobal("fetch", api.fetchFn);
+    let reads = 0;
+    const page = pageApi(
+      {
+        apiHeaders: HEADERS,
+        attestation: { provider: "app-check", siteKey: "s", apiKey: "k", projectId: "proj-a1", appId: "a" },
+      },
+      { origin: "https://tenant-a.example", hostname: "tenant-a.example" },
+      async () => ({
+        createAppCheckAttestation: () => ({
+          id: "fake",
+          contractVersion: 1,
+          token: async () =>
+            ++reads === 1
+              ? { ok: false as const, reason: "token_failed" as const }
+              : { ok: true as const, token: "token-read" },
+        }),
+      }),
+    );
+    mount(renderFormWith(page));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("The form could not be loaded");
+    expect(api.calls).toHaveLength(0);
+
+    send();
+
+    await screen.findByLabelText(/Your name/);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(api.calls).toHaveLength(1);
+  });
+
   it("shows the contact links and no form without a form renderer", () => {
     const { container } = mount(undefined, {
       form: "contact",

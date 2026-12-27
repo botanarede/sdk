@@ -69,15 +69,14 @@ directly passes `renderForm`:
 Every API call of a form carries an attestation token from a provider (`@botanarede/sdk/attestation`):
 `token({ kind: "read" | "write" })` resolves to `{ ok: true, token }` or `{ ok: false, reason }` and never rejects.
 The token is an input the server verifies; it grants nothing by itself. A failed token sends nothing, and the form
-shows its failure message so the visitor can try again.
+shows its failure message so the visitor can try again. If the form itself could not be loaded, the message comes with
+a button, labelled like the submit button, that loads it again.
 
 `renderRelease` takes an optional `attestation` next to `apiHeaders`, written into every page payload. It holds public
 values only, all of them or none:
 
 ```ts
-attestation: {
-  provider: ("app-check", siteKey, apiKey, projectId, appId);
-}
+const attestation = { provider: "app-check", siteKey, apiKey, projectId, appId };
 ```
 
 - Without it the runtime uses `devAttestation`, which sends `local-browser`: for a local page or an emulator. A

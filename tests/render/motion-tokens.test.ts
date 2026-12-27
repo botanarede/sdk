@@ -23,7 +23,7 @@ function render(input: RenderInput) {
   return new Map(result.files.map((file) => [file.path, text(file.content)]));
 }
 
-const pageStyle = (html: string) => /<style>(:root[^<]*)<\/style>/.exec(html)![1]!;
+const pageStyle = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
 
 describe("motionCss", () => {
   it("emits the scale, the focus ring and one reduced-motion rule for standard", () => {
@@ -102,8 +102,9 @@ describe("theme.motion in the schema", () => {
 
 describe("release with motion", () => {
   it("standard writes the tokens into the page style and data-cms-motion on html", () => {
-    const html = render(withMotion("standard")).get("/index.html")!;
-    expect(pageStyle(html)).toContain("--cms-motion-duration-base:200ms");
+    const files = render(withMotion("standard"));
+    const html = files.get("/index.html")!;
+    expect(pageStyle(files)).toContain("--cms-motion-duration-base:200ms");
     expect(html).toMatch(/<html lang="[^"]*" data-cms-motion="standard">/);
     expect(html).toContain('"motion":"standard"');
   });
@@ -116,7 +117,7 @@ describe("release with motion", () => {
       expect(sha256Hex(new TextEncoder().encode(none.get(path)!))).toBe(sha256Hex(new TextEncoder().encode(body)));
     const html = absent.get("/index.html")!;
     expect(html).not.toContain("data-cms-motion");
-    expect(html).not.toContain("--cms-motion");
-    expect(html).not.toContain("--cms-focus-ring");
+    expect(pageStyle(absent)).not.toContain("--cms-motion");
+    expect(pageStyle(absent)).not.toContain("--cms-focus-ring");
   });
 });

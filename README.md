@@ -29,7 +29,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow      |
 | `@botanarede/sdk/theme`                      | Design tokens and presets                                                       |
 | `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                          |
-| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, checks, parity)         |
+| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`)             |
 | `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                             |
 | `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering          |
 | `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                    |

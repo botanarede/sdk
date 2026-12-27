@@ -23,15 +23,15 @@ function releaseDigest(document: Record<string, any>) {
 
 const COLUMN_RULE = ".site-header~main{width:min(var(--cms-content-width),100% - 2rem);margin-inline:auto}";
 
-/** The home page's theme `<style>` content, from `:root` on. */
+/** The shared theme stylesheet of the release. */
 function emitted(name: "tenant-a" | "tenant-b", layout?: unknown): string {
   const input = inputFor(name);
   const document = structuredClone(input.document) as Record<string, any>;
   if (layout !== undefined) document.site.theme = { ...document.site.theme, layout };
   const result = renderRelease({ ...input, document: document as never });
   if (!result.ok) throw new Error(JSON.stringify(result.problems));
-  const home = result.files.find((file) => file.path === "/index.html")!;
-  return /<style>(:root[^<]*)<\/style>/.exec(new TextDecoder().decode(home.content))![1]!;
+  const theme = result.files.find((file) => file.path === "/_cms/theme.css")!;
+  return new TextDecoder().decode(theme.content);
 }
 
 describe("contentWidth schema", () => {

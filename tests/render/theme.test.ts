@@ -36,8 +36,9 @@ function rendered(input: RenderInput) {
   return { ...result, byPath: new Map(result.files.map((file) => [file.path, file])) };
 }
 
-const themeStyle = (html: string) => /<style>((?:@font-face|:root)[^<]*)<\/style>/.exec(html)![1]!;
-const homeStyle = (input: RenderInput) => themeStyle(text(rendered(input).byPath.get("/index.html")!.content));
+const themeStyle = (byPath: ReadonlyMap<string, { content: Uint8Array }>) =>
+  text(byPath.get("/_cms/theme.css")!.content);
+const homeStyle = (input: RenderInput) => themeStyle(rendered(input).byPath);
 
 function problemsOf(input: RenderInput) {
   const result = renderRelease(input);
@@ -106,18 +107,15 @@ describe("hosted fonts with a free fallback", () => {
     expect(html).toContain("font-family:var(--cms-font-body, -apple-system, BlinkMacSystemFont,");
   });
 
-  it("changing only the family names of a stack changes only the style text, not the markup", () => {
-    const withUpload = text(rendered(themed()).byPath.get("/index.html")!.content);
-    const swapped = text(
-      rendered(
-        themed({}, (doc) => {
-          doc.site.theme.fonts.heading = ["Free Sans", "sans-serif"];
-        }),
-      ).byPath.get("/index.html")!.content,
+  it("changing only the family names of a stack changes only the theme file, not the markup", () => {
+    const before = rendered(themed());
+    const after = rendered(
+      themed({}, (doc) => {
+        doc.site.theme.fonts.heading = ["Free Sans", "sans-serif"];
+      }),
     );
-    expect(swapped).not.toBe(withUpload);
-    const stripStyle = (html: string) => html.replace(/<style>(?:@font-face|:root)[^<]*<\/style>/, "");
-    expect(stripStyle(swapped)).toBe(stripStyle(withUpload));
+    expect(themeStyle(after.byPath)).not.toBe(themeStyle(before.byPath));
+    expect(after.byPath.get("/index.html")!.content).toEqual(before.byPath.get("/index.html")!.content);
   });
 
   it("a font face whose asset was not supplied, and a stack naming an unknown family, are render problems", () => {
@@ -181,10 +179,11 @@ describe("section surfaces", () => {
   it("wraps only the section that names a surface and emits one scoped rule per used surface", () => {
     const { byPath } = rendered(themed());
     const home = text(byPath.get("/index.html")!.content);
-    expect(home.match(/data-cms-surface="dark"/g)).toHaveLength(2); // server markup and the payload's plan
+    expect(home.match(/data-cms-surface="dark"/g)).toHaveLength(1); // the server markup
     expect(home).toContain('<div data-cms-surface="dark">');
     expect(home.match(/<div data-cms-surface=/g)).toHaveLength(1);
-    const style = themeStyle(home);
+    const style = themeStyle(byPath);
+    expect(style.match(/data-cms-surface="dark"/g)).toHaveLength(1); // the one scoped rule
     expect(style).toContain(
       '[data-cms-surface="dark"]{--cms-color-bg:#111111;--cms-color-text:#ffffff;--cms-color-text-muted:#cccccc;background-color:var(--cms-color-bg);color:var(--cms-color-text)}',
     );
@@ -315,28 +314,28 @@ describe("documents without the new fields", () => {
     return digestOf([...files2, { path: "/cms-release.json", sha256: sha256Hex(manifestBytes) }]);
   }
 
-  it("the files and manifest equal main's bytes (digests taken at b75b9b2) except the inline body font stack and the current-page marker", () => {
+  it("the files and manifest keep the accepted bytes except the inline body font stack and the current-page marker", () => {
     const csp = CSP_ORIGINS_PRE_SPLIT;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
-      // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
-      "e75fa80960b3225db3cbf5312817c1965b87eded6524262d1ad68d6fe0c50aa1",
+      // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`.
+      "2f3f362b4539add69ac7c167937ea73b8d9afa169be393cfb9b68d980d827069",
     );
     expect(digestBeforeBodyFont(inputFor("tenant-b", { cspOrigins: csp }))).toBe(
-      "8761bce820370f6b2e4264ec45d60155362956f7467c5c724dac70ac04effb83",
+      // Re-taken after the theme CSS moved to the shared file.
+      "ac45a9cdf2532f18aa548358d294add4ca0df1cefee2dc9603e9b72414bd124b",
     );
-    // The hello-world template (no theme), digest taken on main with the same synthetic engine files and identity.
+    // The hello-world template (no theme), digest taken with the same synthetic engine files and identity.
     const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
     // The template now sets `theme.motion` by design; the pin is of the document as it was, without the theme.
     expect(helloWorld.site.theme).toEqual({ motion: "standard" });
     delete helloWorld.site.theme;
-    expect(
-      digestBeforeBodyFont(
-        inputFor("tenant-a", {
-          document: helloWorld,
-          identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
-        }),
-      ),
-    ).toBe("253471ff556ec6b5291d7d20f2637f48172b64d5814c20dc58100aee17c7855b");
+    const helloDigest = digestBeforeBodyFont(
+      inputFor("tenant-a", {
+        document: helloWorld,
+        identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
+      }),
+    );
+    expect(helloDigest).toBe("bb61d170779cbdf37972827a73c8df162128cbc270c9177c9ef02206c0477a36");
     // And the change itself is real: the section markup carries the token.
     const home = text(rendered(inputFor("tenant-a")).byPath.get("/index.html")!.content);
     expect(home).toContain(`var(--cms-font-body, ${BODY_FONT_STACK})`);

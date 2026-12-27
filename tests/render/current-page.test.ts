@@ -40,6 +40,8 @@ function filesOf(input: RenderInput) {
   return new Map(result.files.map((file) => [file.path, text(file.content)]));
 }
 
+const themeOf = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
+
 /** The labels of the links that carry `aria-current` in a rendered page. */
 const currentLabels = (html: string) =>
   [...new DOMParser().parseFromString(html, "text/html").querySelectorAll('a[aria-current="page"]')].map(
@@ -65,41 +67,42 @@ describe("inline menu", () => {
     for (const path of ["/members.html", "/404.html"]) {
       expect(currentLabels(files.get(path)!)).toEqual([]);
       expect(files.get(path)).not.toContain("aria-current");
-      expect(files.get(path)).not.toContain("--cms-color-nav-active");
     }
+    expect(themeOf(files)).not.toContain("--cms-color-nav-active");
   });
 });
 
 describe("the colour", () => {
   it("colors.navActive sets the variable and the current link rule uses it", () => {
-    const html = filesOf(inputWith({ navActive: "#000000" })).get("/index.html")!;
-    expect(html).toContain("--cms-color-nav-active:#000000");
+    const files = filesOf(inputWith({ navActive: "#000000" }));
+    const html = files.get("/index.html")!;
+    expect(themeOf(files)).toContain("--cms-color-nav-active:#000000");
     expect(html).toContain(
       '.site-nav a[aria-current="page"],.site-sheet a[aria-current="page"]{font-weight:700;color:var(--cms-color-nav-active,inherit)}',
     );
   });
 
   it("without it the variable is absent and the current link is only bold, keeping its own colour", () => {
-    const html = filesOf(inputWith()).get("/index.html")!;
-    expect(html).not.toContain("--cms-color-nav-active:");
-    expect(html).toContain("{font-weight:700;color:var(--cms-color-nav-active,inherit)}");
+    const files = filesOf(inputWith());
+    expect(themeOf(files)).not.toContain("--cms-color-nav-active:");
+    expect(files.get("/index.html")!).toContain("{font-weight:700;color:var(--cms-color-nav-active,inherit)}");
   });
 
   it("the value cannot close the rule or the style tag", () => {
-    const html = filesOf(inputWith({ navActive: "#000;}body{x:y<" })).get("/index.html")!;
-    expect(html).toContain("--cms-color-nav-active:#000body");
-    expect(html).not.toContain("x:y<");
+    const files = filesOf(inputWith({ navActive: "#000;}body{x:y<" }));
+    expect(themeOf(files)).toContain("--cms-color-nav-active:#000body");
+    expect(themeOf(files)).not.toContain("x:y<");
   });
 
   it("a header surface that sets navActive wins inside the header and its sheet", () => {
-    const html = filesOf(
+    const files = filesOf(
       inputWith({ navActive: "#000000" }, (document) => {
         document.site.theme.surfaces.dark.navActive = "#ffcc00";
         document.site.theme.header = { surface: "dark" };
       }),
-    ).get("/index.html")!;
-    expect(html).toContain("--cms-color-nav-active:#000000");
-    expect(html).toMatch(/\[data-cms-surface="dark"\]\{[^}]*--cms-color-nav-active:#ffcc00[^}]*\}/);
+    );
+    expect(themeOf(files)).toContain("--cms-color-nav-active:#000000");
+    expect(themeOf(files)).toMatch(/\[data-cms-surface="dark"\]\{[^}]*--cms-color-nav-active:#ffcc00[^}]*\}/);
   });
 
   it("the Content-Security-Policy inputs are unchanged by the token", () => {

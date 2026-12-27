@@ -132,8 +132,8 @@ function emitted(hero?: Record<string, unknown>): string {
   if (hero) document.site.theme = { hero };
   const result = renderRelease(inputFor("tenant-a", { document }));
   if (!result.ok) throw new Error(JSON.stringify(result.problems));
-  const home = result.files.find((file) => file.path === "/index.html")!;
-  return /<style>(:root[^<]*)<\/style>/.exec(new TextDecoder().decode(home.content))![1]!;
+  const theme = result.files.find((file) => file.path === "/_cms/theme.css")!;
+  return new TextDecoder().decode(theme.content);
 }
 
 describe("theme.hero", () => {

@@ -1,16 +1,17 @@
 {
   "files": {
-    "/404.html": "fc3b1edd4be0a5a36bb8b79904e32d338e8e639aab778dc9d48a188d723d8d13",
+    "/404.html": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
     "/_cms/static/runtime.20254f270996e29b.js": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
-    "/contact.html": "835a8b657844b1bee241aaaf1d0dbe64d3403566856cfe8a6fcec7f3d78dda41",
+    "/_cms/theme.css": "05fa696bb3d8266404544cc83dbd0908db9e8602c02da09ba62072b0e84762dd",
+    "/contact.html": "106f5ac7c975b22c9d4e16855cc3ada61b1c378ac73437f0395bf35de7160e82",
     "/icon.svg": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
-    "/index.html": "d04559d6054e1840a3eec859c573f0f9bbade8f29c5ae094c7779f61ccbd731b",
-    "/lunch.html": "9b1a998fa6765e8e5868570ac3c02d86194f5f7c0cfdb4be02738225c1a5b3e8",
-    "/members.html": "c0758be496c1301f4eb2ddee59e4e8fee35d8e5e5a7b95be5830de3c5b431dd7",
-    "/menu.html": "6e91c4996b20fe8a96cc89978dab7bb98bca53b00200527fadf5e13b149f7628",
+    "/index.html": "5b15471aa807a0691c55de98d68f665370f272721d431839fe884c754953adcc",
+    "/lunch.html": "0b4abdd532e2b37c827f9aa2d552bd70e0f84e2fcc35008b122ce8ba2425a9c9",
+    "/members.html": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
+    "/menu.html": "675c103e85bea3130913d130e5cf087189dd813bfd9811cfbcb4d90d65872194",
     "/robots.txt": "8a45767137df3216eb261a8a2d3b9241eadda1d13ae2d136d1d6c44c0737a4c9",
     "/sitemap.xml": "a7b33e54e215002abb9774098efb57b12878890c38ab68b74ed2225bfcedb903",
-    "/cms-release.json": "4afd9993f09f1b516684eb3baebbf1a614c6e68ead4780f8188a1b0ef608c7b8"
+    "/cms-release.json": "b6ae615e2c6a6358bf01dcfa1354d128b151e558ca96d378c1aaa8fb69ada737"
   },
   "manifest": {
     "schema": 4,
@@ -29,8 +30,8 @@
     },
     "files": {
       "/404.html": {
-        "sha256": "fc3b1edd4be0a5a36bb8b79904e32d338e8e639aab778dc9d48a188d723d8d13",
-        "bytes": 5142,
+        "sha256": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
+        "bytes": 4832,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
@@ -40,9 +41,15 @@
         "type": "text/javascript; charset=utf-8",
         "cache": "immutable"
       },
+      "/_cms/theme.css": {
+        "sha256": "05fa696bb3d8266404544cc83dbd0908db9e8602c02da09ba62072b0e84762dd",
+        "bytes": 342,
+        "type": "text/css; charset=utf-8",
+        "cache": "no-cache"
+      },
       "/contact.html": {
-        "sha256": "835a8b657844b1bee241aaaf1d0dbe64d3403566856cfe8a6fcec7f3d78dda41",
-        "bytes": 12478,
+        "sha256": "106f5ac7c975b22c9d4e16855cc3ada61b1c378ac73437f0395bf35de7160e82",
+        "bytes": 12168,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
@@ -53,26 +60,26 @@
         "cache": "page"
       },
       "/index.html": {
-        "sha256": "d04559d6054e1840a3eec859c573f0f9bbade8f29c5ae094c7779f61ccbd731b",
-        "bytes": 13177,
+        "sha256": "5b15471aa807a0691c55de98d68f665370f272721d431839fe884c754953adcc",
+        "bytes": 12867,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/lunch.html": {
-        "sha256": "9b1a998fa6765e8e5868570ac3c02d86194f5f7c0cfdb4be02738225c1a5b3e8",
-        "bytes": 7629,
+        "sha256": "0b4abdd532e2b37c827f9aa2d552bd70e0f84e2fcc35008b122ce8ba2425a9c9",
+        "bytes": 7319,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/members.html": {
-        "sha256": "c0758be496c1301f4eb2ddee59e4e8fee35d8e5e5a7b95be5830de3c5b431dd7",
-        "bytes": 7402,
+        "sha256": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
+        "bytes": 7092,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/menu.html": {
-        "sha256": "6e91c4996b20fe8a96cc89978dab7bb98bca53b00200527fadf5e13b149f7628",
-        "bytes": 10486,
+        "sha256": "675c103e85bea3130913d130e5cf087189dd813bfd9811cfbcb4d90d65872194",
+        "bytes": 10176,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
@@ -122,6 +129,10 @@
       {
         "match": "/**",
         "set": "security"
+      },
+      {
+        "match": "/_cms/theme.css",
+        "cache": "no-cache"
       },
       {
         "match": "/_cms/static/**",

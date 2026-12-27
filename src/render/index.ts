@@ -1,9 +1,10 @@
 /**
  * Release helpers entry point — @botanarede/sdk/render.
  *
- * The framework-neutral part of a static release: base path, data binding plans, export checks, hashes and parity
- * comparison. Pure: no port, no `fetch`, no `node:` module, no environment, and no framework. The renderer that turns a
- * revision into a release is per framework; React's is `@botanarede/sdk/react/render`.
+ * The framework-neutral part of a static release: base path, data binding plans, export checks, hashes, the pure
+ * theme-CSS function and parity comparison. Pure: no port, no `fetch`, no `node:` module, no environment, and no
+ * framework. The renderer that turns a revision into a release is per framework; React's is
+ * `@botanarede/sdk/react/render`.
  */
 export { normalizeBasePath, prefixUrl, prefixSrcset, prefixCssUrls } from "./base-path.js";
 export type { BasePathResult } from "./base-path.js";
@@ -12,6 +13,7 @@ export type { BindingPlan, BindingPlanResult, SupersetQuery } from "./binding.js
 export { checkExportConfig, checkRedirects, logoOnlyProblems, SAFE_ROUTE_PATTERN } from "./export-checks.js";
 export type { ExportProblem } from "./export-checks.js";
 export { sha256Hex, cspHash, canonicalJson } from "./hash.js";
+export { THEME_CSS_PATH, themeCss } from "./theme-css.js";
 export type { SitePayload, PayloadBinding } from "./site-payload.js";
 export {
   parityExtract,

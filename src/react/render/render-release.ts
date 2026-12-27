@@ -9,14 +9,12 @@ import { resolve, type ResolvedInstance } from "../../resolution/index.js";
 import {
   ASSET_PATH_PATTERN,
   GENERIC_FONT_FAMILIES,
-  SURFACE_COLOR_KEYS,
   SiteDocumentSchema,
   type SiteDocument,
   type SiteSettings,
 } from "../../schema/site-document.js";
 import { SURFACE_NAMES, type DataBinding, type Page, type SurfaceName } from "../../schema/tenant-config.js";
-import { colorTokens, lightColors } from "../../theme/tokens.js";
-import { motionCss, pageTransitionCss, revealCss, type MotionPreset, type RevealValue } from "../../motion/index.js";
+import type { RevealValue } from "../../motion/index.js";
 import type { ApiHeaderNames } from "../../contracts/api-headers.js";
 import {
   RELEASE_MANIFEST_PATH,
@@ -30,6 +28,7 @@ import type { RenderProblem } from "../../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "../../render/hash.js";
+import { pageBackgroundCss, THEME_CSS_PATH, themeCss } from "../../render/theme-css.js";
 import type { PayloadBinding, SitePayload } from "../../render/site-payload.js";
 import {
   jsonLdBlocks,
@@ -467,119 +466,6 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   };
 }
 
-const cssName = (token: string): string => token.replace(/^var\((.*)\)$/, "$1");
-const stripCss = (value: string): string => value.replace(/[;{}<>]/g, "");
-/** The hero title sizes the theme names (`md` is the component's own default). */
-const HERO_TITLE_SIZES = { md: "2.5rem", lg: "3.25rem", xl: "4rem" } as const;
-/** The contained hero's corner radii (`sm` is the default). */
-const HERO_RADII = { none: "0", sm: "0.5rem", md: "1rem" } as const;
-/** The contained hero's width in px when the theme sets none. */
-const HERO_DEFAULT_WIDTH = 1200;
-/** Light arrows: a light-grey circle and a dark chevron (contrast above 3:1); `dark` is the component default. */
-const HERO_LIGHT_ARROWS = ["--cms-hero-arrow-bg:#e5e7eb", "--cms-hero-arrow-color:#111827"];
-/** The hero carousel's root; its previous and next buttons are its direct `button` children (the dots sit in a list). */
-const HERO_SELECTOR = '[aria-roledescription="carousel"]';
-const GENERIC_FAMILIES: ReadonlySet<string> = new Set(GENERIC_FONT_FAMILIES);
-
-/** A font stack as a CSS value: quoted family names, a generic family last (`sans-serif` is appended when missing). */
-function fontStack(stack: readonly string[]): string {
-  const names = stack.map((name) => (GENERIC_FAMILIES.has(name) ? name : `"${name}"`));
-  return (GENERIC_FAMILIES.has(stack[stack.length - 1]!) ? names : [...names, "sans-serif"]).join(", ");
-}
-
-/**
- * The page's `<style>`: the colour tokens as CSS variables, then, only for the theme fields the site sets, the
- * `@font-face` rules, font, second-accent and background tokens and one scoped rule per used surface. A site without
- * those fields gets the same text as before they existed. With `pageId`, a `theme.pageBackgrounds` entry for that
- * page replaces the site background in the page's `body` rule.
- */
-function themeCss(
-  site: SiteSettings,
-  surfaces: readonly SurfaceName[],
-  reveals: readonly RevealValue[],
-  pageId?: string,
-  basePath = "/",
-): string {
-  const { colors, theme } = site;
-  const declarations = (Object.keys(lightColors) as (keyof typeof lightColors)[]).map((key) => {
-    const value = colors[key] ?? lightColors[key];
-    return `${cssName(colorTokens[key])}:${stripCss(value)}`;
-  });
-  if (colors.accent2 !== undefined) {
-    declarations.push(
-      `${cssName(colorTokens.accent2)}:${stripCss(colors.accent2)}`,
-      `${cssName(colorTokens.accent2Hover)}:${stripCss(colors.accent2Hover ?? colors.accent2)}`,
-      `${cssName(colorTokens.accent2Contrast)}:${stripCss(colors.accent2Contrast ?? colors.accentContrast ?? lightColors.accentContrast)}`,
-    );
-  }
-  if (colors.navActive !== undefined)
-    declarations.push(`${cssName(colorTokens.navActive)}:${stripCss(colors.navActive)}`);
-  const hero = theme?.hero;
-  if (hero?.titleColor !== undefined) declarations.push(`--cms-hero-title-color:${stripCss(hero.titleColor)}`);
-  if (hero?.titleSize !== undefined) declarations.push(`--cms-hero-title-size:${HERO_TITLE_SIZES[hero.titleSize]}`);
-  if (hero?.arrows === "light") declarations.push(...HERO_LIGHT_ARROWS);
-  if (hero?.layout === "contained") {
-    declarations.push(`--cms-hero-width:${hero.width ?? HERO_DEFAULT_WIDTH}px`);
-    declarations.push(`--cms-hero-radius:${HERO_RADII[hero.radius ?? "sm"]}`);
-  }
-  const contentWidth = theme?.layout?.contentWidth;
-  if (contentWidth !== undefined) declarations.push(`--cms-content-width:${contentWidth}px`);
-  if (theme?.fonts?.heading) declarations.push(`--cms-font-heading:${fontStack(theme.fonts.heading)}`);
-  if (theme?.fonts?.body) declarations.push(`--cms-font-body:${fontStack(theme.fonts.body)}`);
-
-  const faces = (theme?.fontFaces ?? []).map(
-    (face) =>
-      `@font-face{font-family:"${face.family}";src:url("${prefixUrl(basePath, face.src)}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap}`,
-  );
-  // A page entry replaces the site background in that page's own rule, so no property of the site one leaks in.
-  const pageEntries = theme?.pageBackgrounds;
-  const background =
-    pageId !== undefined && pageEntries && Object.hasOwn(pageEntries, pageId) ? pageEntries[pageId] : theme?.background;
-  // shortcut: the plain `background` shorthand stays when no image is set (byte-identical output); drop it once a release may change bytes.
-  const backgroundCss = background
-    ? `background-color:var(--cms-color-bg);color:var(--cms-color-text);background-image:url("${prefixUrl(basePath, background.image)}")` +
-      (background.size ? `;background-size:${background.size}` : "") +
-      (background.repeat ? `;background-repeat:${background.repeat}` : "") +
-      (background.attachment ? `;background-attachment:${background.attachment}` : "") +
-      (background.position ? `;background-position:${background.position}` : "")
-    : "background:var(--cms-color-bg);color:var(--cms-color-text)";
-  const headings = theme?.fonts?.heading ? "h1,h2,h3,h4,h5,h6{font-family:var(--cms-font-heading)}" : "";
-  // The carousel keeps its inline style unchanged (pages without these keys stay byte-identical), so the rules exist
-  // only for the keys that are set, and `!important` is what lets a page rule win over an inline style.
-  const heroTitle = [
-    hero?.titleColor !== undefined ? "color:var(--cms-hero-title-color)!important" : "",
-    hero?.titleSize !== undefined ? "font-size:var(--cms-hero-title-size)!important" : "",
-  ].filter(Boolean);
-  // The box is a page rule too (the carousel's inline style stays unchanged); its absolutely placed arrows, dots and
-  // overlay sit inside it and its `overflow:hidden` clips the slides to the radius.
-  const heroBox =
-    hero?.layout === "contained"
-      ? `${HERO_SELECTOR}{width:min(var(--cms-hero-width),100% - 2rem)!important;margin:2rem auto!important;border-radius:var(--cms-hero-radius)!important}`
-      : "";
-  const heroRules =
-    heroBox +
-    (heroTitle.length > 0 ? `${HERO_SELECTOR} h1{${heroTitle.join(";")}}` : "") +
-    (hero?.arrows === "light"
-      ? `${HERO_SELECTOR}>button{background:var(--cms-hero-arrow-bg)!important;color:var(--cms-hero-arrow-color)!important}`
-      : "");
-  // The column is `<main>` after the site header, so it exists only in the full kind (the logo-only kind has no header),
-  // and it keeps 1rem from each screen edge. The header and footer are not in it, and the page background stays on `body`.
-  const contentColumn =
-    contentWidth !== undefined
-      ? ".site-header~main{width:min(var(--cms-content-width),100% - 2rem);margin-inline:auto}"
-      : "";
-  const surfaceRules = surfaces.map((name) => {
-    const set = theme?.surfaces?.[name] ?? {};
-    const variables = SURFACE_COLOR_KEYS.filter((key) => set[key] !== undefined).map(
-      (key) => `${cssName(colorTokens[key])}:${stripCss(set[key]!)}`,
-    );
-    return `[data-cms-surface="${name}"]{${[...variables, "background-color:var(--cms-color-bg)", "color:var(--cms-color-text)"].join(";")}}`;
-  });
-  // The page chrome follows the body font token when the theme sets one; without it the rule is unchanged.
-  const bodyFont = theme?.fonts?.body ? "var(--cms-font-body, system-ui,sans-serif)" : "system-ui,sans-serif";
-  return `${faces.join("")}:root{${declarations.join(";")}}body{margin:0;font-family:${bodyFont};${backgroundCss}}${headings}${heroRules}${contentColumn}${surfaceRules.join("")}${motionCss(theme?.motion)}${motionExtrasCss(theme?.motion, reveals)}`;
-}
-
 const escapeAttribute = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -668,11 +554,6 @@ function payloadBindings(bound: readonly BoundSection[]): PayloadBinding[] {
   }));
 }
 
-/** The page transition and the reveal rules, only with the `standard` preset: the theme switch wins over a section's `reveal`. */
-function motionExtrasCss(preset: MotionPreset | undefined, reveals: readonly RevealValue[]): string {
-  return preset === "standard" ? `${pageTransitionCss()}${revealCss(reveals)}` : "";
-}
-
 /** The instance without its `reveal` unless the theme's motion is `standard`, so no wrapper is rendered for it. */
 function revealOf(prepared: Prepared, instance: ResolvedInstance): ResolvedInstance {
   if (!instance.reveal || prepared.document.site.theme?.motion === "standard") return instance;
@@ -701,10 +582,12 @@ function documentHtml(
   const releaseMeta = `${input.identity.tenantId} ${releaseIdOf(input)} ${input.identity.kind} ${input.identity.revision} ${input.identity.configRevision}`;
   const tag = tagScript(prepared);
   const containerId = document.site.tagManager?.containerId;
+  const pageBackground = pageBackgroundCss(document.site, pageId, prepared.basePath);
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
-    `<style>${themeCss(document.site, prepared.surfaces, prepared.reveals, pageId, prepared.basePath)}</style>` +
+    `<link rel="stylesheet" href="${prefixUrl(prepared.basePath, THEME_CSS_PATH)}"/>` +
+    (pageBackground !== undefined ? `<style>${pageBackground}</style>` : "") +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(
@@ -854,8 +737,9 @@ function securityHeaders(hashes: readonly string[], origins: CspOrigins = {}): R
 }
 
 /**
- * Renders a whole release: HTML per route, `404.html`, `robots.txt`, `sitemap.xml`, the engine files, one data file
- * per public binding and the schema-4 manifest `/cms-release.json`. On any problem: `ok: false` and no file at all.
+ * Renders a whole release: HTML per route, `404.html`, `robots.txt`, `sitemap.xml`, the one shared theme
+ * stylesheet `/_cms/theme.css`, the engine files, one data file per public binding and the schema-4 manifest
+ * `/cms-release.json`. On any problem: `ok: false` and no file at all.
  */
 export function renderRelease(input: RenderInput): RenderReleaseResult {
   const checked = prepare(input);
@@ -872,6 +756,8 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   files.push(file("/404.html", notFoundHtml(prepared), HTML, "page"));
   files.push(file("/robots.txt", robotsTxt(document), "text/plain; charset=utf-8", "page"));
   files.push(file("/sitemap.xml", sitemapXml(document), "application/xml; charset=utf-8", "page"));
+  const theme = themeCss(document.site, prepared.surfaces, prepared.reveals, prepared.basePath);
+  files.push(file(THEME_CSS_PATH, theme, "text/css; charset=utf-8", "no-cache"));
   for (const engineFile of input.engine.files) {
     files.push(
       file(
@@ -924,6 +810,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
     headerSets: { security: securityHeaders(inlineScriptHashes, input.cspOrigins) },
     headerRules: [
       { match: "/**", set: "security" },
+      { match: THEME_CSS_PATH, cache: "no-cache" },
       { match: "/_cms/static/**", cache: "immutable" },
       ...(input.assets && input.assets.length > 0 ? [{ match: "/_cms/assets/**", cache: "immutable" as const }] : []),
       { match: "/_cms/data/**", cache: "data", noindex: true },

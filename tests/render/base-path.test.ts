@@ -93,13 +93,14 @@ describe("renderRelease with a base path", () => {
     expect(html).toContain('"basePath":"/sub/"');
   });
 
-  it("prefixes theme asset URLs in CSS", () => {
+  it("prefixes theme asset URLs in the shared theme CSS", () => {
     const result = renderRelease(
       inputFor("tenant-a", { document: themedDocument(), assets: THEME_ASSETS, basePath: "sub" }),
     );
-    const html = htmlOf(result);
-    expect(html).toContain('url("/sub/_cms/assets/');
-    expect(html).not.toContain('url("/_cms/assets/');
+    if (!result.ok) throw new Error(JSON.stringify(result.problems));
+    const css = new TextDecoder().decode(result.files.find((file) => file.path === "/_cms/theme.css")!.content);
+    expect(css).toContain('url("/sub/_cms/assets/');
+    expect(css).not.toContain('url("/_cms/assets/');
   });
 
   it("prefixes every URL kind of a page exactly once: chrome, section links, media, srcset, poster, data path, not-found", () => {

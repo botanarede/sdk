@@ -33,7 +33,7 @@ function render(input: RenderInput) {
   return new Map(result.files.map((file) => [file.path, text(file.content)]));
 }
 
-const pageStyle = (html: string) => /<style>(:root[^<]*)<\/style>/.exec(html)![1]!;
+const pageStyle = (files: ReadonlyMap<string, string>) => files.get("/_cms/theme.css")!;
 const SUPPORTS = "@supports (animation-timeline:view())";
 const NO_PREFERENCE = "@media (prefers-reduced-motion:no-preference)";
 
@@ -108,12 +108,10 @@ describe("release with reveal", () => {
     const home = files.get("/index.html")!;
     expect(home).toMatch(/<div data-cms-reveal="fade"><[^>]*data-section-id="hero"/);
     expect(home.match(/<div data-cms-reveal="/g)).toHaveLength(1);
-    const style = pageStyle(home);
+    const style = pageStyle(files);
     expect(style).toContain('[data-cms-reveal="fade"]');
     expect(style).not.toContain('[data-cms-reveal="rise"]');
     expect(style).toContain("@view-transition{navigation:auto}");
-    for (const [path, html] of files)
-      if (path.endsWith(".html")) expect(pageStyle(html)).toContain("@view-transition{navigation:auto}");
   });
 
   it("emits the rule of each used value and one wrapper per section, next to a surface", () => {
@@ -122,17 +120,19 @@ describe("release with reveal", () => {
     const lunch = document.tenant.pages[0].sections.find((s: { id: string }) => s.id === "featured-offer");
     lunch.surface = "dark";
     document.site.theme.surfaces = { dark: { bg: "#111111" } };
-    const home = render(input).get("/index.html")!;
+    const files = render(input);
+    const home = files.get("/index.html")!;
     expect(home).toContain('<div data-cms-surface="dark" data-cms-reveal="rise">');
-    const style = pageStyle(home);
+    const style = pageStyle(files);
     expect(style).toContain('[data-cms-reveal="fade"]');
     expect(style).toContain('[data-cms-reveal="rise"]');
   });
 
   it("standard without any reveal emits the page transition and no reveal rule or wrapper", () => {
-    const home = render(withReveal("standard", {})).get("/index.html")!;
+    const files = render(withReveal("standard", {}));
+    const home = files.get("/index.html")!;
     expect(home).not.toContain("data-cms-reveal");
-    expect(pageStyle(home)).toContain("@view-transition{navigation:auto}");
+    expect(pageStyle(files)).toContain("@view-transition{navigation:auto}");
   });
 
   for (const motion of ["none", undefined] as const) {
@@ -143,7 +143,7 @@ describe("release with reveal", () => {
       expect(home).not.toContain('data-cms-reveal="');
       expect(home).not.toContain("view-transition");
       expect(home).not.toContain("cms-reveal-");
-      expect(pageStyle(home)).toBe(pageStyle(without.get("/index.html")!));
+      expect(pageStyle(withField)).toBe(pageStyle(without));
       // Only the section's own config differs in the payload; every other page is identical.
       for (const [path, html] of without)
         if (path.endsWith(".html") && path !== "/index.html") expect(withField.get(path)).toBe(html);

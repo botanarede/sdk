@@ -33,14 +33,14 @@ const slides = [
   { desktopImage: "/fixtures/tall.svg", alt: "Two" },
 ];
 
-/** The home page's theme `<style>` content, from `:root` on. */
+/** The shared theme stylesheet of the release. */
 function emitted(hero?: Record<string, unknown>): string {
   const document = heroDocument();
   if (hero) document.site.theme = { hero };
   const result = renderRelease(inputFor("tenant-a", { document: document as never }));
   if (!result.ok) throw new Error(JSON.stringify(result.problems));
-  const home = result.files.find((file) => file.path === "/index.html")!;
-  return /<style>(:root[^<]*)<\/style>/.exec(new TextDecoder().decode(home.content))![1]!;
+  const theme = result.files.find((file) => file.path === "/_cms/theme.css")!;
+  return new TextDecoder().decode(theme.content);
 }
 
 const BOX_RULE =

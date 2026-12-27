@@ -3,15 +3,15 @@
     "/404.html": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
     "/_cms/static/runtime.20254f270996e29b.js": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
     "/_cms/theme.css": "1f37e1a08ae8048fa1a8f0d9550e1681d8f7bfb9238537ca969668e04a46fe49",
-    "/contact.html": "106f5ac7c975b22c9d4e16855cc3ada61b1c378ac73437f0395bf35de7160e82",
+    "/contact.html": "c5aa5e1c8479c0719e47f5d35721d1de3cc5a3c4ddcb53104a991c9bdad96036",
     "/icon.svg": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
-    "/index.html": "5b15471aa807a0691c55de98d68f665370f272721d431839fe884c754953adcc",
-    "/lunch.html": "0b4abdd532e2b37c827f9aa2d552bd70e0f84e2fcc35008b122ce8ba2425a9c9",
-    "/members.html": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
-    "/menu.html": "675c103e85bea3130913d130e5cf087189dd813bfd9811cfbcb4d90d65872194",
+    "/index.html": "e4f9e4e6fb949f7924f3bbbd00409c0bb47ef993cdc490f0e2800b7a4bb58f30",
+    "/lunch.html": "81fabfc844a835863e80d6848900b6ddec42d47c456ef8660e7f894262fbf0bc",
+    "/members.html": "488a90610216303bb450b33e2fb56ba748c078f12c44ba73d4c21ad170016759",
+    "/menu.html": "11ca7771470bb9d566879a8f0be677b121375e6230f82581e6b33b2b53546d46",
     "/robots.txt": "8a45767137df3216eb261a8a2d3b9241eadda1d13ae2d136d1d6c44c0737a4c9",
     "/sitemap.xml": "a7b33e54e215002abb9774098efb57b12878890c38ab68b74ed2225bfcedb903",
-    "/cms-release.json": "4e09cd548bda1a2e68231109eed2f5389ec213048fe82e01dba56f8c30194460"
+    "/cms-release.json": "c2a9adb8cf34332a0be72c54a2ff262a2f465b2f5ccb2a31edecaed3f21b4cde"
   },
   "manifest": {
     "schema": 4,
@@ -48,8 +48,8 @@
         "cache": "no-cache"
       },
       "/contact.html": {
-        "sha256": "106f5ac7c975b22c9d4e16855cc3ada61b1c378ac73437f0395bf35de7160e82",
-        "bytes": 12168,
+        "sha256": "c5aa5e1c8479c0719e47f5d35721d1de3cc5a3c4ddcb53104a991c9bdad96036",
+        "bytes": 12192,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
@@ -60,26 +60,26 @@
         "cache": "page"
       },
       "/index.html": {
-        "sha256": "5b15471aa807a0691c55de98d68f665370f272721d431839fe884c754953adcc",
-        "bytes": 12867,
+        "sha256": "e4f9e4e6fb949f7924f3bbbd00409c0bb47ef993cdc490f0e2800b7a4bb58f30",
+        "bytes": 12888,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/lunch.html": {
-        "sha256": "0b4abdd532e2b37c827f9aa2d552bd70e0f84e2fcc35008b122ce8ba2425a9c9",
-        "bytes": 7319,
+        "sha256": "81fabfc844a835863e80d6848900b6ddec42d47c456ef8660e7f894262fbf0bc",
+        "bytes": 7341,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/members.html": {
-        "sha256": "9e3052739fbb950dd756b27d5781eb61c754b30a84e714c319981656f481a092",
-        "bytes": 7092,
+        "sha256": "488a90610216303bb450b33e2fb56ba748c078f12c44ba73d4c21ad170016759",
+        "bytes": 7116,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },
       "/menu.html": {
-        "sha256": "675c103e85bea3130913d130e5cf087189dd813bfd9811cfbcb4d90d65872194",
-        "bytes": 10176,
+        "sha256": "11ca7771470bb9d566879a8f0be677b121375e6230f82581e6b33b2b53546d46",
+        "bytes": 10197,
         "type": "text/html; charset=utf-8",
         "cache": "page"
       },

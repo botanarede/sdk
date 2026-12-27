@@ -84,7 +84,8 @@ describe("API header names as an engine input", () => {
       // Re-taken for tenant-a only (its tag manager bootstrap now carries the consent default and the neutral marker); tenant-b, which sets no container, is unchanged.
       // Re-taken for the current-page marker (the `aria-current` attribute and its rule on the pages a menu link points at); theme.test.ts proves that is the only change.
       // Re-taken after the theme CSS moved to the shared `/_cms/theme.css` file.
-      "392350dc9c4b8fa8bf2f0dca73033d9f0e910de336cada775adc36c52320b78b",
+      // Re-taken after every page gained its page id attribute.
+      "05aed6ca363362561bf73e7a1e2263d504a57098705a9a6dad466b8d56d88c49",
     );
   });
 

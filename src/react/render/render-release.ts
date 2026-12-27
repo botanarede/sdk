@@ -28,7 +28,7 @@ import type { RenderProblem } from "../../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "../../render/hash.js";
-import { pageBackgroundCss, THEME_CSS_PATH, themeCss } from "../../render/theme-css.js";
+import { THEME_CSS_PATH, themeCss } from "../../render/theme-css.js";
 import type { PayloadBinding, SitePayload } from "../../render/site-payload.js";
 import {
   jsonLdBlocks,
@@ -571,23 +571,15 @@ function basePathOf(prepared: Prepared): Pick<SitePayload, "basePath"> {
   return prepared.basePath === "/" ? {} : { basePath: prepared.basePath };
 }
 
-function documentHtml(
-  prepared: Prepared,
-  payload: SitePayload,
-  headTags: string,
-  jsonLd: readonly unknown[],
-  pageId?: string,
-): string {
+function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string, jsonLd: readonly unknown[]): string {
   const { document, input } = prepared;
   const releaseMeta = `${input.identity.tenantId} ${releaseIdOf(input)} ${input.identity.kind} ${input.identity.revision} ${input.identity.configRevision}`;
   const tag = tagScript(prepared);
   const containerId = document.site.tagManager?.containerId;
-  const pageBackground = pageBackgroundCss(document.site, pageId, prepared.basePath);
   const head =
     headTags +
     `<meta name="cms-release" content="${escapeAttribute(releaseMeta)}"/>` +
     `<link rel="stylesheet" href="${prefixUrl(prepared.basePath, THEME_CSS_PATH)}"/>` +
-    (pageBackground !== undefined ? `<style>${pageBackground}</style>` : "") +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
   const tree = renderToString(
@@ -643,13 +635,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     ...basePathOf(prepared),
     ...motionOf(prepared),
   };
-  return documentHtml(
-    prepared,
-    payload,
-    pageHeadTags(document, page, prepared.basePath),
-    jsonLdBlocks(document, page),
-    page.id,
-  );
+  return documentHtml(prepared, payload, pageHeadTags(document, page, prepared.basePath), jsonLdBlocks(document, page));
 }
 
 function notFoundHtml(prepared: Prepared): string {

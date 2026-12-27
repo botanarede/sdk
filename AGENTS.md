@@ -27,7 +27,9 @@ Subpath exports: `.`, `./contracts`, `./deploy`, `./behaviors`, `./interactions`
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 `./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
-same site, used surfaces, used reveal values and base path; `./react/render` re-exports it.
+same site, used surfaces, used reveal values and base path, and the frozen `THEME_FIELD_CLASSES` classification of the
+theme contract (`token` or `structural`); `./react/render` re-exports `themeCss` and the root entry exports the
+classification. A `token` field changes only the CSS file, a `structural` one also changes page markup.
 
 ```
 src/
@@ -81,9 +83,10 @@ environment variable (comma-separated, case-insensitive). Set it locally before 
 ## Theme CSS
 
 `/render` is the home of the pure `themeCss` function. It is the only producer of the shared `/_cms/theme.css` bytes; the
-React engine writes the file once with cache class `no-cache`, and pages link it instead of inlining it. A page with a
-`pageBackgrounds` entry keeps its own small inline body rule. Keep the function pure: no port, no `fetch`, no
-`node:` built-in, no environment read.
+React engine writes the file once with cache class `no-cache`, and pages link it instead of inlining it. Every rendered
+page carries its page id in `data-cms-page` on `<body>`; each `pageBackgrounds` entry is a
+`body[data-cms-page="<id>"]` rule in the shared file, so an entry changes no page HTML. Keep the function pure: no port,
+no `fetch`, no `node:` built-in, no environment read.
 
 ## Component authoring standard
 

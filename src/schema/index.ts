@@ -65,4 +65,7 @@ export {
   type SiteDocument,
   ThemeSchema,
   type Theme,
+  type ThemeFieldClass,
+  type ThemeField,
+  THEME_FIELD_CLASSES,
 } from "./site-document.js";

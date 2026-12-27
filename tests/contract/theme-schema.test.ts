@@ -3,9 +3,16 @@
  * Synthetic data only.
  */
 import { describe, expect, it } from "vitest";
-import { SiteDocumentSchema, ThemeSchema } from "../../src/schema/site-document.js";
+import {
+  SiteDocumentSchema,
+  ThemeSchema,
+  THEME_FIELD_CLASSES,
+  type ThemeFieldClass,
+} from "../../src/schema/site-document.js";
 import { SectionSchema } from "../../src/schema/tenant-config.js";
 import { RENDER_PROBLEM_CODES } from "../../src/contracts/index.js";
+import { THEME_FIELD_CLASSES as ROOT_THEME_FIELD_CLASSES } from "../../src/core/index.js";
+import { THEME_FIELD_CLASSES as RENDER_THEME_FIELD_CLASSES } from "../../src/render/index.js";
 import { resolve } from "../../src/resolution/index.js";
 import { fixture, themedDocument } from "../render/render-helpers.js";
 
@@ -14,6 +21,42 @@ const woff2 = `/_cms/assets/${HASH}.woff2`;
 const webp = `/_cms/assets/${HASH}.webp`;
 
 const themeOf = (patch: Record<string, unknown>) => ThemeSchema.safeParse(patch);
+
+describe("theme field classes", () => {
+  const fields = Object.keys(ThemeSchema.shape).sort();
+
+  it("classifies every theme field exactly once and is frozen", () => {
+    expect(ROOT_THEME_FIELD_CLASSES).toBe(THEME_FIELD_CLASSES);
+    expect(RENDER_THEME_FIELD_CLASSES).toBe(THEME_FIELD_CLASSES);
+    expect(Object.isFrozen(THEME_FIELD_CLASSES)).toBe(true);
+    expect(Object.keys(THEME_FIELD_CLASSES).sort()).toEqual(fields);
+    for (const field of fields) {
+      const classification: unknown = THEME_FIELD_CLASSES[field as keyof typeof THEME_FIELD_CLASSES];
+      expect(["token", "structural"] satisfies readonly ThemeFieldClass[]).toContain(classification);
+      expect(typeof classification).toBe("string");
+    }
+  });
+
+  it("marks CSS-only fields token and markup-changing fields structural", () => {
+    expect(THEME_FIELD_CLASSES).toEqual({
+      fontFaces: "token",
+      fonts: "token",
+      background: "token",
+      pageBackgrounds: "token",
+      surfaces: "token",
+      header: "structural",
+      footer: "structural",
+      hero: "token",
+      layout: "token",
+      motion: "structural",
+    });
+  });
+
+  // Regression: a new ThemeSchema field must fail this test, not silently ship without a release class.
+  it("has a key for every schema field", () => {
+    for (const field of fields) expect(THEME_FIELD_CLASSES).toHaveProperty(field);
+  });
+});
 
 describe("site document theme schema", () => {
   it("accepts the documented shape and keeps the values", () => {

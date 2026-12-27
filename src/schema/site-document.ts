@@ -169,6 +169,32 @@ export const ThemeSchema = z
 
 export type Theme = z.infer<typeof ThemeSchema>;
 
+/**
+ * `token`: a change is fully carried by `/_cms/theme.css`; `structural`: the change also changes page markup.
+ * This is release metadata, not authorization: the platform still decides who may set a theme value.
+ */
+export type ThemeFieldClass = "token" | "structural";
+
+/** Every field of the theme contract has exactly one release class. */
+export type ThemeField = keyof Theme;
+
+/**
+ * The frozen classification of every theme contract field. A field added to {@link ThemeSchema} without an entry
+ * here fails the type check (and `tests/contract/theme-schema.test.ts`).
+ */
+export const THEME_FIELD_CLASSES: Readonly<Record<ThemeField, ThemeFieldClass>> = Object.freeze({
+  fontFaces: "token",
+  fonts: "token",
+  background: "token",
+  pageBackgrounds: "token",
+  surfaces: "token",
+  header: "structural",
+  footer: "structural",
+  hero: "token",
+  layout: "token",
+  motion: "structural",
+});
+
 /** A generic safe token: it is placed in an inline script and in a URL query, so only these characters are allowed. */
 export const TAG_CONTAINER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 

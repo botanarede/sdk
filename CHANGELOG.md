@@ -4,6 +4,34 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.2.1 - 2026-12-27
+
+A connector settings form and configure flow for the dock. Nothing is removed or renamed.
+
+### Added
+
+- `@botanarede/sdk/dock` (framework-free): the connector settings form model and a configure flow with the steps
+  Connector, Settings, Credentials and Test (`createDockSettingsForm`, `toDockSettingsSubmit`,
+  `createDockConfigureFlow`, `DOCK_CONFIGURE_STEPS` and their types). (#83)
+- `@botanarede/sdk/react/dock`: `DockConfigure` and `DockSettingsForm`, with `DOCK_CONFIGURE_STEP_LABELS` and
+  `DOCK_SETTINGS_ERROR_MESSAGES`. Secrets are write-only: never prefilled, and the host receives only the ones the user
+  typed.
+- `docs/dock.md` documents the form and the flow.
+- A consumer who does not import the new symbols is unaffected by them.
+
+### Changed
+
+- The React pair inlined in `/react/render/engine` and in the browser runtime of `/react/render/engine-assets` is
+  19.3.1 (was 19.2.7), so the runtime file name, which carries its content hash, changes.
+
+### Internal
+
+- The component registry has one file per contract, and behaviour kinds are one typed table. No public change.
+- Repository only (not in the package): one conformance case file per component with coverage keyed to the registry, a
+  contract test that limits keys, timers and listeners in React components, documentation site pages generated from the
+  package sources with link checks, built in CI, and the neutrality check over the site and the docs.
+- Development dependencies and CI actions updated, including TypeScript 6, Vitest 5, Vite 8.4 and tsdown 0.23.
+
 ## 0.2.0 - 2026-12-26
 
 Minor release by owner decision: every React module now lives under `/react`, so an import path says whether it needs

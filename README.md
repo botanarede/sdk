@@ -22,11 +22,11 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities            |
 | `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter              |
 | `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
-| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup and schemas                     |
+| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings    |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                              |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
-| `@botanarede/sdk/react/dock`                 | React presentation of the dock                                                  |
+| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow      |
 | `@botanarede/sdk/theme`                      | Design tokens and presets                                                       |
 | `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                          |
 | `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, checks, parity)         |

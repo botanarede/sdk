@@ -44,6 +44,16 @@ export default defineConfig([
     },
   },
   {
+    // Design-source contracts, adapter port and the structured-tree adapter.
+    entry: { "design/index": "src/design/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance.
     entry: { "behaviors/index": "src/behaviors/index.ts" },
     format: "esm",

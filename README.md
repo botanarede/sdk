@@ -24,6 +24,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings    |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
+| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter            |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                              |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
 | `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow      |
@@ -156,6 +157,9 @@ render. A theme field added to the schema without a class fails the SDK's contra
 kind, capability manifest (behaviours, interactions, motion), editable-field annotations (`kind` and `layer` by prop
 path) and props as JSON Schema, plus the theme field classes and the closed token-name list. The docs catalogue is
 generated from this manifest, so tooling reads the registry without importing Zod schemas.
+
+The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
+`lossy` and `refused` fidelity arrays, and any refusal returns no patch.
 
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The

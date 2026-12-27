@@ -1,0 +1,8 @@
+{
+  "type": "HeroCarousel",
+  "props": {
+    "overlay": {
+      "ctaHref": "javascript:alert('synthetic')"
+    }
+  }
+}

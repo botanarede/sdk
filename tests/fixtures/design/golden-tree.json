@@ -1,0 +1,8 @@
+{
+  "type": "TextMedia",
+  "props": {
+    "heading": "Synthetic heading",
+    "paragraphs": ["A synthetic paragraph for the adapter."],
+    "imagePosition": "left"
+  }
+}

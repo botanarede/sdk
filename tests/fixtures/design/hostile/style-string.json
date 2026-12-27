@@ -1,0 +1,6 @@
+{
+  "type": "TextMedia",
+  "props": {
+    "style": "color: red;"
+  }
+}

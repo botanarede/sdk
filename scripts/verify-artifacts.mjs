@@ -7,6 +7,7 @@ const EXPECTED_EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.mjs" },
   "./contracts": { types: "./dist/contracts/index.d.ts", import: "./dist/contracts/index.mjs" },
   "./deploy": { types: "./dist/deploy/index.d.ts", import: "./dist/deploy/index.mjs" },
+  "./design": { types: "./dist/design/index.d.ts", import: "./dist/design/index.mjs" },
   "./behaviors": { types: "./dist/behaviors/index.d.ts", import: "./dist/behaviors/index.mjs" },
   "./interactions": { types: "./dist/interactions/index.d.ts", import: "./dist/interactions/index.mjs" },
   "./motion": { types: "./dist/motion/index.d.ts", import: "./dist/motion/index.mjs" },

@@ -1,0 +1,7 @@
+{
+  "type": "TextMedia",
+  "props": {
+    "heading": "Synthetic heading"
+  },
+  "unknown": true
+}

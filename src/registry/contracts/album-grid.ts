@@ -30,4 +30,8 @@ export const AlbumGridContract: ComponentContract = freeze({
   dataBinding: "collection",
   declaredBehaviors: [],
   interactions: ["gallery", "dialog"],
+  fields: {
+    "items[].cover": { kind: "image", layer: "content" },
+    "items[].link": { kind: "link", layer: "content" },
+  },
 });

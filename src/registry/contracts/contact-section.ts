@@ -25,4 +25,8 @@ export const ContactSectionContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["form"],
+  fields: {
+    email: { kind: "contact-link", layer: "content" },
+    whatsapp: { kind: "contact-link", layer: "content" },
+  },
 });

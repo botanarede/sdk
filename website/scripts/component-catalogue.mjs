@@ -114,6 +114,9 @@ export function catalogueEntries() {
     interactions: [...component.capabilities.interactions],
     motion: [...component.capabilities.motion],
     props: propRowsOf(key, component.props),
+    fields: Object.fromEntries(
+      Object.entries(component.fields ?? {}).map(([path, annotation]) => [path, { ...annotation }]),
+    ),
   }));
 }
 
@@ -144,8 +147,8 @@ function renderIndex(entries) {
     "---",
     "",
     "The component catalogue is generated from the SDK's design manifest at build time. Each page lists the",
-    "contract's capabilities and configuration props, and links to its playground and the React components",
-    "API reference.",
+    "contract's capabilities, configuration props and editable-field annotations (`kind` and `layer`), and links",
+    "to its playground and the React components API reference.",
   ];
 
   const categories = [
@@ -174,12 +177,17 @@ function renderComponent(entry) {
     ["Interactions", capabilityValue(entry.interactions)],
     ["Motion", capabilityValue(entry.motion)],
   ];
-  const propRows = entry.props.map((prop) => [
-    `\`${prop.name}\``,
-    `\`${prop.type}\``,
-    prop.required ? "yes" : "no",
-    prop.description,
-  ]);
+  const propRows = entry.props.map((prop) => {
+    const annotation = entry.fields[prop.name];
+    return [
+      `\`${prop.name}\``,
+      `\`${prop.type}\``,
+      prop.required ? "yes" : "no",
+      annotation?.kind ?? "",
+      annotation?.layer ?? "",
+      prop.description,
+    ];
+  });
 
   return `---
 title: ${entry.key}
@@ -194,7 +202,7 @@ ${renderTable(["Field", "Value"], capabilityRows)}
 
 ## Props
 
-${renderTable(["Prop", "Type", "Required", "Description"], propRows)}
+${renderTable(["Prop", "Type", "Required", "Kind", "Layer", "Description"], propRows)}
 `;
 }
 

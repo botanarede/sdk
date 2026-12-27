@@ -24,4 +24,8 @@ export const MembersGridContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    "members[].photo": { kind: "image", layer: "content" },
+    "members[].instagram": { kind: "link", layer: "content" },
+  },
 });

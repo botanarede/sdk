@@ -22,4 +22,8 @@ export const TextMediaContract: ComponentContract = freeze({
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    "image.src": { kind: "image", layer: "content" },
+    "links[].href": { kind: "link", layer: "content" },
+  },
 });

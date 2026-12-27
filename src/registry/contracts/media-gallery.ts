@@ -24,4 +24,8 @@ export const MediaGalleryContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["gallery"],
+  fields: {
+    "items[].poster": { kind: "image", layer: "content" },
+    "items[].videoUrl": { kind: "link", layer: "content" },
+  },
 });

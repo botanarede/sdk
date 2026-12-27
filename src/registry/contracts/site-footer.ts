@@ -50,4 +50,12 @@ export const SiteFooterContract: ComponentContract = freeze({
   slots: ["footer"],
   dataBinding: "none",
   declaredBehaviors: [],
+  fields: {
+    "quickLinks[].href": { kind: "link", layer: "content" },
+    "social[].url": { kind: "link", layer: "content" },
+    "logo.url": { kind: "image", layer: "content" },
+    "location.mapImage": { kind: "image", layer: "content" },
+    "location.mapLink": { kind: "link", layer: "content" },
+    "restrictedLink.href": { kind: "link", layer: "content" },
+  },
 });

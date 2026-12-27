@@ -76,6 +76,17 @@ describe("createRegistry", () => {
     expect(Object.isFrozen(copy.motion)).toBe(true);
   });
 
+  it("keeps editable-field annotations on the copied contract", () => {
+    const source = makeContract({ fields: { ctaHref: { kind: "link", layer: "content" } } });
+    const copy = createRegistry({ CtaBanner: source }).get("CtaBanner")!;
+
+    expect(copy.fields).toEqual(source.fields);
+    expect(copy.fields).not.toBe(source.fields);
+    expect(copy.fields!.ctaHref).not.toBe(source.fields!.ctaHref);
+    expect(Object.isFrozen(copy.fields)).toBe(true);
+    expect(Object.isFrozen(copy.fields!.ctaHref)).toBe(true);
+  });
+
   it("keeps the capability arrays of every V1 contract", () => {
     const registry = createRegistry(V1_COMPONENT_CONTRACTS);
     for (const key of registry.keys()) {
@@ -83,6 +94,7 @@ describe("createRegistry", () => {
       const copy = registry.get(key)!;
       expect(copy.interactions).toEqual(source.interactions);
       expect(copy.motion).toEqual(source.motion);
+      expect(copy.fields).toEqual(source.fields);
     }
   });
 

@@ -74,6 +74,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "email": {
+          "kind": "contact-link",
+          "layer": "content"
+        },
+        "whatsapp": {
+          "kind": "contact-link",
+          "layer": "content"
+        }
       }
     },
     "ContactTabs": {
@@ -140,6 +150,12 @@
           "defaultTab": {
             "type": "string"
           }
+        }
+      },
+      "fields": {
+        "defaultTab": {
+          "kind": "text",
+          "layer": "behaviour"
         }
       }
     },
@@ -272,6 +288,28 @@
             ]
           }
         }
+      },
+      "fields": {
+        "items[].image": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "items[].flyer": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "items[].link": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "moreLink.href": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "ticketEvent": {
+          "kind": "text",
+          "layer": "behaviour"
+        }
       }
     },
     "HeroCarousel": {
@@ -383,6 +421,36 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "slides[].desktopImage": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "slides[].mobileImage": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "overlay.logo": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "overlay.ctaHref": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "autoplay": {
+          "kind": "boolean",
+          "layer": "behaviour"
+        },
+        "interval": {
+          "kind": "number",
+          "layer": "behaviour"
+        },
+        "transition": {
+          "kind": "enum",
+          "layer": "behaviour"
+        }
       }
     },
     "LunchSection": {
@@ -456,6 +524,28 @@
             }
           }
         }
+      },
+      "fields": {
+        "previewImage": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "videoUrl": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "galleryImages[].src": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "links[].href": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "videoKind": {
+          "kind": "enum",
+          "layer": "behaviour"
+        }
       }
     },
     "MarkdownPage": {
@@ -477,7 +567,8 @@
             "type": "string"
           }
         }
-      }
+      },
+      "fields": {}
     },
     "MediaGallery": {
       "category": "section",
@@ -520,6 +611,16 @@
           "heading": {
             "type": "string"
           }
+        }
+      },
+      "fields": {
+        "items[].poster": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "items[].videoUrl": {
+          "kind": "link",
+          "layer": "content"
         }
       }
     },
@@ -566,6 +667,16 @@
           "heading": {
             "type": "string"
           }
+        }
+      },
+      "fields": {
+        "members[].photo": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "members[].instagram": {
+          "kind": "link",
+          "layer": "content"
         }
       }
     },
@@ -616,6 +727,16 @@
           "fullscreenLabel": {
             "type": "string"
           }
+        }
+      },
+      "fields": {
+        "pages[].front": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "pages[].back": {
+          "kind": "image",
+          "layer": "content"
         }
       }
     },
@@ -680,6 +801,20 @@
             "minimum": 1,
             "maximum": 6
           }
+        }
+      },
+      "fields": {
+        "sections[].images[].src": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "sections[].images[].thumb": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "initialVisibleCount": {
+          "kind": "number",
+          "layer": "behaviour"
         }
       }
     },
@@ -841,6 +976,32 @@
             }
           }
         }
+      },
+      "fields": {
+        "quickLinks[].href": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "social[].url": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "logo.url": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "location.mapImage": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "location.mapLink": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "restrictedLink.href": {
+          "kind": "link",
+          "layer": "content"
+        }
       }
     },
     "StructuredData": {
@@ -874,7 +1035,8 @@
             "additionalProperties": {}
           }
         }
-      }
+      },
+      "fields": {}
     },
     "ContactSectionConnected": {
       "category": "connected",
@@ -951,6 +1113,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "email": {
+          "kind": "contact-link",
+          "layer": "content"
+        },
+        "whatsapp": {
+          "kind": "contact-link",
+          "layer": "content"
+        }
       }
     },
     "ContactTabsAdvanced": {
@@ -1023,6 +1195,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "defaultTab": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "tabGroupId": {
+          "kind": "text",
+          "layer": "behaviour"
+        }
       }
     },
     "RadarSection": {
@@ -1088,6 +1270,20 @@
             }
           }
         }
+      },
+      "fields": {
+        "items[].image": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "basePath": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "limit": {
+          "kind": "number",
+          "layer": "behaviour"
+        }
       }
     },
     "FaqAccordion": {
@@ -1132,7 +1328,8 @@
             "type": "string"
           }
         }
-      }
+      },
+      "fields": {}
     },
     "AlbumGrid": {
       "category": "section",
@@ -1195,6 +1392,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "items[].cover": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "items[].link": {
+          "kind": "link",
+          "layer": "content"
+        }
       }
     },
     "DeclaredForm": {
@@ -1256,6 +1463,12 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "bookingWindowDays": {
+          "kind": "number",
+          "layer": "behaviour"
+        }
       }
     },
     "SectionDialog": {
@@ -1294,6 +1507,12 @@
             "type": "array",
             "items": {}
           }
+        }
+      },
+      "fields": {
+        "hash": {
+          "kind": "text",
+          "layer": "behaviour"
         }
       }
     },
@@ -1367,6 +1586,16 @@
               ]
             }
           }
+        }
+      },
+      "fields": {
+        "image.src": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "links[].href": {
+          "kind": "link",
+          "layer": "content"
         }
       }
     },
@@ -1462,6 +1691,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "items[].image": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "tabField": {
+          "kind": "text",
+          "layer": "behaviour"
+        }
       }
     },
     "CtaBanner": {
@@ -1510,6 +1749,16 @@
             "type": "string"
           }
         }
+      },
+      "fields": {
+        "image.src": {
+          "kind": "image",
+          "layer": "content"
+        },
+        "ctaHref": {
+          "kind": "link",
+          "layer": "content"
+        }
       }
     },
     "FloatingContact": {
@@ -1541,6 +1790,12 @@
               "mail"
             ]
           }
+        }
+      },
+      "fields": {
+        "href": {
+          "kind": "contact-link",
+          "layer": "content"
         }
       }
     }

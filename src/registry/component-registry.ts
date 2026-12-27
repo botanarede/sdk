@@ -6,7 +6,7 @@
  *
  * Architecture: immutable typed component registry, no mutation.
  */
-import type { ComponentContract } from "./component-contract.js";
+import type { ComponentContract, FieldAnnotation } from "./component-contract.js";
 import { RegistryCollisionError } from "./registry-collision-error.js";
 
 // ---------------------------------------------------------------------------
@@ -49,12 +49,21 @@ export interface ComponentRegistry {
  * frozen copy that keeps every field of the given contract.
  */
 function deepFreezeContract(contract: ComponentContract): ComponentContract {
+  const fields: Record<string, FieldAnnotation> | undefined =
+    contract.fields !== undefined
+      ? Object.freeze(
+          Object.fromEntries(
+            Object.entries(contract.fields).map(([path, annotation]) => [path, Object.freeze({ ...annotation })]),
+          ),
+        )
+      : undefined;
   const frozen: ComponentContract = Object.freeze({
     ...contract,
     slots: Object.freeze([...contract.slots]),
     declaredBehaviors: Object.freeze([...contract.declaredBehaviors]),
     ...(contract.interactions !== undefined ? { interactions: Object.freeze([...contract.interactions]) } : {}),
     ...(contract.motion !== undefined ? { motion: Object.freeze([...contract.motion]) } : {}),
+    ...(fields !== undefined ? { fields } : {}),
   });
   return frozen;
 }

@@ -25,4 +25,7 @@ export const DeclaredFormContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["form"],
+  fields: {
+    bookingWindowDays: { kind: "number", layer: "behaviour" },
+  },
 });

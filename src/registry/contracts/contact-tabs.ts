@@ -19,4 +19,7 @@ export const ContactTabsContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["tabs"],
+  fields: {
+    defaultTab: { kind: "text", layer: "behaviour" },
+  },
 });

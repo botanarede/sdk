@@ -26,4 +26,8 @@ export const MenuDisplayContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["gallery", "dialog"],
+  fields: {
+    "pages[].front": { kind: "image", layer: "content" },
+    "pages[].back": { kind: "image", layer: "content" },
+  },
 });

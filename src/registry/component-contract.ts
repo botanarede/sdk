@@ -75,6 +75,38 @@ export const MotionTypeSchema = z.enum(["transition", "reveal"]);
 export type MotionType = z.infer<typeof MotionTypeSchema>;
 
 // ---------------------------------------------------------------------------
+// Editable-field annotation
+// ---------------------------------------------------------------------------
+
+/**
+ * The closed list of editable-field kinds an annotation may declare.
+ *
+ * `kind` describes the value an editor presents; it is descriptive metadata,
+ * never a control or a validation rule.
+ */
+export const FieldKindSchema = z.enum(["text", "link", "contact-link", "image", "enum", "number", "boolean"]);
+
+export type FieldKind = z.infer<typeof FieldKindSchema>;
+
+/** Which concern of a component an editable field belongs to. */
+export const FieldLayerSchema = z.enum(["content", "appearance", "behaviour"]);
+
+export type FieldLayer = z.infer<typeof FieldLayerSchema>;
+
+/**
+ * Descriptive annotation of one configurable prop path.
+ *
+ * It carries `kind` and `layer` only. Labels and bounds stay out until a
+ * consumer reads them; the server remains authoritative for what it accepts.
+ */
+export const FieldAnnotationSchema = z.object({
+  kind: FieldKindSchema,
+  layer: FieldLayerSchema,
+});
+
+export type FieldAnnotation = Readonly<z.infer<typeof FieldAnnotationSchema>>;
+
+// ---------------------------------------------------------------------------
 // Component Contract
 // ---------------------------------------------------------------------------
 
@@ -125,4 +157,13 @@ export interface ComponentContract {
    * field reads as `[]`.
    */
   readonly motion?: readonly MotionType[];
+
+  /**
+   * Editable-field annotations, keyed by prop path.
+   *
+   * A path names a property of `configSchema`, for example `ctaHref`,
+   * `image.src` or `slides[].desktopImage`. Optional: an absent field reads as
+   * "no annotation". This is descriptive metadata only.
+   */
+  readonly fields?: Readonly<Record<string, FieldAnnotation>>;
 }

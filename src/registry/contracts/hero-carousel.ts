@@ -49,4 +49,13 @@ export const HeroCarouselContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["carousel"],
   motion: ["transition"],
+  fields: {
+    "slides[].desktopImage": { kind: "image", layer: "content" },
+    "slides[].mobileImage": { kind: "image", layer: "content" },
+    "overlay.logo": { kind: "image", layer: "content" },
+    "overlay.ctaHref": { kind: "link", layer: "content" },
+    autoplay: { kind: "boolean", layer: "behaviour" },
+    interval: { kind: "number", layer: "behaviour" },
+    transition: { kind: "enum", layer: "behaviour" },
+  },
 });

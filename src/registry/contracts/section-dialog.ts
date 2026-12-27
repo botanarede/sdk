@@ -21,4 +21,7 @@ export const SectionDialogContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["dialog"],
+  fields: {
+    hash: { kind: "text", layer: "behaviour" },
+  },
 });

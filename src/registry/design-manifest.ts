@@ -19,6 +19,7 @@ import type {
   BehaviorType,
   ComponentCategory,
   DataBindingSupport,
+  FieldAnnotation,
   InteractionType,
   MotionType,
 } from "./component-contract.js";
@@ -44,6 +45,8 @@ export interface ComponentDesignManifest {
   readonly capabilities: ComponentCapabilityManifest;
   /** Input JSON Schema for the component's configuration props. */
   readonly props: JsonSchema;
+  /** Editable-field annotation by prop path; absent contract fields read as `{}`. */
+  readonly fields: Readonly<Record<string, FieldAnnotation>>;
 }
 
 /** The theme contract: every field's release class and the closed token names. */
@@ -252,6 +255,10 @@ export function describeRegistry(
     const contract = registry.get(key)!;
     const props = propsOf(key, contract.configSchema);
     deepFreezeJson(props);
+    const fields: Record<string, FieldAnnotation> = {};
+    for (const [path, annotation] of Object.entries(contract.fields ?? {})) {
+      fields[path] = Object.freeze({ ...annotation });
+    }
     components[key] = Object.freeze({
       category: contract.category,
       slots: Object.freeze([...contract.slots]),
@@ -262,6 +269,7 @@ export function describeRegistry(
         motion: Object.freeze([...(contract.motion ?? [])]),
       }),
       props,
+      fields: Object.freeze(fields),
     });
   }
 

@@ -37,12 +37,6 @@ export {
 } from "./patch.js";
 export {
   STRUCTURED_TREE_ADAPTER_ID,
-  StructuredTreeDesignSourceAdapter,
-  createStructuredTreeAdapter,
   createStructuredTreeDesignSourceAdapter,
-  structuredTreeAdapter,
   structuredTreeDesignSourceAdapter,
 } from "./structured-tree.js";
-
-/** Integer alias matching the adapter-family convention. */
-export { DESIGN_SOURCE_CONTRACT_VERSION as DESIGN_CONTRACT_VERSION } from "./source-adapter.js";

@@ -17,7 +17,6 @@ import {
   type DesignProblemCode,
 } from "./patch.js";
 import {
-  DESIGN_ADAPTER_ID_PATTERN,
   DESIGN_SOURCE_CONTRACT_VERSION,
   type DesignSourceAdapter,
   type DesignSourceContext,
@@ -59,7 +58,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function pathString(path: readonly (string | number)[]): string {
   return path.reduce<string>(
-    (result, part) => (typeof part === "number" ? `${result}[${part}]` : `${result ? "." : ""}${part}`),
+    (result, part) => (typeof part === "number" ? `${result}[${part}]` : `${result}${result ? "." : ""}${part}`),
     "",
   );
 }
@@ -71,6 +70,9 @@ function problem(code: DesignProblemCode, path: readonly (string | number)[], me
 function isManifest(value: unknown): value is RegistryDesignManifest {
   return isRecord(value) && typeof value.version === "string" && isRecord(value.components);
 }
+
+const CONTEXT_KEYS = new Set(["manifest", "manifestVersion", "registry", "contracts", "target", "targets"]);
+const TARGET_KEYS = new Set(["pageId", "sectionId", "component"]);
 
 function contractMapOf(registry: ComponentRegistry | ContractMap): ContractMap | undefined {
   const candidate = registry as unknown as ComponentRegistry;
@@ -101,13 +103,29 @@ interface ResolvedContext {
 
 function resolveContext(context: DesignSourceContext | undefined): ResolvedContext | DesignProblem[] {
   const raw = context as unknown;
-  if (raw === undefined || raw === null) {
+  if (raw === undefined) {
     return { manifest: fallbackManifest(), manifestVersion: fallbackManifest().version };
   }
-  if (isManifest(raw)) {
-    return { manifest: raw, manifestVersion: raw.version };
-  }
   if (!isRecord(raw)) return [problem("INVALID_INPUT", ["context"], "Context must be an object")];
+  if (isManifest(raw)) {
+    return [problem("INVALID_INPUT", ["context"], "Pass a design manifest as context.manifest, not as the context")];
+  }
+  for (const key of Object.keys(raw)) {
+    if (!CONTEXT_KEYS.has(key)) {
+      return [
+        problem("INVALID_INPUT", ["context", key], "Context accepts manifest/registry data and target or targets"),
+      ];
+    }
+  }
+  if (raw.target !== undefined && targetFrom(raw.target) === undefined) {
+    return [problem("INVALID_INPUT", ["context", "target"], "Target must be a DesignSourceTarget object")];
+  }
+  if (
+    raw.targets !== undefined &&
+    (!Array.isArray(raw.targets) || raw.targets.some((entry) => targetFrom(entry) === undefined))
+  ) {
+    return [problem("INVALID_INPUT", ["context", "targets"], "Targets must be an array of DesignSourceTarget objects")];
+  }
 
   const explicitManifest = raw.manifest;
   const contracts = raw.contracts ?? raw.registry;
@@ -144,95 +162,47 @@ function resolveContext(context: DesignSourceContext | undefined): ResolvedConte
   };
 }
 
-function targetFrom(value: string | DesignSourceTarget, pageId: string | undefined): DesignSourceTarget | undefined {
-  if (typeof value === "string") {
-    return pageId === undefined ? undefined : { pageId, sectionId: value };
-  }
+function targetFrom(value: unknown): DesignSourceTarget | undefined {
   if (!isRecord(value)) return undefined;
-  const sectionId = typeof value.sectionId === "string" ? value.sectionId : undefined;
-  const resolvedPage = typeof value.pageId === "string" ? value.pageId : pageId;
-  if (sectionId === undefined || resolvedPage === undefined) return undefined;
-  const component = typeof value.component === "string" ? value.component : undefined;
-  return { pageId: resolvedPage, sectionId, ...(component ? { component } : {}) };
+  if (Object.keys(value).some((key) => !TARGET_KEYS.has(key))) return undefined;
+  const pageId = value.pageId;
+  const sectionId = value.sectionId;
+  const component = value.component;
+  if (typeof pageId !== "string" || pageId.length === 0 || pageId.length > MAX_DESIGN_IDENTIFIER_LENGTH) {
+    return undefined;
+  }
+  if (typeof sectionId !== "string" || sectionId.length === 0 || sectionId.length > MAX_DESIGN_IDENTIFIER_LENGTH) {
+    return undefined;
+  }
+  if (
+    component !== undefined &&
+    (typeof component !== "string" || component.length === 0 || component.length > MAX_DESIGN_IDENTIFIER_LENGTH)
+  ) {
+    return undefined;
+  }
+  return { pageId, sectionId, ...(component !== undefined ? { component } : {}) };
 }
 
-function contextTargets(context: DesignSourceContext):
-  | {
-      readonly pageId?: string;
-      readonly single?: DesignSourceTarget;
-      readonly list?: readonly (string | DesignSourceTarget)[];
-      readonly byName?: Readonly<Record<string, string | DesignSourceTarget>>;
-      readonly sectionIds?: readonly string[];
-    }
-  | undefined {
-  const raw = context as unknown as Record<string, unknown>;
-  const pageValue = raw.page;
-  const pageId =
-    typeof raw.pageId === "string"
-      ? raw.pageId
-      : typeof pageValue === "string"
-        ? pageValue
-        : isRecord(pageValue) && typeof pageValue.id === "string"
-          ? pageValue.id
-          : undefined;
-  const sectionValue = raw.section;
-  const sectionId =
-    typeof raw.sectionId === "string"
-      ? raw.sectionId
-      : typeof sectionValue === "string"
-        ? sectionValue
-        : isRecord(sectionValue) && typeof sectionValue.id === "string"
-          ? sectionValue.id
-          : undefined;
-  const single =
-    raw.target !== undefined
-      ? targetFrom(raw.target as DesignSourceTarget, pageId)
-      : pageId !== undefined && sectionId !== undefined
-        ? { pageId, sectionId }
-        : undefined;
-
-  const source = raw.targets ?? raw.sections;
-  const list = Array.isArray(source) ? (source as readonly (string | DesignSourceTarget)[]) : undefined;
-  const byName = isRecord(source) ? (source as Readonly<Record<string, string | DesignSourceTarget>>) : undefined;
-  const sectionIds = Array.isArray(raw.sectionIds)
-    ? raw.sectionIds.filter((entry): entry is string => typeof entry === "string")
-    : undefined;
-  return {
-    ...(pageId !== undefined ? { pageId } : {}),
-    ...(single ? { single } : {}),
-    ...(list ? { list } : {}),
-    ...(byName ? { byName } : {}),
-    ...(sectionIds ? { sectionIds } : {}),
-  };
+function contextTargets(context: DesignSourceContext | undefined): {
+  readonly single?: DesignSourceTarget;
+  readonly list?: readonly DesignSourceTarget[];
+} {
+  return { single: context?.target, list: context?.targets };
 }
 
 function resolveTarget(
-  context: DesignSourceContext,
+  context: DesignSourceContext | undefined,
   node: StructuredNode,
   index: number,
   total: number,
 ): DesignSourceTarget | undefined {
   const targets = contextTargets(context);
-  if (!targets) return undefined;
-  const pageId = targets.pageId;
-
   if (targets.single && total === 1) return targets.single;
-  if (targets.byName) {
-    const named = targets.byName[node.type] ?? targets.byName[String(index)] ?? targets.byName["*"];
-    if (named !== undefined) return targetFrom(named, pageId);
-  }
   if (targets.list) {
-    const matching = targets.list.find(
-      (entry: string | DesignSourceTarget) =>
-        typeof entry !== "string" && entry.component !== undefined && entry.component === node.type,
-    );
-    if (matching !== undefined) return targetFrom(matching, pageId);
+    const matching = targets.list.find((entry) => entry.component !== undefined && entry.component === node.type);
+    if (matching !== undefined) return matching;
     const atIndex = targets.list[index];
-    if (atIndex !== undefined) return targetFrom(atIndex, pageId);
-  }
-  if (targets.sectionIds) {
-    const sectionId = targets.sectionIds[index];
-    if (sectionId !== undefined && pageId !== undefined) return { pageId, sectionId };
+    if (atIndex !== undefined) return atIndex;
   }
   if (targets.single && index === 0) return targets.single;
   return undefined;
@@ -422,13 +392,3 @@ export function createStructuredTreeDesignSourceAdapter(): DesignSourceAdapter {
 
 /** Shared stateless adapter instance. */
 export const structuredTreeDesignSourceAdapter: DesignSourceAdapter = createStructuredTreeDesignSourceAdapter();
-
-/** Short aliases for callers that name the adapter after its source shape. */
-export const createStructuredTreeAdapter = createStructuredTreeDesignSourceAdapter;
-export const structuredTreeAdapter = structuredTreeDesignSourceAdapter;
-export const StructuredTreeDesignSourceAdapter = structuredTreeDesignSourceAdapter;
-
-/** Compile-time check of the public id convention. */
-if (!DESIGN_ADAPTER_ID_PATTERN.test(STRUCTURED_TREE_ADAPTER_ID)) {
-  throw new Error("Invalid structured-tree adapter id");
-}

@@ -158,6 +158,9 @@ kind, capability manifest (behaviours, interactions, motion), editable-field ann
 path) and props as JSON Schema, plus the theme field classes and the closed token-name list. The docs catalogue is
 generated from this manifest, so tooling reads the registry without importing Zod schemas.
 
+The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
+`lossy` and `refused` fidelity arrays, and any refusal returns no patch.
+
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The
 engine checks the path, hash and type so a release stays consistent; it does not authorize or validate the files, and

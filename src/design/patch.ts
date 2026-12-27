@@ -239,16 +239,20 @@ export function inspectDesignValue(
   return issues;
 }
 
-const PropsSchema = z.record(z.string(), z.unknown()).superRefine((props, context) => {
-  for (const issue of inspectDesignValue(props, ["props"])) {
-    context.addIssue({
-      code: "custom",
-      message: `${issue.code}: ${issue.message}`,
-      path: [...issue.path],
-      params: { reason: issue.code },
-    });
-  }
-});
+const PropsSchema = z
+  .unknown()
+  .superRefine((props, context) => {
+    // Inspect the raw value before Zod's record parser can drop an own `__proto__` key.
+    for (const issue of inspectDesignValue(props, ["props"])) {
+      context.addIssue({
+        code: "custom",
+        message: `${issue.code}: ${issue.message}`,
+        path: [...issue.path],
+        params: { reason: issue.code },
+      });
+    }
+  })
+  .pipe(z.record(z.string(), z.unknown()));
 
 export const ThemeSetTokenOperationSchema = z
   .object({
@@ -274,7 +278,7 @@ export const DesignPatchOperationSchema = z.discriminatedUnion("op", [
 
 export const DesignPatchSchema = z
   .object({
-    operations: z.array(DesignPatchOperationSchema).max(MAX_DESIGN_PATCH_OPERATIONS),
+    operations: z.array(DesignPatchOperationSchema),
   })
   .strict()
   .superRefine((patch, context) => {

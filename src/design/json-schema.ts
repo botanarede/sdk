@@ -9,7 +9,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function pathString(path: Path): string {
   return path.reduce<string>(
-    (result, part) => (typeof part === "number" ? `${result}[${part}]` : `${result ? "." : ""}${part}`),
+    (result, part) => (typeof part === "number" ? `${result}[${part}]` : `${result}${result ? "." : ""}${part}`),
     "",
   );
 }

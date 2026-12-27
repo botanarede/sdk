@@ -16,26 +16,27 @@ export interface DesignSourceTarget {
 /**
  * Host-provided dependencies for one translation. The manifest is data produced by `describeRegistry()`;
  * contracts can be supplied when the host has the matching Zod registry. Nothing is read from the environment.
+ *
+ * `target` addresses one source node; `targets` matches several nodes by component or index.
  */
 export interface DesignSourceContext {
   readonly manifest?: RegistryDesignManifest;
   readonly manifestVersion?: string;
   readonly registry?: ComponentRegistry | ContractMap;
   readonly contracts?: ContractMap;
-  readonly pageId?: string;
-  readonly sectionId?: string;
-  readonly page?: string | { readonly id: string };
-  readonly section?: string | { readonly id: string };
   readonly target?: DesignSourceTarget;
-  readonly targets?: readonly (string | DesignSourceTarget)[] | Readonly<Record<string, string | DesignSourceTarget>>;
-  readonly sections?: readonly (string | DesignSourceTarget)[] | Readonly<Record<string, string | DesignSourceTarget>>;
-  readonly sectionIds?: readonly string[];
+  readonly targets?: readonly DesignSourceTarget[];
 }
 
 /** One item the translator could not carry without loss. `code` is the stable reason. */
 export type DesignFidelityItem = DesignProblem;
 
-/** Counts and per-item reasons for the part of a source tree a patch carries. */
+/**
+ * Counts and per-item reasons for the part of a source tree a patch carries.
+ *
+ * The structured-tree adapter is all-or-nothing: a successful report has empty `lossy` and `refused`
+ * arrays, and any refusal returns no patch.
+ */
 export interface DesignFidelityReport {
   readonly manifestVersion: string;
   readonly mapped: number;
@@ -49,7 +50,8 @@ export type DesignSourceResult =
 
 /**
  * Pure, framework-free inbound port. Implementations must return a structured refusal rather than throw
- * for any provider/tool response.
+ * for any provider/tool response. The structured-tree adapter is all-or-nothing: success has empty
+ * `lossy` and `refused` fidelity arrays; any refusal returns no patch.
  */
 export interface DesignSourceAdapter {
   readonly id: string;

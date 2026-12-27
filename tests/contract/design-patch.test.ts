@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import * as designEntry from "../../src/design/index.js";
 import {
+  DESIGN_ADAPTER_ID_PATTERN,
   DESIGN_PATCH_OPERATION_NAMES,
   DESIGN_SOURCE_CONTRACT_VERSION,
   DesignPatchSchema,
@@ -11,6 +13,7 @@ import {
   structuredTreeDesignSourceAdapter,
   type DesignProblemCode,
   type DesignSourceAdapter,
+  type DesignSourceContext,
 } from "../../src/design/index.js";
 import { describeRegistry } from "../../src/registry/index.js";
 
@@ -18,7 +21,10 @@ const fixtures = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures",
 const readFixture = (name: string): unknown => JSON.parse(readFileSync(join(fixtures, name), "utf8"));
 const goldenTree = readFixture("golden-tree.json");
 const goldenPatch = readFixture("golden-patch.json");
-const context = { pageId: "home", sectionId: "intro", manifest: describeRegistry() };
+const context: DesignSourceContext = {
+  target: { pageId: "home", sectionId: "intro" },
+  manifest: describeRegistry(),
+};
 
 function expectRefused(result: ReturnType<DesignSourceAdapter["translate"]>, code: DesignProblemCode) {
   expect(result).toHaveProperty("refused", true);
@@ -73,12 +79,42 @@ describe("DesignPatch", () => {
       ).toBe(false);
     }
   });
+
+  it("reports TOO_MANY_OPERATIONS for an over-limit patch", () => {
+    const operations = Array.from({ length: 101 }, () => ({
+      op: "theme.setToken" as const,
+      token: "bg" as const,
+      value: "#ffffff",
+    }));
+    const parsed = DesignPatchSchema.safeParse({ operations });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error("over-limit patch was accepted");
+    const issue = parsed.error.issues.find((entry) => entry.path.join(".") === "operations") as
+      { readonly message?: string; readonly params?: { readonly reason?: string } } | undefined;
+    expect(issue?.params?.reason).toBe("TOO_MANY_OPERATIONS");
+    expect(issue?.message).toContain("TOO_MANY_OPERATIONS");
+  });
+
+  it("refuses a JSON.parse __proto__ key before record parsing can drop it", () => {
+    const patch = JSON.parse(
+      '{"operations":[{"op":"section.setProps","pageId":"home","sectionId":"intro","props":{"__proto__":{"polluted":true}}}]}',
+    );
+    const parsed = DesignPatchSchema.safeParse(patch);
+    expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error("forbidden key was accepted");
+    expect(
+      parsed.error.issues.some(
+        (issue) => (issue as { params?: { reason?: string } }).params?.reason === "FORBIDDEN_KEY",
+      ),
+    ).toBe(true);
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
 });
 
 describe("structured-tree adapter", () => {
   it("has the neutral id and integer contract version", () => {
     expect(structuredTreeDesignSourceAdapter.id).toBe(STRUCTURED_TREE_ADAPTER_ID);
-    expect(STRUCTURED_TREE_ADAPTER_ID).toMatch(/^[a-z][a-z0-9-]+$/);
+    expect(DESIGN_ADAPTER_ID_PATTERN.test(STRUCTURED_TREE_ADAPTER_ID)).toBe(true);
     expect(structuredTreeDesignSourceAdapter.contractVersion).toBe(DESIGN_SOURCE_CONTRACT_VERSION);
     expect(Number.isInteger(structuredTreeDesignSourceAdapter.contractVersion)).toBe(true);
   });
@@ -131,6 +167,20 @@ describe("structured-tree adapter", () => {
     expectRefused(result, code);
   });
 
+  it("keeps the full nested path of a refused value", () => {
+    const result = structuredTreeDesignSourceAdapter.translate(
+      {
+        type: "hero",
+        children: [{ type: "hero", props: { a: { b: { href: "javascript:alert(1)" } } } }],
+      },
+      context,
+    );
+    expectRefused(result, "INVALID_HREF");
+    if ("refused" in result) {
+      expect(result.problems).toContainEqual(expect.objectContaining({ path: "input.children[0].props.a.b.href" }));
+    }
+  });
+
   it("never throws for cyclic, non-JSON or missing input", () => {
     const cyclic: Record<string, unknown> = { type: "TextMedia", props: {} };
     (cyclic.props as Record<string, unknown>).self = cyclic;
@@ -149,5 +199,40 @@ describe("structured-tree adapter", () => {
   it("refuses a node with no page/section target", () => {
     const result = structuredTreeDesignSourceAdapter.translate(goldenTree, { manifest: describeRegistry() });
     expectRefused(result, "MISSING_TARGET");
+  });
+
+  it.each([
+    ["top-level pageId/sectionId", { pageId: "home", sectionId: "intro" }],
+    ["page/section aliases", { page: "home", section: "intro" }],
+    ["string target", { target: "intro" }],
+    ["string targets", { targets: ["intro"] }],
+    ["record targets with a wildcard", { targets: { "*": { pageId: "home", sectionId: "intro" } } }],
+    ["sectionIds", { pageId: "home", sectionIds: ["intro"] }],
+  ])("refuses legacy context form: %s", (_name, legacy) => {
+    const legacyContext = { manifest: describeRegistry(), ...legacy } as unknown as DesignSourceContext;
+    const result = structuredTreeDesignSourceAdapter.translate(goldenTree, legacyContext);
+    expectRefused(result, "INVALID_INPUT");
+  });
+
+  it("refuses a raw manifest passed as the context", () => {
+    const manifest = describeRegistry();
+    const result = structuredTreeDesignSourceAdapter.translate(goldenTree, manifest as unknown as DesignSourceContext);
+    expectRefused(result, "INVALID_INPUT");
+  });
+});
+
+describe("design entry surface", () => {
+  it("keeps the canonical adapter exports and removes the aliases", () => {
+    expect(designEntry.STRUCTURED_TREE_ADAPTER_ID).toBe("structured-tree");
+    expect(designEntry.createStructuredTreeDesignSourceAdapter).toBeTypeOf("function");
+    expect(designEntry.structuredTreeDesignSourceAdapter).toBeDefined();
+    for (const name of [
+      "createStructuredTreeAdapter",
+      "structuredTreeAdapter",
+      "StructuredTreeDesignSourceAdapter",
+      "DESIGN_CONTRACT_VERSION",
+    ]) {
+      expect(designEntry).not.toHaveProperty(name);
+    }
   });
 });

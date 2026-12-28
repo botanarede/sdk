@@ -131,6 +131,46 @@ describe("createDockConfigureFlow", () => {
   });
 });
 
+describe("dependent options", () => {
+  const dependent = (models: string[]) =>
+    createDockSettingsForm({
+      ...INPUT,
+      fields: {
+        settings: [
+          INPUT.fields.settings[0],
+          { key: "model", label: "Model", type: "select", required: true, options: models },
+          INPUT.fields.settings[3],
+        ],
+        credentials: [{ key: "scope", label: "Scope", type: "select", required: false, options: ["x"] }],
+      },
+    });
+
+  it("reports one change per new choice, only for option fields that are not write-only", () => {
+    const onFieldChange = vi.fn();
+    const flow = createDockConfigureFlow({ selected: "studio/example-studio", onFieldChange });
+    const model = dependent(["a"]);
+
+    flow.setValue("endpoint", "primary", model.settings[0]);
+    flow.setValue("endpoint", "primary", model.settings[0]);
+    flow.setValue("note", "text", model.settings[2]);
+    flow.setValue("scope", "x", model.credentials[0]);
+    expect(onFieldChange.mock.calls).toEqual([["endpoint", "primary"]]);
+  });
+
+  it("keeps a value that is still offered and clears one that is not", () => {
+    const onFieldChange = vi.fn();
+    const flow = createDockConfigureFlow({ selected: "studio/example-studio", onFieldChange });
+    flow.setValue("model", "b");
+    flow.setValue("note", "text");
+
+    flow.reconcile(dependent(["a", "b"]));
+    expect(flow.get().draft).toEqual({ model: "b", note: "text" });
+    flow.reconcile(dependent(["c"]));
+    expect(flow.get().draft).toEqual({ model: "", note: "text" });
+    expect(onFieldChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("dock sources", () => {
   it("make no network call and use no browser storage", () => {
     for (const directory of ["src/dock", "src/react/dock"]) {

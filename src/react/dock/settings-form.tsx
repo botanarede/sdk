@@ -1,8 +1,9 @@
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ConnectorConfigError, ConnectorConfigErrorCode } from "../../connectors/index.js";
 import {
   createDockConfigureFlow,
   type DockConfigureFlow,
+  type DockFieldChangeListener,
   type DockSettingsDraft,
   type DockSettingsEvent,
   type DockSettingsField,
@@ -24,12 +25,24 @@ export function useDockConfigureFlow(flow: DockConfigureFlow) {
   );
 }
 
+/** A configure flow that reports option changes to the latest `onFieldChange` prop. */
+export function useDockFlow(onFieldChange: DockFieldChangeListener | undefined, selected?: string): DockConfigureFlow {
+  const listener = useRef(onFieldChange);
+  useEffect(() => {
+    listener.current = onFieldChange;
+  });
+  const [flow] = useState(() =>
+    createDockConfigureFlow({ selected, onFieldChange: (key, value) => listener.current?.(key, value) }),
+  );
+  return flow;
+}
+
 export interface DockSettingsFieldsProps {
   bucket: "settings" | "credentials";
   fields: readonly DockSettingsField[];
   draft: DockSettingsDraft;
   errors: readonly ConnectorConfigError[];
-  onValueChange: (key: string, value: string) => void;
+  onValueChange: (key: string, value: string, field: DockSettingsField) => void;
   slots?: DockSlots;
 }
 
@@ -49,7 +62,11 @@ export function DockSettingsFields({ bucket, fields, draft, errors, onValueChang
         const errorId = `${id}-error`;
         const value = Object.hasOwn(draft, field.key) ? draft[field.key] : field.value;
         const error = errors.find((entry) => entry.field === `${bucket}.${field.key}`);
-        const change = (next: string) => onValueChange(field.key, next);
+        const change = (next: string) => onValueChange(field.key, next, field);
+        const errorProps = {
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? errorId : undefined,
+        };
 
         return (
           <div key={field.key} data-dock-part="field" data-field={field.key} data-type={field.type}>
@@ -62,6 +79,7 @@ export function DockSettingsFields({ bucket, fields, draft, errors, onValueChang
                 id={id}
                 name={field.key}
                 aria-label={field.label}
+                {...errorProps}
                 value={value}
                 options={[{ value: "", label: "Select" }, ...field.options]}
                 onValueChange={change}
@@ -77,12 +95,18 @@ export function DockSettingsFields({ bucket, fields, draft, errors, onValueChang
                 value={value}
                 aria-label={field.label}
                 aria-required={field.required && !field.status?.set}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errorId : undefined}
+                {...errorProps}
                 onChange={(event) => change(event.target.value)}
               />
             ) : (
-              <TextInput id={id} name={field.key} aria-label={field.label} value={value} onValueChange={change} />
+              <TextInput
+                id={id}
+                name={field.key}
+                aria-label={field.label}
+                {...errorProps}
+                value={value}
+                onValueChange={change}
+              />
             )}
             {field.status ? (
               <p data-dock-part="secret-status" data-set={field.status.set}>
@@ -107,6 +131,8 @@ export function DockSettingsFields({ bucket, fields, draft, errors, onValueChang
 export interface DockSettingsFormProps {
   model: DockSettingsFormModel;
   onEvent: (event: DockSettingsEvent) => void;
+  /** Called when a `select` or `endpoint` field changes, so the host can pass new options for a dependent field. */
+  onFieldChange?: DockFieldChangeListener;
   slots?: DockSlots;
   /** Set while the host is saving: the actions are disabled. */
   busy?: boolean;
@@ -116,15 +142,17 @@ export interface DockSettingsFormProps {
 function SettingsForm({
   model,
   onEvent,
+  onFieldChange,
   slots,
   busy = false,
   ariaLabel = "Connector settings",
 }: DockSettingsFormProps) {
   const { Button } = resolveDockSlots(slots);
-  const [flow] = useState(() => createDockConfigureFlow());
+  const flow = useDockFlow(onFieldChange);
   const { draft, errors } = useDockConfigureFlow(flow);
   const fieldProps = { draft, errors, slots, onValueChange: flow.setValue };
   const stored = [...model.settings, ...model.credentials].some((field) => field.status?.set);
+  useEffect(() => flow.reconcile(model), [flow, model]);
 
   return (
     <form

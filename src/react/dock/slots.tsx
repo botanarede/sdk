@@ -43,6 +43,8 @@ interface DockTextFieldSlotProps {
   maxLength?: number;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }
 
 export type DockTextInputProps = DockTextFieldSlotProps;
@@ -66,6 +68,8 @@ export interface DockSelectProps {
   disabled?: boolean;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }
 
 /**
@@ -146,6 +150,8 @@ function DefaultTextInput({
   maxLength,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: DockTextInputProps) {
   return (
     <input
@@ -158,6 +164,8 @@ function DefaultTextInput({
       maxLength={maxLength}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       onChange={(event) => onValueChange(event.target.value)}
       onKeyDown={onKeyDown}
     />
@@ -176,6 +184,8 @@ function DefaultTextArea({
   rows,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: DockTextAreaProps) {
   return (
     <textarea
@@ -188,6 +198,8 @@ function DefaultTextArea({
       rows={rows}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       onChange={(event) => onValueChange(event.target.value)}
       onKeyDown={onKeyDown}
     />
@@ -203,6 +215,8 @@ function DefaultSelect({
   disabled,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: DockSelectProps) {
   return (
     <select
@@ -212,6 +226,8 @@ function DefaultSelect({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       onChange={(event) => onValueChange(event.target.value)}
     >
       {options.map((option) => (

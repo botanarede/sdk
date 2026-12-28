@@ -27,13 +27,14 @@ import {
 } from "../../contracts/render/release-manifest.js";
 import { publishedDataPath, type PublishedData } from "../../contracts/render/published-data.js";
 import { publishedTextPath, TextLocaleSchema, type PublishedText } from "../../contracts/render/published-text.js";
-import type { RenderProblem } from "../../contracts/render/render-problem.js";
+import type { MissingText, RenderProblem } from "../../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "../../render/hash.js";
 import { THEME_CSS_PATH, themeCss, themeCssContract } from "../../render/theme-css.js";
 import type { PayloadBinding, SitePayload } from "../../render/site-payload.js";
 import {
+  alternatesOf,
   jsonLdBlocks,
   notFoundHeadTags,
   originOf,
@@ -53,7 +54,9 @@ import {
 } from "../../render/base-path.js";
 import { renderMarkdownServer } from "./markdown-renderer.js";
 import { SiteDocument as SiteDocumentTree } from "./site-app.js";
-import { uiText } from "../../text/index.js";
+import { setUiTextOverrides, uiText } from "../../text/index.js";
+import { localePath } from "../../render/locale-links.js";
+import { localizeDocument, type LocalizedDocument } from "./locales.js";
 import { extractText } from "../../text/document.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
@@ -160,7 +163,13 @@ export interface RenderInput {
 }
 
 export type RenderReleaseResult =
-  | { readonly ok: true; readonly files: readonly ReleaseFile[]; readonly manifest: ReleaseManifest }
+  | {
+      readonly ok: true;
+      readonly files: readonly ReleaseFile[];
+      readonly manifest: ReleaseManifest;
+      /** With two or more locales: the texts each translation does not give. The default text shows instead. */
+      readonly missingText?: readonly MissingText[];
+    }
   | { readonly ok: false; readonly problems: readonly RenderProblem[] };
 
 export type RenderPageResult =
@@ -200,6 +209,8 @@ interface Prepared {
   readonly surfaces: readonly SurfaceName[];
   /** Reveal values some rendered section uses; always empty unless the theme's motion is `standard`. */
   readonly reveals: readonly RevealValue[];
+  /** The non-default locales, each with its document; empty with one locale. */
+  readonly locales: readonly LocalizedDocument[];
 }
 
 const ASSET_TYPES: Readonly<Record<string, string>> = {
@@ -502,6 +513,7 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
       bindingsByPage,
       surfaces: SURFACE_NAMES.filter((name) => usedSurfaces.has(name)),
       reveals: [...usedReveals],
+      locales: (document.site.locales ?? []).slice(1).map((locale) => localizeDocument(document, locale)),
     },
   };
 }
@@ -553,7 +565,27 @@ function headerLayoutOf(
   return Object.keys(layout).length > 0 ? { headerLayout: layout } : {};
 }
 
-function chromeOf(document: SiteDocument): SitePayload["chrome"] {
+/** The switcher's links to `route` in every locale, the page's own marked; nothing with one locale. */
+function languagesOf(site: SiteSettings, route: string): Pick<SitePayload["chrome"], "languages"> {
+  const locales = site.locales ?? [];
+  if (locales.length < 2) return {};
+  return {
+    languages: locales.map(({ code, label }, index) => ({
+      code,
+      ...(label ? { label } : {}),
+      href: index === 0 ? route : localePath(code, route),
+      ...(code === site.locale ? { current: true as const } : {}),
+    })),
+  };
+}
+
+/** The payload's `dir` field, or nothing: only a locale that sets one, so other pages stay as before. */
+function dirOf(site: SiteSettings): Pick<SitePayload, "dir"> {
+  const dir = site.locales?.find((entry) => entry.code === site.locale)?.dir;
+  return dir ? { dir } : {};
+}
+
+function chromeOf(document: SiteDocument, route: string): SitePayload["chrome"] {
   const { site } = document;
   return {
     title: site.title,
@@ -567,14 +599,16 @@ function chromeOf(document: SiteDocument): SitePayload["chrome"] {
     ...headerLayoutOf(site.theme?.header),
     ...(site.theme?.footer?.surface ? { footerSurface: site.theme.footer.surface } : {}),
     ...(site.theme?.footer?.layout ? { footerLayout: site.theme.footer.layout } : {}),
+    ...languagesOf(site, route),
+    ...(site.uiText ? { uiText: site.uiText } : {}),
   };
 }
 
-const DEFAULT_NOT_FOUND = {
-  title: uiText("ui.notFound.title"),
-  message: uiText("ui.notFound.message"),
-  homeLabel: uiText("ui.notFound.home"),
-};
+const defaultNotFound = (site: SiteSettings) => ({
+  title: uiText("ui.notFound.title", site.uiText),
+  message: uiText("ui.notFound.message", site.uiText),
+  homeLabel: uiText("ui.notFound.home", site.uiText),
+});
 
 /** The data a section shows in the HTML snapshot: the deferred part applied at `builtAt` in the site's time zone. */
 function inlineData(prepared: Prepared, plan: BindingPlan): unknown {
@@ -636,14 +670,21 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
     `<link rel="stylesheet" href="${prefixUrl(prepared.basePath, THEME_CSS_PATH)}"/>` +
     `<script${containerId ? ` data-tag-container="${escapeAttribute(containerId)}"` : ""}>${tag}</script>` +
     jsonLd.map((block) => `<script type="application/ld+json">${serializeJsonLd(block)}</script>`).join("");
-  const tree = renderToString(
-    createElement(SiteDocumentTree, {
-      lang: document.site.locale,
-      payload,
-      api: INERT_API,
-      renderMarkdown: renderMarkdownServer,
-    }),
-  );
+  // The render is synchronous, so the site's `ui.*` replacements apply to this page only.
+  const previous = setUiTextOverrides(payload.chrome.uiText);
+  let tree: string;
+  try {
+    tree = renderToString(
+      createElement(SiteDocumentTree, {
+        lang: document.site.locale,
+        payload,
+        api: INERT_API,
+        renderMarkdown: renderMarkdownServer,
+      }),
+    );
+  } finally {
+    setUiTextOverrides(previous);
+  }
   const tail = `<script type="application/json" id="__cms_data">${scriptJson(payload)}</script><script type="module" src="${prefixUrl(prepared.basePath, prepared.runtimePath)}"></script>`;
   // React writes its own hoisted head tags (image preloads) into <head>; the engine's tags go first.
   const headAt = tree.indexOf("<head>");
@@ -655,8 +696,10 @@ function documentHtml(prepared: Prepared, payload: SitePayload, headTags: string
   return prefixHtmlUrls(prepared.basePath, html);
 }
 
-function pageHtml(prepared: Prepared, page: Page): string {
+/** The page of `route` in the document being rendered; `localized` names the locale's prefix, absent for the default. */
+function pageHtml(prepared: Prepared, page: Page, localized?: string): string {
   const { document, input } = prepared;
+  const route = localized === undefined ? page.route : localePath(localized, page.route);
   const bound = prepared.bindingsByPage.get(page.route) ?? [];
   const sectionPlans = new Map(bound.map((entry) => [entry.sectionId, entry.plan]));
   const plan = resolve(document.tenant, page.route);
@@ -678,7 +721,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     kind: input.identity.kind,
     locale: document.site.locale,
     timeZone: document.site.timeZone,
-    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document)),
+    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document, page.route)),
     plan: prefixPayloadUrls(prepared.basePath, withData),
     // The browser only needs the current page, not the whole site configuration.
     tenant: { ...document.tenant, pages: [page] },
@@ -690,8 +733,15 @@ function pageHtml(prepared: Prepared, page: Page): string {
     ...attestationOf(input),
     ...basePathOf(prepared),
     ...motionOf(prepared),
+    ...dirOf(document.site),
   };
-  return documentHtml(prepared, payload, pageHeadTags(document, page, prepared.basePath), jsonLdBlocks(document, page));
+  const alternates = alternatesOf(document, page.route);
+  return documentHtml(
+    prepared,
+    payload,
+    pageHeadTags(document, page, prepared.basePath, { route, alternates }),
+    jsonLdBlocks(document, page, localized),
+  );
 }
 
 function notFoundHtml(prepared: Prepared): string {
@@ -701,8 +751,8 @@ function notFoundHtml(prepared: Prepared): string {
     kind: input.identity.kind,
     locale: document.site.locale,
     timeZone: document.site.timeZone,
-    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document)),
-    notFound: document.site.notFound ?? DEFAULT_NOT_FOUND,
+    chrome: prefixPayloadUrls(prepared.basePath, chromeOf(document, "/")),
+    notFound: document.site.notFound ?? defaultNotFound(document.site),
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: [],
@@ -711,8 +761,20 @@ function notFoundHtml(prepared: Prepared): string {
     ...attestationOf(input),
     ...basePathOf(prepared),
     ...motionOf(prepared),
+    ...dirOf(document.site),
   };
   return documentHtml(prepared, payload, notFoundHeadTags(prepared.basePath), []);
+}
+
+/** The default document and, per other locale, its document; `code` is the locale's route prefix. */
+function localeDocuments(prepared: Prepared): { prepared: Prepared; code?: string }[] {
+  return [
+    { prepared },
+    ...prepared.locales.map(({ document }) => ({
+      prepared: { ...prepared, document },
+      code: document.site.locale,
+    })),
+  ];
 }
 
 /** Release path of a route: `/` → `/index.html`, `/a/b` → `/a/b.html`. */
@@ -755,23 +817,30 @@ function dataFiles(prepared: Prepared): { files: ReleaseFile[]; entries: Release
 }
 
 /**
- * The text file of the site's locale. A locale that is not a BCP 47 tag has no safe file name, so it gets no file:
- * the pages keep the texts of their render.
+ * One text file per locale. A locale that is not a BCP 47 tag has no safe file name, so it gets no file: the pages
+ * keep the texts of their render.
  */
 function textFiles(prepared: Prepared): { files: ReleaseFile[]; entries: ReleaseTextEntry[] } {
-  const locale = TextLocaleSchema.safeParse(prepared.document.site.locale);
-  if (!locale.success) return { files: [], entries: [] };
-  const path = publishedTextPath(locale.data);
-  const body: PublishedText = {
-    locale: locale.data,
-    textRevision: prepared.input.data.textRevision ?? 0,
-    configRevision: prepared.input.identity.configRevision,
-    text: extractText(prepared.document),
-  };
-  return {
-    files: [file(path, `${JSON.stringify(body)}\n`, "application/json", "data")],
-    entries: [{ locale: locale.data, path }],
-  };
+  const files: ReleaseFile[] = [];
+  const entries: ReleaseTextEntry[] = [];
+  const catalogues = [
+    { code: prepared.document.site.locale, texts: extractText(prepared.document) },
+    ...prepared.locales.map(({ document, texts }) => ({ code: document.site.locale, texts })),
+  ];
+  for (const { code, texts } of catalogues) {
+    const locale = TextLocaleSchema.safeParse(code);
+    if (!locale.success) continue;
+    const path = publishedTextPath(locale.data);
+    const body: PublishedText = {
+      locale: locale.data,
+      textRevision: prepared.input.data.textRevision ?? 0,
+      configRevision: prepared.input.identity.configRevision,
+      text: texts,
+    };
+    files.push(file(path, `${JSON.stringify(body)}\n`, "application/json", "data"));
+    entries.push({ locale: locale.data, path });
+  }
+  return { files, entries };
 }
 
 /** Security headers of every file; the script policy lists the release's inline-script hashes instead of `'unsafe-inline'`. */
@@ -814,9 +883,14 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
 
   const files: ReleaseFile[] = [];
   const routes: Record<string, string> = {};
-  for (const page of document.tenant.pages) {
-    routes[page.route] = routeFile(page.route);
-    files.push(file(routeFile(page.route), pageHtml(prepared, page), HTML, "page"));
+  for (const { prepared: localized, code } of localeDocuments(prepared)) {
+    for (const page of localized.document.tenant.pages) {
+      const route = code === undefined ? page.route : localePath(code, page.route);
+      // The home of a locale is its directory's index.
+      const path = code !== undefined && page.route === "/" ? `${route}/index.html` : routeFile(route);
+      routes[route] = path;
+      files.push(file(path, pageHtml(localized, page, code), HTML, "page"));
+    }
   }
   files.push(file("/404.html", notFoundHtml(prepared), HTML, "page"));
   files.push(file("/robots.txt", robotsTxt(document), "text/plain; charset=utf-8", "page"));
@@ -899,7 +973,8 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
     ...(text.entries.length > 0 ? { text: text.entries } : {}),
   };
   files.push(file(RELEASE_MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "application/json", "no-cache"));
-  return { ok: true, files, manifest };
+  const missingText = prepared.locales.flatMap((locale) => locale.missing);
+  return { ok: true, files, manifest, ...(prepared.locales.length > 0 ? { missingText } : {}) };
 }
 
 /** Renders one route with the same checks and code as {@link renderRelease} (previews). `"/404"` renders the not-found page. */
@@ -907,9 +982,13 @@ export function renderPage(input: RenderInput, route: string): RenderPageResult 
   const checked = prepare(input);
   if (!checked.ok) return { ok: false, problems: checked.problems };
   if (route === "/404") return { ok: true, html: notFoundHtml(checked.prepared) };
-  const page = checked.prepared.document.tenant.pages.find((p) => p.route === route);
-  if (!page) return { ok: false, problems: [problem("unknown_route", "The document has no page with this route")] };
-  return { ok: true, html: pageHtml(checked.prepared, page) };
+  for (const { prepared, code } of localeDocuments(checked.prepared)) {
+    const page = prepared.document.tenant.pages.find(
+      (p) => (code === undefined ? p.route : localePath(code, p.route)) === route,
+    );
+    if (page) return { ok: true, html: pageHtml(prepared, page, code) };
+  }
+  return { ok: false, problems: [problem("unknown_route", "The document has no page with this route")] };
 }
 
 /** The binding plans of a document by `bindingKey`, for the API to read exactly the superset each key names. */

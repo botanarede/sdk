@@ -21,6 +21,14 @@ export interface HeaderLayout {
   readonly menuButton?: "text" | "icon";
 }
 
+/** One locale of the page: `href` is the same page in that locale. */
+export interface LanguageLink {
+  readonly code: string;
+  readonly label?: string;
+  readonly href: string;
+  readonly current?: true;
+}
+
 /** One bound data file of a page and the sections it feeds. */
 export interface PayloadBinding {
   readonly bindingKey: string;
@@ -51,7 +59,13 @@ export interface SitePayload {
     readonly headerLayout?: HeaderLayout;
     /** Footer layout; absent: today's column flow. */
     readonly footerLayout?: "columns" | "three";
+    /** The language switcher's links (the first is the default locale); absent with one locale. */
+    readonly languages?: readonly LanguageLink[];
+    /** Replacements of the built-in `ui.*` strings in the page's locale; absent when there are none. */
+    readonly uiText?: Readonly<Record<string, string>>;
   };
+  /** Text direction of `<html>`; absent when the locale list sets none. */
+  readonly dir?: "ltr" | "rtl";
   /** Set on the not-found page only. */
   readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };
   /** Set on a route page: the plan with bound data inlined as `__data`, and the tenant with only that page. */

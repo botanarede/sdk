@@ -16,6 +16,7 @@ import { readDataFile } from "../../../render/browser/data-file.js";
 import { refreshBindings } from "../../../render/browser/data-refresh.js";
 import { refreshText } from "../../../render/browser/text-refresh.js";
 import { pageApi } from "../../../render/browser/page-api.js";
+import { setUiTextOverrides } from "../../../text/index.js";
 
 const node = document.getElementById("__cms_data");
 if (node?.textContent) {
@@ -23,7 +24,11 @@ if (node?.textContent) {
   const api = pageApi(payload, location);
   const onReady = (update: (data: SectionData) => void, updateTexts: (next: SitePayload) => void) => {
     void refreshBindings(payload, update, { read: readDataFile, now: () => new Date() });
-    void refreshText(payload, updateTexts, { read: readDataFile });
+    const applyTexts = (next: SitePayload) => {
+      setUiTextOverrides(next.chrome.uiText);
+      updateTexts(next);
+    };
+    void refreshText(payload, applyTexts, { read: readDataFile });
   };
   // The bundle inlines react-markdown, so the browser renders Markdown exactly as the server did.
   const renderMarkdown = (markdown: string) => createElement(Markdown, { children: markdown });
@@ -34,6 +39,7 @@ if (node?.textContent) {
     onReady,
     renderMarkdown,
   });
+  setUiTextOverrides(payload.chrome.uiText);
   hydrateRoot(document, tree, {
     onRecoverableError: (error) => console.error("CMS_HYDRATION_MISMATCH", error),
     onUncaughtError: (error) => console.error("CMS_UNCAUGHT", error),

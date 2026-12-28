@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Page } from "../../schema/tenant-config.js";
 import type { SiteDocument } from "../../schema/site-document.js";
 import { prefixUrl } from "../../render/base-path.js";
+import { localePath } from "../../render/locale-links.js";
 
 /** The public origin, without a trailing slash. */
 export function originOf(document: SiteDocument): string {
@@ -25,15 +26,37 @@ const BASE_TAGS = (): ReactElement[] => [
 const ICON = (basePath = "/"): ReactElement =>
   createElement("link", { key: "icon", rel: "icon", href: prefixUrl(basePath, "/icon.svg") });
 
+/** The same page in one locale, for `hreflang`. */
+export interface Alternate {
+  readonly hreflang: string;
+  readonly route: string;
+}
+
+/** The alternates of `route` across the listed locales, with `x-default` on the default; none with one locale. */
+export function alternatesOf(document: SiteDocument, route: string): Alternate[] {
+  const codes = (document.site.locales ?? []).map((entry) => entry.code);
+  if (codes.length < 2) return [];
+  return [
+    ...codes.map((code, index) => ({ hreflang: code, route: index === 0 ? route : localePath(code, route) })),
+    { hreflang: "x-default", route },
+  ];
+}
+
+/** Where `page` is served and its other locales. */
+export interface PageAddress {
+  readonly route: string;
+  readonly alternates: readonly Alternate[];
+}
+
 /** The metadata tags of `page`: page values first, site defaults otherwise. */
-export function pageHeadTags(document: SiteDocument, page: Page, basePath = "/"): string {
+export function pageHeadTags(document: SiteDocument, page: Page, basePath = "/", address?: PageAddress): string {
   const { site } = document;
   const origin = originOf(document);
   const seo = page.seo;
   const description = seo?.description ?? site.description;
   const keywords = seo?.keywords ?? site.keywords;
   const image = seo?.image ?? site.image;
-  const canonical = absolute(page.route, origin);
+  const canonical = absolute(address?.route ?? page.route, origin);
   const title = page.route === "/" ? site.title : `${page.title} | ${site.title}`;
   const imageUrl = image ? absolute(image.url, origin) : undefined;
   const meta = (key: string, attrs: Record<string, string>) => createElement("meta", { key, ...attrs });
@@ -44,6 +67,14 @@ export function pageHeadTags(document: SiteDocument, page: Page, basePath = "/")
     keywords.length > 0 ? meta("keywords", { name: "keywords", content: keywords.join(",") }) : null,
     seo?.noindex ? meta("robots", { name: "robots", content: "noindex, nofollow" }) : null,
     createElement("link", { key: "canonical", rel: "canonical", href: canonical }),
+    ...(address?.alternates ?? []).map(({ hreflang, route }) =>
+      createElement("link", {
+        key: `alternate-${hreflang}`,
+        rel: "alternate",
+        hrefLang: hreflang,
+        href: absolute(route, origin),
+      }),
+    ),
     meta("og:title", { property: "og:title", content: title }),
     description !== undefined ? meta("og:description", { property: "og:description", content: description }) : null,
     meta("og:url", { property: "og:url", content: canonical }),
@@ -78,7 +109,8 @@ export function notFoundHeadTags(basePath = "/"): string {
 }
 
 /** Structured data of `page`: site-wide objects, the page's own, and its breadcrumb. */
-export function jsonLdBlocks(document: SiteDocument, page: Page): Record<string, unknown>[] {
+export function jsonLdBlocks(document: SiteDocument, page: Page, code?: string): Record<string, unknown>[] {
+  const at = (route: string) => (code === undefined ? route : localePath(code, route));
   const origin = originOf(document);
   const crumbs = [
     { name: document.site.title, route: "/" },
@@ -91,7 +123,7 @@ export function jsonLdBlocks(document: SiteDocument, page: Page): Record<string,
       "@type": "ListItem",
       position: index + 1,
       name: crumb.name,
-      item: absolute(crumb.route, origin),
+      item: absolute(at(crumb.route), origin),
     })),
   };
   return [...document.site.jsonLd, ...(page.seo?.jsonLd ?? []), breadcrumb];
@@ -106,19 +138,32 @@ const indexable = (document: SiteDocument): Page[] => document.tenant.pages.filt
 
 const xmlEscape = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** `sitemap.xml`: every page that is not `noindex`. */
+/** The routes of `pages` in every listed locale (the default unprefixed). */
+function localizedRoutes(document: SiteDocument, routes: readonly string[]): string[] {
+  const others = (document.site.locales ?? []).slice(1).map((entry) => entry.code);
+  return routes.flatMap((route) => [route, ...others.map((code) => localePath(code, route))]);
+}
+
+/** `sitemap.xml`: every page that is not `noindex`, in every locale with its alternates. */
 export function sitemapXml(document: SiteDocument): string {
   const origin = originOf(document);
-  const urls = indexable(document).map((p) => `  <url><loc>${xmlEscape(absolute(p.route, origin))}</loc></url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  const loc = (route: string) => xmlEscape(absolute(route, origin));
+  const multiple = (document.site.locales?.length ?? 0) > 1;
+  const urls = indexable(document).flatMap((page) => {
+    const links = alternatesOf(document, page.route)
+      .map(({ hreflang, route }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${loc(route)}"/>`)
+      .join("");
+    return localizedRoutes(document, [page.route]).map((route) => `  <url><loc>${loc(route)}</loc>${links}</url>`);
+  });
+  const xhtml = multiple ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${xhtml}>\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 /** `robots.txt`: `noindex` pages and declared private paths are disallowed; points at the sitemap. */
 export function robotsTxt(document: SiteDocument): string {
   const { site, tenant } = document;
-  const disallow = [
-    ...new Set([...tenant.pages.filter((p) => p.seo?.noindex).map((p) => p.route), ...site.robotsDisallow]),
-  ];
+  const noindex = tenant.pages.filter((p) => p.seo?.noindex).map((p) => p.route);
+  const disallow = [...new Set([...localizedRoutes(document, noindex), ...site.robotsDisallow])];
   const extra = site.robotsExtra.length > 0 ? [...site.robotsExtra, ""] : [];
   const lines = [
     "User-agent: *",

@@ -6,11 +6,9 @@
  * when its `textRevision` is newer. It is public content and never a control.
  */
 import { z } from "zod";
-import { TextCatalogueSchema } from "../../schema/text-catalogue.js";
+import { TEXT_LOCALE_PATTERN, TextCatalogueSchema } from "../../schema/text-catalogue.js";
 
-/** A BCP 47 tag without extensions: language, optional script, region and variants. Safe as a file name. */
-export const TEXT_LOCALE_PATTERN =
-  /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*$/;
+export { TEXT_LOCALE_PATTERN };
 export const TextLocaleSchema = z.string().regex(TEXT_LOCALE_PATTERN);
 
 /** The release path of a text file. */

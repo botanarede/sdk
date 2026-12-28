@@ -19,6 +19,7 @@ const SITE_PATHS = [
   "site.notFound.homeLabel",
   "site.logo.alt",
   "site.image.alt",
+  "site.locales[].label",
   "tenant.pages[].title",
   "tenant.pages[].seo.description",
   "tenant.pages[].seo.image.alt",

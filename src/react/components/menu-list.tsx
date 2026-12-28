@@ -29,7 +29,7 @@ interface MenuTab {
   value: string;
 }
 
-interface MenuRow {
+export interface MenuRow {
   name: string;
   price: number;
   origin?: string;
@@ -40,7 +40,7 @@ interface MenuRow {
 }
 
 /** `order` ascending (rows without one last), then `name`. */
-function compareRows(a: MenuRow, b: MenuRow, locale: string | undefined): number {
+export function compareRows(a: MenuRow, b: MenuRow, locale: string | undefined): number {
   const aOrder = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
   const bOrder = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
   if (aOrder !== bOrder) return aOrder < bOrder ? -1 : 1;
@@ -73,6 +73,8 @@ export function MenuList(props: CmsComponentProps) {
   const tabField = (props.tabField as string | undefined) ?? "group";
   const locale = props.locale as string | undefined;
   const currency = props.currency as string | undefined;
+  // Set by the engine on a non-default locale, so translated rows keep the default locale's collation.
+  const sortLocale = (props.sortLocale as string | undefined) ?? locale;
   const showImages = (props.showImages as boolean | undefined) ?? true;
   const showDescription = (props.showDescription as boolean | undefined) ?? true;
   // Collection binding: rows from __data or direct prop
@@ -82,7 +84,7 @@ export function MenuList(props: CmsComponentProps) {
   const activeTab = tabs[current];
   // Without tabs every row is shown (ordered); with tabs only the active tab's rows.
   const visible = (activeTab ? rows.filter((row) => row[tabField] === activeTab.value) : [...rows]).sort((a, b) =>
-    compareRows(a, b, locale),
+    compareRows(a, b, sortLocale),
   );
 
   const move = (to: number) => {

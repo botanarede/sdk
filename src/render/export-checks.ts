@@ -4,6 +4,7 @@
  * They run on the raw document because `site.redirects` is not part of `SiteSettingsSchema`. Pure: no `Buffer`.
  */
 import { fromBase64 } from "./hash.js";
+import { localePath } from "./locale-links.js";
 
 export const SAFE_ROUTE_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/;
 const RESERVED_FIRST_SEGMENTS = new Set(["api", "404", "index", "robots-txt", "sitemap-xml"]);
@@ -127,9 +128,19 @@ export function checkExportConfig(doc: unknown, tenantId: string): ExportProblem
     if (!url || (url.protocol !== "http:" && url.protocol !== "https:")) {
       problems.push({ kind: "missing_base_url", message: "site.baseUrl is required for a static release" });
     }
-    for (const message of checkRedirects(s.redirects, routes)) problems.push({ kind: "invalid_redirect", message });
+    for (const message of checkRedirects(s.redirects, routes, localeCodes(s.locales).slice(1)))
+      problems.push({ kind: "invalid_redirect", message });
   }
   return problems;
+}
+
+/** The codes of a raw `site.locales`, malformed entries left out (the schema refuses them). */
+function localeCodes(locales: unknown): string[] {
+  if (!Array.isArray(locales)) return [];
+  return locales.flatMap((entry) => {
+    const code = (entry as { code?: unknown } | null)?.code;
+    return typeof code === "string" ? [code] : [];
+  });
 }
 
 const MAX_REDIRECTS = 200;
@@ -139,7 +150,11 @@ const SAFE_LEGACY_PATH_RE = /^\/[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*$/;
 const REDIRECT_RESERVED_FIRST = new Set(["api", "_next", "__", "_cms"]);
 
 /** Validates `site.redirects` (`[{ from, to }]`, 301): safe legacy `from`, not a served path, `to` a configured route. */
-export function checkRedirects(redirects: unknown, routes: readonly string[]): string[] {
+export function checkRedirects(
+  redirects: unknown,
+  routes: readonly string[],
+  locales: readonly string[] = [],
+): string[] {
   if (redirects == null) return [];
   const problems: string[] = [];
   if (!Array.isArray(redirects)) return ["site.redirects must be an array"];
@@ -162,6 +177,13 @@ export function checkRedirects(redirects: unknown, routes: readonly string[]): s
       servedPaths.add(`${r}.html`);
     }
   }
+  for (const code of locales)
+    for (const r of routes) {
+      const path = localePath(code, r);
+      servedPaths.add(path);
+      servedPaths.add(r === "/" ? `${path}/index.html` : `${path}.html`);
+      if (r === "/") servedPaths.add(`${path}/index`);
+    }
   const seenFrom = new Set<string>();
   for (let i = 0; i < redirects.length; i++) {
     const entry: unknown = redirects[i];

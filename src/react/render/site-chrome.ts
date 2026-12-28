@@ -10,7 +10,7 @@ import { safeHref } from "../../core/safe-href.js";
 import { uiText } from "../../text/index.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
 import type { SurfaceName } from "../../schema/tenant-config.js";
-import type { HeaderLayout, NavLink } from "../../render/site-payload.js";
+import type { HeaderLayout, LanguageLink, NavLink } from "../../render/site-payload.js";
 
 export interface SiteHeaderProps {
   readonly title: string;
@@ -23,6 +23,10 @@ export interface SiteHeaderProps {
   readonly surface?: SurfaceName;
   /** Logo size and menu position: the header carries `data-logo`, `data-nav`, `data-nav-align` for the keys set. */
   readonly layout?: HeaderLayout;
+  /** The language switcher's links. Absent: no switcher, and the markup is unchanged. */
+  readonly languages?: readonly LanguageLink[];
+  /** Where the logo links: the home of the page's locale. Default `/`. */
+  readonly homeHref?: string;
   /** The route of the page being shown: the link with this `href` gets `aria-current="page"`. Absent: no link does. */
   readonly currentHref?: string;
 }
@@ -30,6 +34,26 @@ export interface SiteHeaderProps {
 /** `aria-current="page"` for the link whose `href` is the current route; nothing for any other link. */
 const currentOf = (item: NavLink, currentHref: string | undefined) =>
   currentHref !== undefined && item.href === currentHref ? { "aria-current": "page" as const } : {};
+
+/** One plain link per locale to the same page; the current one is marked. */
+function languageNav(languages: readonly LanguageLink[]) {
+  return createElement(
+    "nav",
+    { "aria-label": uiText("ui.nav.language"), className: "site-languages" },
+    languages.map((language) =>
+      createElement(
+        "a",
+        {
+          key: language.code,
+          href: safeHref(language.href),
+          hrefLang: language.code,
+          ...(language.current ? { "aria-current": "true" as const } : {}),
+        },
+        language.label || language.code,
+      ),
+    ),
+  );
+}
 
 export function SiteHeader({
   title,
@@ -41,6 +65,8 @@ export function SiteHeader({
   surface,
   layout,
   currentHref,
+  languages,
+  homeHref = "/",
 }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -73,7 +99,7 @@ export function SiteHeader({
     },
     createElement(
       "a",
-      { href: "/", className: "site-brand", "aria-label": title },
+      { href: homeHref, className: "site-brand", "aria-label": title },
       logo
         ? createElement("img", { src: logo.url, alt: logo.alt, width: 150, height: 150, decoding: "async" })
         : createElement("span", null, title),
@@ -85,6 +111,7 @@ export function SiteHeader({
         createElement("a", { key: item.href, href: safeHref(item.href), ...currentOf(item, currentHref) }, item.label),
       ),
     ),
+    languages ? languageNav(languages) : null,
     createElement(
       "button",
       {
@@ -132,6 +159,7 @@ export function SiteHeader({
               ),
             ),
           ),
+          languages ? languageNav(languages) : null,
         )
       : null,
   );
@@ -184,6 +212,16 @@ export const SITE_CHROME_CSS = [
  */
 export const SITE_CHROME_CURRENT_CSS =
   '.site-nav a[aria-current="page"],.site-sheet a[aria-current="page"]{font-weight:700;color:var(--cms-color-nav-active,inherit)}';
+
+/** Added only with a language switcher: a row in the header, and in the sheet on narrow screens. */
+export const SITE_CHROME_LANGUAGES_CSS = [
+  ".site-languages{display:flex;gap:0.75rem;flex-wrap:wrap}",
+  ".site-languages a{color:inherit;text-decoration:none}",
+  ".site-languages a:hover{color:var(--cms-color-accent)}",
+  ".site-languages a[aria-current]{font-weight:700;text-decoration:underline}",
+  '.site-header[data-nav="center"]>.site-languages{justify-self:end}',
+  "@media (max-width:768px){.site-header>.site-languages{display:none}}",
+].join("");
 
 /** Added only when the theme gives the header a surface: its background and the sheet's come from the surface's `bg`. */
 export const SITE_CHROME_SURFACE_CSS =

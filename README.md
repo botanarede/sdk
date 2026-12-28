@@ -246,16 +246,31 @@ site settings' and page texts by document path.
 `@botanarede/sdk/text` reads and writes every annotated text of a site document. `extractText(document)` returns
 `key -> string` (site settings, header and footer, section props, page titles and SEO, plus the `ui.*` defaults);
 empty or absent texts have no entry. `applyText(document, catalogue)` returns a new document and lists the keys it
-ignored: unknown keys, links and other non-text paths are never written, and a changed `ui.*` string is reported
-because the document has no place for it. `isTextOnlyDiff(before, after)` is true when only texts changed. A list item
+ignored: unknown keys, links and other non-text paths are never written, and a changed `ui.*` string is stored in
+`site.uiText`, which replaces the SDK's built-in strings on the site. `isTextOnlyDiff(before, after)` is true when only texts changed. A list item
 keeps its key when the list is reordered, as long as it has an `id`, a link or an image; plain lists use the position.
 `MenuList` sorts rows without `order` by name, so renaming them can reorder them.
 
-A release also carries the texts of the site locale in `/_cms/text/<locale>.json` (cache class `data`, listed under
+A release also carries the texts of each site locale in `/_cms/text/<locale>.json` (cache class `data`, listed under
 `text` in the manifest; schema `PublishedTextSchema` in `/contracts/render`). After hydration a page applies that file
 when its `textRevision` (`RenderInput.data.textRevision`, absent reads as 0) is newer than the one it was rendered
-with, without a page re-render. `<head>` tags and `ui.*` strings keep the values of the render. A `site.locale` that is
+with, without a page re-render. `<head>` tags keep the values of the render. A `site.locale` that is
 not a BCP 47 language tag gets no text file.
+
+### Locales
+
+`site.locales` lists the locales of a site as `{ code, dir?, label? }`; the first is the default and equals
+`site.locale`. With two or more, the release also holds every page under `/<code>` (`/<code>/index.html` for the home),
+a language switcher in the header and its menu sheet, `hreflang` alternates (plus `x-default`) in each page head and in
+the sitemap, and one `/_cms/text/<code>.json` per locale. A list with one entry, or none, renders as before; `dir` sets
+the direction of `<html>`. A code may not equal the first segment of a page route.
+
+`translations.<code>` of the document holds the texts of each non-default locale, by the keys of `extractText`
+(`ui.*` strings included). A key it does not give, or gives empty, shows the default-locale text and is listed in
+`missingText` (`{ locale, key }`) of the `renderRelease` result; switcher labels are not listed. On a non-default
+locale, links to page routes point at that locale's pages (links inside Markdown stay as written), sections that name no
+`locale` format dates and prices with the page's, and inline menu rows keep the order of the default locale. Bound data
+is not translated, and `/404.html` is in the default locale only.
 
 The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
 `lossy` and `refused` fidelity arrays, and any refusal returns no patch.

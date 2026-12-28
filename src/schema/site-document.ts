@@ -8,8 +8,9 @@
  */
 import { z } from "zod";
 import { isPlainCssValue } from "../core/css-value.js";
-import { DEFAULT_TEXT_CATALOGUE } from "../text/index.js";
+import { DEFAULT_TEXT_CATALOGUE, type TextKey } from "../text/index.js";
 import { SURFACE_NAMES, TenantConfigurationSchema } from "./tenant-config.js";
+import { TEXT_LOCALE_PATTERN, TextCatalogueSchema } from "./text-catalogue.js";
 
 // ---------------------------------------------------------------------------
 // Theme tokens: fonts, page background and section surfaces. Each field is an optional token the render engine
@@ -254,10 +255,42 @@ export const THEME_FIELD_CLASSES: Readonly<Record<ThemeField, ThemeFieldClass>> 
 /** A generic safe token: it is placed in an inline script and in a URL query, so only these characters are allowed. */
 export const TAG_CONTAINER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
+const canonicalLocale = (code: string): string => {
+  try {
+    return Intl.getCanonicalLocales(code)[0] ?? code;
+  } catch {
+    return code;
+  }
+};
+
+/** One locale of the site. `label` is the language switcher text (default: the code). */
+const SiteLocaleSchema = z
+  .object({
+    code: z.string().overwrite(canonicalLocale).regex(TEXT_LOCALE_PATTERN, "Not a BCP 47 language tag"),
+    dir: z.enum(["ltr", "rtl"]).optional(),
+    label: z.string().optional(),
+  })
+  .strict();
+
+export type SiteLocale = z.infer<typeof SiteLocaleSchema>;
+
 export const SiteSettingsSchema = z.object({
   /** `lang` of the document and the locale used for dates. */
   locale: z.string().default("en"),
   timeZone: z.string().default("UTC"),
+  /**
+   * The locales of the site; the first is the default and equals `locale`. With two or more, every other locale is
+   * served under `/<code>`. Absent: one locale.
+   */
+  locales: z
+    .array(SiteLocaleSchema)
+    .min(1)
+    .refine((list) => new Set(list.map((entry) => entry.code)).size === list.length, "Duplicate locale code")
+    .optional(),
+  /** Replacements of the SDK's built-in `ui.*` strings in the default locale. */
+  uiText: z
+    .partialRecord(z.enum(Object.keys(DEFAULT_TEXT_CATALOGUE) as [TextKey, ...TextKey[]]), z.string())
+    .optional(),
   /** Site title shown in the header and as the title suffix. */
   title: z.string(),
   /**
@@ -314,6 +347,39 @@ export const SiteSettingsSchema = z.object({
 
 export type SiteSettings = z.infer<typeof SiteSettingsSchema>;
 
-export const SiteDocumentSchema = z.object({ site: SiteSettingsSchema, tenant: TenantConfigurationSchema });
+/** First route segments a locale code may not take (they would collide with files of the release). */
+const RESERVED_SEGMENTS = ["api", "404", "index", "robots-txt", "sitemap-xml"];
+
+export const SiteDocumentSchema = z
+  .object({
+    site: SiteSettingsSchema,
+    tenant: TenantConfigurationSchema,
+    /** The texts of each listed non-default locale, by the keys of `extractText`. */
+    translations: z.record(z.string(), TextCatalogueSchema).optional(),
+  })
+  .superRefine((document, context) => {
+    const { locales, locale } = document.site;
+    const issue = (message: string, path: (string | number)[]) => context.addIssue({ code: "custom", message, path });
+    if (locales && locales[0]!.code !== locale)
+      issue("The first locale must equal site.locale (the default locale)", ["site", "locales", 0, "code"]);
+    const others = (locales ?? []).slice(1).map((entry) => entry.code);
+    const taken = new Set(
+      [...document.tenant.pages.map((page) => page.route.split("/")[1] ?? ""), ...RESERVED_SEGMENTS].map((segment) =>
+        segment.toLowerCase(),
+      ),
+    );
+    others.forEach((code, index) => {
+      if (taken.has(code.toLowerCase()))
+        issue("A locale code collides with a route or reserved segment", ["site", "locales", index + 1, "code"]);
+    });
+    for (const code of Object.keys(document.translations ?? {}))
+      if (!others.includes(code))
+        issue(
+          code === locale
+            ? "The default locale has no translation; write its texts in the document"
+            : "A translation needs its locale listed in site.locales",
+          ["translations", code],
+        );
+  });
 
 export type SiteDocument = z.infer<typeof SiteDocumentSchema>;

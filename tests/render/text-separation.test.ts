@@ -81,7 +81,8 @@ describe.each(Object.entries(INPUTS))("%s: text separation", (_name, load) => {
       .map(([key, text]) => [key, `${text} B & "other"`]),
   );
   const documentB = write(documentA, changed);
-  const tokens = keyCatalogue(documentA);
+  // Changed `ui.*` strings add `site.uiText` to the payload, so this comparison writes the document's texts only.
+  const tokens = Object.fromEntries(Object.entries(keyCatalogue(documentA)).filter(([key]) => !key.startsWith("ui.")));
   const keyed = write(documentA, tokens);
   const keyRender = release({ ...a, document: keyed });
 

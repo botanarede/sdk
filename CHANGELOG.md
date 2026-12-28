@@ -4,6 +4,50 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.3.0 - 2026-12-28
+
+Minor release by owner decision: design tooling, site texts and locales, more theme and layout options, pluggable
+browser attestation and agent tool contracts. No subpath or exported symbol is removed or renamed.
+
+### Breaking
+
+- `ContactSection` and `ContactSectionConnected` no longer take `api`, `apiConfigured` or `onSubmit`. They draw the
+  declared form named by `form` (default `contact`); the render engine wires it, and a host that uses
+  `@botanarede/sdk/react/components` directly passes `renderForm`.
+- A page without an API client shows the contact links and no form. The disabled form and its notice are gone, so
+  `unavailableMessage` and `fallbackEmail` have no effect. The sections' `fields` prop is deprecated: stored documents
+  still parse, and rendering ignores it.
+- Text props that a component already read but did not declare are now declared, so a value of the wrong type is a
+  validation error.
+- Page backgrounds are written to the shared theme stylesheet, not to an inline `<style>` in each page. A publisher
+  must publish every file and header rule of the release.
+
+### Added
+
+- `@botanarede/sdk/design`: the `DesignPatch` contract (`theme.setToken`, `section.setProps`), the
+  `DesignSourceAdapter` port with a structured-tree adapter, and DTCG token export and import for colours and font
+  families.
+- `describeRegistry()` and `THEME_FIELD_CLASSES`: a design manifest of the components and the theme, with the kind and
+  layer of editable fields.
+- `ItemShowcase` and new layout options on existing components, header and footer. New props are optional.
+- `@botanarede/sdk/attestation`: a pluggable browser attestation port, with the optional `./attestation/app-check`
+  adapter (`firebase` is an optional peer) and an `attestation` option on `renderRelease`.
+- Theme tokens for headings, links, section layout and the form error colour.
+- A shared `/_cms/theme.css`, the `themeCss` function, neutral markup hooks (`data-cms-page`, `data-cms-part`) and the
+  theme CSS contract version (`themeCssContract`, also recorded in the release manifest).
+- `@botanarede/sdk/text`: the default text catalogue (`en`) and `uiText`, with `extractText`, `applyText` and
+  `isTextOnlyDiff`. Rendered output carries no literal text outside props and the catalogue.
+- Each release publishes a text file per locale, and a page applies a newer one after hydration.
+- Site locales: `site.locales`, `translations`, `site.uiText`, pages under `/<code>` and a header language switcher.
+- Dock settings form: options that depend on another field (`onFieldChange`) and error texts linked to their inputs.
+  Host input slots must pass `aria-invalid` and `aria-describedby` to their control.
+- `@botanarede/sdk/agent-tools`: agent tool definitions (schemas, side-effect class, required capability). Contracts
+  only.
+
+### Internal
+
+- Repository only (not in the package): a local Storybook workshop generated from the design manifest.
+
 ## 0.2.1 - 2026-12-27
 
 A connector settings form and configure flow for the dock. Nothing is removed or renamed.

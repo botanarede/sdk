@@ -5,10 +5,11 @@
  * change (for example a removed prop) fails here until the golden is
  * regenerated in the same change.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import sdkPackage from "../../package.json";
+import { checkPreviews, previewSources } from "../../storybook/scripts/preview-sources.mjs";
 import { SURFACE_COLOR_KEYS, THEME_FIELD_CLASSES } from "../../src/schema/site-document.js";
 import { createRegistry, describeRegistry, V1_COMPONENT_CONTRACTS } from "../../src/registry/index.js";
 
@@ -70,6 +71,49 @@ describe("design manifest", () => {
       expect(manifest.theme.fields[field]).toBe(THEME_FIELD_CLASSES[field]);
     }
     expect(manifest.theme.tokenNames).toEqual([...SURFACE_COLOR_KEYS]);
+  });
+});
+
+describe("workshop previews stay in sync with the manifest", () => {
+  const directory = fileURLToPath(new URL("../../website/fixtures", import.meta.url));
+  const fixtures = Object.fromEntries(
+    readdirSync(directory).map((file) => [
+      file.replace(/\.json$/, ""),
+      JSON.parse(readFileSync(`${directory}/${file}`, "utf8")) as Record<string, unknown>,
+    ]),
+  );
+  const manifest = describeRegistry();
+  const { previews, problems } = previewSources(manifest, fixtures);
+
+  it("has one preview per registry key, with every prop in argTypes", () => {
+    expect(problems).toEqual([]);
+    expect(checkPreviews(manifest, previews)).toEqual([]);
+    expect(previews.map((preview) => preview.key)).toEqual(Object.keys(manifest.components));
+  });
+
+  it("fails on a registry key without a preview or fixture", () => {
+    expect(checkPreviews(manifest, previews.slice(1))).toEqual([`${previews[0]!.key}: no preview`]);
+    const { [previews[0]!.slug]: _removed, ...rest } = fixtures;
+    expect(previewSources(manifest, rest).problems).toEqual([
+      `${previews[0]!.key}: no fixture ${previews[0]!.slug}.json`,
+    ]);
+  });
+
+  it("fails on a preview or fixture that names an unknown key", () => {
+    const extra = { ...previews[0]!, key: "Unknown" };
+    expect(checkPreviews(manifest, [...previews, extra])).toEqual(["Unknown: preview names an unknown component"]);
+    expect(previewSources(manifest, { ...fixtures, unknown: {} }).problems).toEqual([
+      "unknown.json: no registry component",
+    ]);
+  });
+
+  it("fails on a prop missing from argTypes", () => {
+    const [first, ...others] = previews;
+    const [prop, ...props] = Object.keys(first!.argTypes);
+    const argTypes = Object.fromEntries(props.map((name) => [name, first!.argTypes[name]!]));
+    expect(checkPreviews(manifest, [{ ...first!, argTypes }, ...others])).toEqual([
+      `${first!.key}.${prop}: not in argTypes`,
+    ]);
   });
 });
 

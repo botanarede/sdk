@@ -27,3 +27,8 @@ website/.astro/
 website/node_modules/
 website/.reference-entrypoints/
 website/src/content/docs/reference/
+
+# Component workshop (generated output)
+storybook/node_modules/
+storybook/storybook-static/
+storybook/stories/generated/

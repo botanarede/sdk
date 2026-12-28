@@ -84,6 +84,27 @@ jobs:
       - run: pnpm exec publint --strict
       - run: pnpm exec attw --pack . --profile esm-only
 
+  # The local component workshop (storybook/) builds against this commit's package. Nothing is hosted or uploaded.
+  workshop:
+    name: workshop
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm install --frozen-lockfile
+        working-directory: storybook
+      - run: pnpm build
+        working-directory: storybook
   # Serves the built release and drives it in the Chrome preinstalled on the hosted runner image. Hosted runners
   # are free for public repositories only, so the job is skipped while the repository is private.
   browser:

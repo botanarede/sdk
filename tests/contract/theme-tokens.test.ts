@@ -12,6 +12,9 @@ import {
   createTailwindPreset,
 } from "../../src/theme/index.js";
 import type { ColorTokens, ThemeTokens } from "../../src/theme/index.js";
+import { SURFACE_COLOR_KEYS } from "../../src/schema/site-document.js";
+import { DESIGN_TOKEN_NAMES } from "../../src/design/patch.js";
+import { describeRegistry } from "../../src/registry/index.js";
 
 describe("Theme Tokens", () => {
   describe("colorTokens", () => {
@@ -32,6 +35,8 @@ describe("Theme Tokens", () => {
         "accent2Contrast",
         // Current page's menu link: optional, emitted only when the site sets `colors.navActive`.
         "navActive",
+        // Section heading colour: optional, emitted only when `colors.heading` or a surface heading is set.
+        "heading",
       ];
       const actualKeys = Object.keys(colorTokens).sort();
       const expectedKeys = [...uxContractKeys].sort();
@@ -51,6 +56,13 @@ describe("Theme Tokens", () => {
       expect(colorTokens.accent2Hover).toBe("var(--cms-color-accent-2-hover)");
       expect(colorTokens.accent2Contrast).toBe("var(--cms-color-accent-2-contrast)");
       expect(colorTokens.navActive).toBe("var(--cms-color-nav-active)");
+      expect(colorTokens.heading).toBe("var(--cms-color-heading)");
+    });
+
+    it("is a surface and design-patch token, and the design manifest lists it", () => {
+      expect(SURFACE_COLOR_KEYS).toContain("heading");
+      expect(DESIGN_TOKEN_NAMES).toContain("heading");
+      expect(describeRegistry().theme.tokenNames).toContain("heading");
     });
 
     it("all values match the var(--cms-color-*) pattern", () => {

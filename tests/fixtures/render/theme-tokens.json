@@ -1,0 +1,160 @@
+{
+  "site": {
+    "locale": "en-GB",
+    "timeZone": "UTC",
+    "title": "Synthetic Theme Tokens",
+    "host": "theme-tokens.example.test",
+    "baseUrl": "https://theme-tokens.example.test",
+    "description": "Synthetic fixture with every optional theme token set.",
+    "nav": [
+      {
+        "label": "Home",
+        "href": "/"
+      }
+    ],
+    "colors": {
+      "heading": "#112233",
+      "accent2": "#006666",
+      "accent2Hover": "#004444",
+      "accent2Contrast": "#ffffff"
+    },
+    "theme": {
+      "layout": {
+        "contentWidth": 1200,
+        "sectionSpacing": "lg",
+        "sectionGap": "sm",
+        "heroGap": "lg"
+      },
+      "headings": {
+        "size": "xl"
+      },
+      "links": {
+        "color": "accent2",
+        "underline": "hover"
+      },
+      "hero": {
+        "titleSize": "lg2",
+        "titleSizeMobile": "md"
+      },
+      "surfaces": {
+        "dark": {
+          "heading": "#ddeeff",
+          "headingSize": "2xl"
+        },
+        "light": {
+          "heading": "#112233"
+        }
+      }
+    }
+  },
+  "tenant": {
+    "tenantId": "tenant-a",
+    "name": "Synthetic Theme Tokens",
+    "description": "Synthetic fixture with every optional theme token set.",
+    "features": {},
+    "layouts": [
+      {
+        "id": "site",
+        "slots": [
+          {
+            "id": "main"
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "version": "1.0.0",
+      "createdAt": "2026-12-28T00:00:00.000Z"
+    },
+    "pages": [
+      {
+        "id": "home",
+        "title": "Home",
+        "route": "/",
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "hero",
+            "type": "HeroCarousel",
+            "props": {
+              "slides": [
+                {
+                  "desktopImage": "/fixtures/wide.svg",
+                  "mobileImage": "/fixtures/tall.svg",
+                  "alt": "Synthetic slide"
+                }
+              ],
+              "overlay": {
+                "title": "Synthetic culture",
+                "tagline": "Music, food and community.",
+                "align": "bottom-left"
+              },
+              "autoplay": false,
+              "height": "min(25rem, 82vw)",
+              "arrows": true,
+              "dots": true
+            }
+          },
+          {
+            "id": "intro",
+            "type": "TextMedia",
+            "slot": "main",
+            "surface": "dark",
+            "props": {
+              "heading": "About the place",
+              "paragraphs": [
+                "First synthetic paragraph.",
+                "Second synthetic paragraph."
+              ],
+              "image": {
+                "src": "/fixtures/wide.svg",
+                "alt": "Synthetic placeholder"
+              },
+              "imagePosition": "left",
+              "links": [
+                {
+                  "label": "More about us",
+                  "href": "/about"
+                }
+              ]
+            }
+          },
+          {
+            "id": "responsive",
+            "type": "TextMedia",
+            "slot": "main",
+            "props": {
+              "heading": "A responsive band",
+              "paragraphs": [
+                "A synthetic band keeps the responsive heading step."
+              ],
+              "image": {
+                "src": "/fixtures/wide.svg",
+                "alt": "Synthetic placeholder"
+              },
+              "imagePosition": "right"
+            }
+          },
+          {
+            "id": "booking",
+            "type": "CtaBanner",
+            "slot": "main",
+            "surface": "light",
+            "props": {
+              "title": "Book a table",
+              "lines": [
+                "Open every day"
+              ],
+              "image": {
+                "src": "/fixtures/wide.svg",
+                "alt": "Synthetic placeholder"
+              },
+              "ctaLabel": "Reserve",
+              "ctaHref": "https://booking.example.test/reserve"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

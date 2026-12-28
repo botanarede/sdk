@@ -2218,6 +2218,8 @@
       "footer": "structural",
       "hero": "token",
       "layout": "token",
+      "headings": "token",
+      "links": "token",
       "motion": "structural"
     },
     "tokenNames": [
@@ -2231,7 +2233,8 @@
       "accentContrast",
       "accent2",
       "accent2Contrast",
-      "navActive"
+      "navActive",
+      "heading"
     ]
   }
 }

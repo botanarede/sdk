@@ -60,6 +60,8 @@ export interface ColorTokens {
   readonly accent2Contrast?: string;
   /** Colour of the current page's menu link. Optional like the second accent: the engine emits it only when `colors.navActive` is set. */
   readonly navActive?: string;
+  /** Section heading colour. Optional like `navActive`: the engine emits it only when `colors.heading` is set. */
+  readonly heading?: string;
 }
 
 /**
@@ -90,6 +92,7 @@ export const colorTokens: Required<ColorTokens> = Object.freeze({
   accent2Hover: "var(--cms-color-accent-2-hover)",
   accent2Contrast: "var(--cms-color-accent-2-contrast)",
   navActive: "var(--cms-color-nav-active)",
+  heading: "var(--cms-color-heading)",
 });
 
 /** Default light mode values — matches the UX contract defaults. */

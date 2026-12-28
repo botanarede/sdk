@@ -118,6 +118,24 @@ export function prefixPayloadUrls<T>(basePath: string, value: T): T {
   return value;
 }
 
+/**
+ * The inverse of {@link prefixPayloadUrls}: the payload part as the site document wrote it. The browser needs it to
+ * name list items (by `href`, `src`, ...) the same way the server did before prefixing.
+ */
+export function unprefixPayloadUrls<T>(basePath: string, value: T): T {
+  if (basePath === "/") return value;
+  if (typeof value === "string")
+    return (value.startsWith(basePath) && !/\s/.test(value) ? `/${value.slice(basePath.length)}` : value) as T;
+  if (Array.isArray(value)) return value.map((entry) => unprefixPayloadUrls(basePath, entry)) as T;
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value))
+      out[key] = UNPREFIXED_KEYS.has(key) ? entry : unprefixPayloadUrls(basePath, entry);
+    return out as T;
+  }
+  return value;
+}
+
 /** Every same-origin URL a page emits: URL attributes, `srcset` candidates and CSS `url()` references. */
 export function emittedUrls(html: string): string[] {
   const urls: string[] = [];

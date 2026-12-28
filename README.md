@@ -251,6 +251,12 @@ because the document has no place for it. `isTextOnlyDiff(before, after)` is tru
 keeps its key when the list is reordered, as long as it has an `id`, a link or an image; plain lists use the position.
 `MenuList` sorts rows without `order` by name, so renaming them can reorder them.
 
+A release also carries the texts of the site locale in `/_cms/text/<locale>.json` (cache class `data`, listed under
+`text` in the manifest; schema `PublishedTextSchema` in `/contracts/render`). After hydration a page applies that file
+when its `textRevision` (`RenderInput.data.textRevision`, absent reads as 0) is newer than the one it was rendered
+with, without a page re-render. `<head>` tags and `ui.*` strings keep the values of the render. A `site.locale` that is
+not a BCP 47 language tag gets no text file.
+
 The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
 `lossy` and `refused` fidelity arrays, and any refusal returns no patch.
 

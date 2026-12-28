@@ -88,6 +88,7 @@ describe("buildSite", () => {
       [
         "/404.html",
         ENGINE.files[0]!.path,
+        "/_cms/text/en-US.json",
         "/_cms/theme.css",
         "/cms-release.json",
         "/faq.html",

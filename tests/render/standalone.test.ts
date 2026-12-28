@@ -20,11 +20,13 @@ describe("renderRelease standalone option", () => {
       // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`.
       // Re-taken after every page gained its page id attribute, the chrome its part hooks and the manifest
       // its theme CSS contract.
-      "b8625905868b787b46ff505fa1f612263ba6606802d7fe12399d0dd668cac0d1",
+      // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+      "ab4082ca539259abdfefbadcc03a49c368003ad7052f59eacb6839d097d01bde",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
       // Re-taken for the same shared-theme change, the page id attribute and the theme CSS contract.
-      "ae53a6e0b4eb765e3b97bfd0a01075492afde289d140e4da0ff4355032804c40",
+      // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+      "a4b1b4b8c683134015522010fded14b30479a60db40b36fbef8909720cb03735",
     );
   });
 

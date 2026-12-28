@@ -82,6 +82,7 @@ describe("renderRelease: release shape", () => {
     expect([...files.keys()]).toEqual([
       "/404.html",
       ENGINE.files[0]!.path,
+      "/_cms/text/en-GB.json",
       THEME_CSS_PATH,
       "/contact.html",
       "/icon.svg",

@@ -23,8 +23,10 @@ import {
   type ReleaseDataEntry,
   type ReleaseFile,
   type ReleaseManifest,
+  type ReleaseTextEntry,
 } from "../../contracts/render/release-manifest.js";
 import { publishedDataPath, type PublishedData } from "../../contracts/render/published-data.js";
+import { publishedTextPath, TextLocaleSchema, type PublishedText } from "../../contracts/render/published-text.js";
 import type { RenderProblem } from "../../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
@@ -52,6 +54,7 @@ import {
 import { renderMarkdownServer } from "./markdown-renderer.js";
 import { SiteDocument as SiteDocumentTree } from "./site-app.js";
 import { uiText } from "../../text/index.js";
+import { extractText } from "../../text/document.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
 export interface EngineFile {
@@ -75,6 +78,8 @@ export interface EngineAssets {
 export interface RenderData {
   /** Monotonic per tenant, stamped by the API. */
   readonly dataRevision: number;
+  /** Revision of the published texts, monotonic per tenant, stamped by the API. Absent reads as 0. */
+  readonly textRevision?: number;
   /** Tables the API's `tableAccess` found public for this tenant. The engine cannot read that policy itself. */
   readonly publicTables: readonly string[];
   /** Public DTOs of each binding's superset query, by `bindingKey` (see `planBinding`). */
@@ -340,6 +345,9 @@ function prepare(input: RenderInput): { ok: true; prepared: Prepared } | { ok: f
   }
   if (!Number.isInteger(input.data.dataRevision) || input.data.dataRevision < 0)
     problems.push(problem("invalid_binding_data", "dataRevision must be a non-negative integer"));
+  const { textRevision } = input.data;
+  if (textRevision !== undefined && (!Number.isInteger(textRevision) || textRevision < 0))
+    problems.push(problem("invalid_binding_data", "textRevision must be a non-negative integer"));
 
   for (const found of checkExportConfig(input.document, identity.tenantId))
     problems.push(problem(found.kind, found.message));
@@ -607,6 +615,11 @@ function motionOf(prepared: Prepared): Pick<SitePayload, "motion"> {
   return prepared.document.site.theme?.motion === "standard" ? { motion: "standard" } : {};
 }
 
+/** The payload's `textRevision` field, or nothing: at 0 the key is absent, so the bytes stay as before. */
+function textRevisionOf(input: RenderInput): Pick<SitePayload, "textRevision"> {
+  return input.data.textRevision ? { textRevision: input.data.textRevision } : {};
+}
+
 /** The payload's `basePath` field, or nothing: at `/` the key is absent, so the bytes stay as before. */
 function basePathOf(prepared: Prepared): Pick<SitePayload, "basePath"> {
   return prepared.basePath === "/" ? {} : { basePath: prepared.basePath };
@@ -672,6 +685,7 @@ function pageHtml(prepared: Prepared, page: Page): string {
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: payloadBindings(bound),
+    ...textRevisionOf(input),
     ...apiHeadersOf(input),
     ...attestationOf(input),
     ...basePathOf(prepared),
@@ -692,6 +706,7 @@ function notFoundHtml(prepared: Prepared): string {
     dataRevision: input.data.dataRevision,
     snapshotDay: todayIn(new Date(input.builtAt), document.site.timeZone),
     bindings: [],
+    ...textRevisionOf(input),
     ...apiHeadersOf(input),
     ...attestationOf(input),
     ...basePathOf(prepared),
@@ -739,6 +754,26 @@ function dataFiles(prepared: Prepared): { files: ReleaseFile[]; entries: Release
   return { files, entries };
 }
 
+/**
+ * The text file of the site's locale. A locale that is not a BCP 47 tag has no safe file name, so it gets no file:
+ * the pages keep the texts of their render.
+ */
+function textFiles(prepared: Prepared): { files: ReleaseFile[]; entries: ReleaseTextEntry[] } {
+  const locale = TextLocaleSchema.safeParse(prepared.document.site.locale);
+  if (!locale.success) return { files: [], entries: [] };
+  const path = publishedTextPath(locale.data);
+  const body: PublishedText = {
+    locale: locale.data,
+    textRevision: prepared.input.data.textRevision ?? 0,
+    configRevision: prepared.input.identity.configRevision,
+    text: extractText(prepared.document),
+  };
+  return {
+    files: [file(path, `${JSON.stringify(body)}\n`, "application/json", "data")],
+    entries: [{ locale: locale.data, path }],
+  };
+}
+
 /** Security headers of every file; the script policy lists the release's inline-script hashes instead of `'unsafe-inline'`. */
 function securityHeaders(hashes: readonly string[], origins: CspOrigins = {}): Record<string, string> {
   const scripts = ["'self'", ...hashes.map((hash) => `'${hash}'`), ...(origins.script ?? [])];
@@ -767,7 +802,8 @@ function securityHeaders(hashes: readonly string[], origins: CspOrigins = {}): R
 
 /**
  * Renders a whole release: HTML per route, `404.html`, `robots.txt`, `sitemap.xml`, the one shared theme
- * stylesheet `/_cms/theme.css`, the engine files, one data file per public binding and the schema-4 manifest
+ * stylesheet `/_cms/theme.css`, the engine files, one data file per public binding, the text file of the site locale and
+ * the schema-4 manifest
  * `/cms-release.json`. On any problem: `ok: false` and no file at all.
  */
 export function renderRelease(input: RenderInput): RenderReleaseResult {
@@ -800,6 +836,8 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   for (const asset of input.assets ?? []) files.push(file(asset.path, asset.content, asset.type, "immutable"));
   const data = dataFiles(prepared);
   files.push(...data.files);
+  const text = textFiles(prepared);
+  files.push(...text.files);
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
   // Self-check: an engine-owned URL (runtime, data, assets, icon) with no file in the release would answer 404
@@ -828,6 +866,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
       kind: input.identity.kind,
       builtAt: input.builtAt,
       dataRevision: input.data.dataRevision,
+      ...textRevisionOf(input),
     },
     site: { origin: prepared.origin },
     files: Object.fromEntries(
@@ -844,6 +883,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
       { match: "/_cms/static/**", cache: "immutable" },
       ...(input.assets && input.assets.length > 0 ? [{ match: "/_cms/assets/**", cache: "immutable" as const }] : []),
       { match: "/_cms/data/**", cache: "data", noindex: true },
+      ...(text.entries.length > 0 ? [{ match: "/_cms/text/**", cache: "data" as const, noindex: true }] : []),
       { match: RELEASE_MANIFEST_PATH, cache: "no-cache", noindex: true },
     ],
     proxies:
@@ -856,6 +896,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
         : ["headers", "redirects", "proxy", "cleanUrls", "notFound"],
     inlineScriptHashes,
     ...(data.entries.length > 0 ? { data: data.entries } : {}),
+    ...(text.entries.length > 0 ? { text: text.entries } : {}),
   };
   files.push(file(RELEASE_MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "application/json", "no-cache"));
   return { ok: true, files, manifest };

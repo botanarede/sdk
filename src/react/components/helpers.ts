@@ -84,6 +84,9 @@ export const headingStyle: CSSProperties = {
   color: css.text,
 };
 
+// shortcut: selects by the serialized inline style, replace with the part hooks once they exist.
+export { HEADING_STYLE_SELECTOR } from "../../schema/theme-style-selectors.js";
+
 /** Loading indicator styles */
 export const loadingStyle: CSSProperties = {
   padding: "2rem",
@@ -148,6 +151,9 @@ export const linkStyle: CSSProperties = {
   color: css.accent,
   textDecoration: "none",
 };
+
+// shortcut: selects by the serialized inline style, replace with the part hooks once they exist.
+export { LINK_STYLE_SELECTOR } from "../../schema/theme-style-selectors.js";
 
 // ---------------------------------------------------------------------------
 // Behaviour Dispatch

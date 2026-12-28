@@ -150,9 +150,31 @@ describe("theme.hero", () => {
   it.each([
     ["md", "2.5rem"],
     ["lg", "3.25rem"],
+    ["lg2", "3.5rem"],
     ["xl", "4rem"],
   ])("titleSize %s is %s", (titleSize, size) => {
     expect(emitted({ titleSize })).toContain(`--cms-hero-title-size:${size}`);
+  });
+
+  it.each([
+    ["md", "2.5rem"],
+    ["lg", "3.25rem"],
+    ["lg2", "3.5rem"],
+    ["xl", "4rem"],
+  ])("titleSizeMobile %s emits only a max-width:768px override", (titleSizeMobile, size) => {
+    const style = emitted({ titleSizeMobile });
+    expect(style).toContain(
+      `@media (max-width:768px){[aria-roledescription="carousel"] h1{font-size:${size}!important}}`,
+    );
+    expect(style).not.toContain("--cms-hero-title-size");
+  });
+
+  it("titleSizeMobile preserves the desktop titleSize", () => {
+    const style = emitted({ titleSize: "lg2", titleSizeMobile: "md" });
+    expect(style).toContain("--cms-hero-title-size:3.5rem");
+    expect(style).toContain(
+      '[aria-roledescription="carousel"] h1{font-size:var(--cms-hero-title-size)!important}@media (max-width:768px){[aria-roledescription="carousel"] h1{font-size:2.5rem!important}}',
+    );
   });
 
   it("light arrows emit the light circle and the dark chevron", () => {
@@ -170,6 +192,8 @@ describe("theme.hero", () => {
     for (const hero of [
       { unknown: 1 },
       { titleSize: "2xl" },
+      { titleSizeMobile: "2xl" },
+      { titleSize: "3xl" },
       { arrows: "red" },
       { titleColor: "red;} body{display:none" },
       { titleColor: "url(https://example.com/x)" },

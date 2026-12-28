@@ -70,6 +70,13 @@ const BackgroundSchema = z
 /** Cap on `pageBackgrounds` entries (owner decision 2026-12-16). */
 const MAX_PAGE_BACKGROUNDS = 32;
 
+/** Ordered hero title size names: the 56px `lg2` step sits between `lg` and `xl`. */
+export const HERO_TITLE_SIZE_VALUES = ["md", "lg", "lg2", "xl"] as const;
+/** Section heading size names, including the fixed 64px panel step. */
+export const HEADING_SIZE_VALUES = ["md", "lg", "xl", "2xl"] as const;
+export type HeroTitleSize = (typeof HERO_TITLE_SIZE_VALUES)[number];
+export type HeadingSize = (typeof HEADING_SIZE_VALUES)[number];
+
 /** The colours one surface sets, keyed like the SDK colour tokens. Omitted keys keep the page's value. */
 export const SURFACE_COLOR_KEYS = [
   "bg",
@@ -83,13 +90,16 @@ export const SURFACE_COLOR_KEYS = [
   "accent2",
   "accent2Contrast",
   "navActive",
+  "heading",
 ] as const;
 const SurfaceColorsSchema = z
-  .object(
-    Object.fromEntries(SURFACE_COLOR_KEYS.map((key) => [key, CSS_VALUE.optional()])) as {
+  .object({
+    ...(Object.fromEntries(SURFACE_COLOR_KEYS.map((key) => [key, CSS_VALUE.optional()])) as {
       [K in (typeof SURFACE_COLOR_KEYS)[number]]: z.ZodOptional<typeof CSS_VALUE>;
-    },
-  )
+    }),
+    /** Heading size inside this surface; it overrides the site-wide heading size only for this surface. */
+    headingSize: z.enum(HEADING_SIZE_VALUES).optional(),
+  })
   .strict();
 
 /** The header adds a closed logo size and menu position to the surface; the SDK emits the CSS, never a document value. */
@@ -121,8 +131,10 @@ const HeroSchema = z
   .object({
     /** The overlay title's colour. The title keeps white without it. */
     titleColor: CSS_VALUE.optional(),
-    /** Title size: `md` 2.5rem (the default), `lg` 3.25rem, `xl` 4rem. */
-    titleSize: z.enum(["md", "lg", "xl"]).optional(),
+    /** Title size: `md` 2.5rem (the default), `lg` 3.25rem, `lg2` 3.5rem, `xl` 4rem. */
+    titleSize: z.enum(HERO_TITLE_SIZE_VALUES).optional(),
+    /** Mobile title size at or below 768px; the desktop `titleSize` stays in place above the breakpoint. */
+    titleSizeMobile: z.enum(HERO_TITLE_SIZE_VALUES).optional(),
     /** Previous and next buttons: `dark` circles with a white chevron (the default) or `light` circles with a dark one. */
     arrows: z.enum(["dark", "light"]).optional(),
     /** `full` (the default) is the full-width carousel; `contained` centres it in a box with rounded corners and space around it. */
@@ -134,11 +146,35 @@ const HeroSchema = z
   })
   .strict();
 
-/** Page layout tokens: one integer the engine writes into closed CSS, never a CSS value from the document. */
+/** Page layout tokens: closed choices the engine maps to fixed CSS, never a CSS value from the document. */
 const LayoutSchema = z
   .object({
     /** The page content column width in px (960 to 1600); the header and footer stay full width. Absent: no column. */
     contentWidth: z.number().int().min(960).max(1600).optional(),
+    /** Section block padding: `md` 2rem (today's inline value), `lg` 4rem, 2.5rem below the 768px breakpoint. */
+    sectionSpacing: z.enum(["md", "lg"]).optional(),
+    /** Gap between consecutive top-level blocks of `<main>`: `none` 0, `sm` 1.75rem, `lg` 4rem. */
+    sectionGap: z.enum(["none", "sm", "lg"]).optional(),
+    /** Gap after the top-level block containing the hero: `none` 0, `sm` 1.75rem, `lg` 4rem. The larger gap wins. */
+    heroGap: z.enum(["none", "sm", "lg"]).optional(),
+  })
+  .strict();
+
+/** Section heading size: a closed step the engine maps to fixed CSS. Absent: the inline 1.5rem stays. */
+const HeadingsSchema = z
+  .object({
+    /** `md` 1.5rem, `lg` 2.5rem, responsive `xl`, and fixed 4rem `2xl` with a 3rem floor at 700px. */
+    size: z.enum(HEADING_SIZE_VALUES).optional(),
+  })
+  .strict();
+
+/** Text-link colour and underline, scoped to anchors that use the shared text-link inline style. */
+const LinksSchema = z
+  .object({
+    /** Colour from a named colour token, so the link follows the surface it sits on. */
+    color: z.enum(["accent", "accent2", "text"]).optional(),
+    /** `none`, underline on hover/focus, or `always`. */
+    underline: z.enum(["none", "hover", "always"]).optional(),
   })
   .strict();
 
@@ -170,6 +206,10 @@ export const ThemeSchema = z
     hero: HeroSchema.optional(),
     /** The page content column: sections sit in a centred column of `contentWidth` px. Absent: sections use the full width. */
     layout: LayoutSchema.optional(),
+    /** Section heading size (`md`, `lg`, `xl`); absent keeps the component's inline size. */
+    headings: HeadingsSchema.optional(),
+    /** Text-link colour and underline; absent keeps the component's inline link style. */
+    links: LinksSchema.optional(),
     /** Motion preset: `standard` switches on the SDK's short transitions and focus ring; `none` or absent emits nothing. */
     motion: z.enum(["none", "standard"]).optional(),
   })
@@ -200,6 +240,8 @@ export const THEME_FIELD_CLASSES: Readonly<Record<ThemeField, ThemeFieldClass>> 
   footer: "structural",
   hero: "token",
   layout: "token",
+  headings: "token",
+  links: "token",
   motion: "structural",
 });
 

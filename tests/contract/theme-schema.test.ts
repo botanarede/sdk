@@ -48,6 +48,8 @@ describe("theme field classes", () => {
       footer: "structural",
       hero: "token",
       layout: "token",
+      headings: "token",
+      links: "token",
       motion: "structural",
     });
   });
@@ -100,7 +102,22 @@ describe("site document theme schema", () => {
     ["a surface colour with a semicolon", { surfaces: { dark: { bg: "#000;color:red" } } }],
     ["a surface colour with url(", { surfaces: { dark: { bg: "url(x)" } } }],
     ["a surface colour with a brace", { surfaces: { dark: { bg: "red}body{x" } } }],
+    ["a surface heading colour with a semicolon", { surfaces: { dark: { heading: "#000;color:red" } } }],
+    ["a surface heading colour with url(", { surfaces: { dark: { heading: "url(x)" } } }],
+    ["a surface heading colour with a brace", { surfaces: { dark: { heading: "red}body{x" } } }],
     ["an unknown surface colour key", { surfaces: { dark: { background: "#000" } } }],
+    ["a surface heading size outside the closed set", { surfaces: { dark: { headingSize: "3xl" } } }],
+    ["a heading size outside the closed set", { headings: { size: "3xl" } }],
+    ["an unknown headings key", { headings: { color: "#000" } }],
+    ["a hero title size outside the closed set", { hero: { titleSize: "2xl" } }],
+    ["a mobile hero title size outside the closed set", { hero: { titleSizeMobile: "2xl" } }],
+    ["a hero gap outside the closed set", { layout: { heroGap: "md" } }],
+    ["a link colour outside the closed set", { links: { color: "accentHover" } }],
+    ["a link underline outside the closed set", { links: { underline: "focus" } }],
+    ["an unknown links key", { links: { weight: "bold" } }],
+    ["section spacing outside the closed set", { layout: { sectionSpacing: "xl" } }],
+    ["a section gap outside the closed set", { layout: { sectionGap: "md" } }],
+    ["an unknown layout key", { layout: { sectionPadding: "md" } }],
     ["an unknown theme key", { fontFamily: ["Sample"] }],
   ])("refuses %s", (_name, patch) => {
     expect(themeOf(patch).success).toBe(false);
@@ -117,9 +134,42 @@ describe("site document theme schema", () => {
           attachment: "scroll",
           position: "bottom right",
         },
-        surfaces: { primary: { bg: "rgb(0, 0, 0)" }, secondary: {}, dark: {}, light: { accent2: "#c60" } },
+        surfaces: {
+          primary: { bg: "rgb(0, 0, 0)", heading: "#123456", headingSize: "2xl" },
+          secondary: {},
+          dark: {},
+          light: { accent2: "#c60", heading: "rgb(1 2 3)" },
+        },
+        headings: { size: "xl" },
+        links: { color: "accent2", underline: "hover" },
+        layout: { contentWidth: 1200, sectionSpacing: "lg", sectionGap: "sm", heroGap: "lg" },
+        hero: { titleSize: "lg2", titleSizeMobile: "md" },
       }).success,
     ).toBe(true);
+  });
+
+  it.each(["md", "lg", "xl", "2xl"])("accepts every heading size %s and only those", (size) => {
+    expect(themeOf({ headings: { size } }).success).toBe(true);
+  });
+
+  it.each([
+    ["accent", "none"],
+    ["accent2", "hover"],
+    ["text", "always"],
+  ])("accepts the link colour %s and underline %s", (color, underline) => {
+    expect(themeOf({ links: { color, underline } }).success).toBe(true);
+  });
+
+  it.each([
+    ["md", "none"],
+    ["lg", "sm"],
+    ["lg", "lg"],
+  ])("accepts section spacing %s with gap %s", (sectionSpacing, sectionGap) => {
+    expect(themeOf({ layout: { sectionSpacing, sectionGap } }).success).toBe(true);
+  });
+
+  it.each(["none", "sm", "lg"])("accepts heroGap %s", (heroGap) => {
+    expect(themeOf({ layout: { heroGap } }).success).toBe(true);
   });
 
   it("refuses a section surface outside the closed set", () => {

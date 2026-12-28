@@ -159,11 +159,12 @@ and in the sheet. A chrome surface (`site.theme.surfaces.<name>.navActive`) can 
 keeps its colour and is only bold; a page that no menu link points at renders as before.
 
 `site.theme.hero` (optional) styles the hero carousel's overlay title and buttons: `titleColor` (a plain CSS colour
-value, like the surface colours), `titleSize` (`md`, `lg` or `xl`: 2.5rem, 3.25rem or 4rem; `md` is the default) and
-`arrows` (`dark`, the default, or `light`: light-grey circles with a dark chevron). The engine emits
-`--cms-hero-title-color`, `--cms-hero-title-size` and, for `light`, `--cms-hero-arrow-bg` and `--cms-hero-arrow-color`,
-plus one page rule on the carousel title or buttons that reads them, only for the keys that are set; the component's
-own inline style is unchanged, so a page without the keys renders as before. The `HeroCarousel` section
+value, like the surface colours), `titleSize` (`md`, `lg`, `lg2` or `xl`: 2.5rem, 3.25rem, 3.5rem or 4rem; `md` is the
+default and `lg2` is the 56px step), `titleSizeMobile` (the same closed values, emitted only at or below 768px so the
+desktop `titleSize` is unchanged) and `arrows` (`dark`, the default, or `light`: light-grey circles with a dark
+chevron). The engine emits `--cms-hero-title-color`, `--cms-hero-title-size` and, for `light`, `--cms-hero-arrow-bg` and
+`--cms-hero-arrow-color`, plus page rules on the carousel title or buttons that read them, only for the keys that are
+set; the component's own inline style is unchanged, so a page without the keys renders as before. The `HeroCarousel` section
 also takes an optional boolean `dots` (default `true`): `false` hides the slide dots, and the arrows and the keyboard
 keep working. The slide change still respects `prefers-reduced-motion`.
 
@@ -179,10 +180,39 @@ clipped to the radius and the arrows, dots and overlay stay inside the box. The 
 that width. The engine emits `--cms-content-width` and one page rule on the `<main>` that follows the site header
 (`min(contentWidth, 100% - 2rem)`, so it keeps 1rem from each screen edge: 358 px at 390 px). The header and footer stay
 full width and the page background, which sits on `body`, shows on both sides. A logo-only release has no site header,
-so the rule does not apply to it. There is no other key under `layout`, and a value outside the range or not an integer
-refuses the document. Without `layout` the page renders as before. A `full` hero fills the column; a `contained` hero is
-its own `width` (`min(width, 100% - 2rem)`) inside the column, so with a content width use a `full` hero to align it
-with the sections.
+so the rule does not apply to it. A `contentWidth` outside the range or not an integer refuses the document. Without
+`layout` the page renders as before. A `full` hero fills the column; a `contained` hero is its own `width`
+(`min(width, 100% - 2rem)`) inside the column, so with a content width use a `full` hero to align it with the sections.
+
+`site.theme.layout.sectionSpacing` is `md` (2rem, the inline value) or `lg` (4rem; 2.5rem below 769 px). The engine sets
+only `padding-top` and `padding-bottom` on section roots inside `<main>`, so the inline 1rem side padding stays and the
+site header, footer and other chrome are untouched. `site.theme.layout.sectionGap` is `none` (0), `sm` (1.75rem) or `lg`
+(4rem); the engine sets `margin-top` on every top-level block of `<main>` after the first, so consecutive sections get the
+gap (after the hero too) and the first one keeps its own spacing. Both are closed enums and are emitted only when set.
+`site.theme.layout.heroGap` is `none` (0), `sm` (1.75rem) or `lg` (4rem), applied after the top-level block containing
+the carousel. When `sectionGap` and `heroGap` both apply after the hero, the larger gap wins; the values are never
+added together.
+
+`site.theme.headings.size` is `md` (1.5rem, the inline value), `lg` (2.5rem), `xl` (`clamp(2.5rem, 4vw, 4rem)` with
+line height 1 and 0.01em letter spacing) or fixed `2xl` (4rem). At and below 768px `xl` uses a 3rem (48px) floor; fixed
+`2xl` stays 4rem through 701px and uses the 3rem floor at or below 700px. The rule selects `h2` section headings only;
+the hero `h1`, card `h3` and footer headings keep their look.
+
+`site.theme.surfaces.<name>.headingSize` uses the same closed sizes and overrides the global heading size only for
+section headings in that surface. It lets panel surfaces use fixed `2xl` while other bands keep the responsive `xl`
+clamp.
+
+`site.colors.heading` is the site-wide section heading colour and `site.theme.surfaces.<name>.heading` overrides it on a
+surface. They map to `--cms-color-heading`. The surface value is schema-checked as a plain CSS colour (so `;`, braces and `url(` are refused); the site value follows the existing `site.colors` sanitizing at emit. The
+colour rule targets only headings that still carry the default inline heading colour and uses
+`var(--cms-color-heading, var(--cms-color-text))`, so a surface-only heading colour falls back to the current text
+colour on other surfaces. An `EventGrid` `titleColor` keeps its own colour. The hero keeps `theme.hero.titleColor`.
+
+`site.theme.links` is a strict object with `color` (`accent`, `accent2` or `text`, resolved through the colour tokens so
+it follows the surface) and `underline` (`none`, `hover` for underline on hover/focus, or `always`). The rules select
+only anchors that use the shared text-link inline style: section links and footer links change, while button-styled
+anchors (CTA, ticket, floating contact) and plain `mailto:` links do not. Nothing is emitted for an empty object or an
+unset key.
 
 `site.theme.pageBackgrounds` is an optional record from a page `id` to the same shape as `background`, at most 32
 entries. Every rendered page carries its id in `data-cms-page` on `<body>`, and `/_cms/theme.css` selects the page's
@@ -197,9 +227,9 @@ is an asset path and was not supplied in `assets` is `theme_asset_missing` (path
 background is decided by the platform.
 
 The theme contract is classified once, in the frozen `THEME_FIELD_CLASSES` export (root and `@botanarede/sdk/render`):
-`token` fields (`fontFaces`, `fonts`, `background`, `pageBackgrounds`, `surfaces`, `hero`, `layout`) change only the
-shared CSS file, while `structural` fields (`header`, `footer`, `motion`) also change page markup and need a full
-render. A theme field added to the schema without a class fails the SDK's contract tests.
+`token` fields (`fontFaces`, `fonts`, `background`, `pageBackgrounds`, `surfaces`, `hero`, `layout`, `headings`,
+`links`) change only the shared CSS file, while `structural` fields (`header`, `footer`, `motion`) also change page
+markup and need a full render. A theme field added to the schema without a class fails the SDK's contract tests.
 
 `describeRegistry()` (root entry) returns the versioned design manifest: each component's category, slots, binding
 kind, capability manifest (behaviours, interactions, motion), editable-field annotations (`kind` and `layer` by prop

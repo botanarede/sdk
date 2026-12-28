@@ -1,0 +1,134 @@
+{
+  "files": {
+    "/404.html": "bc140ab4cee170f5d8c8e310f129ee1c94cc86e72f85da0852fb6c377915b737",
+    "/_cms/static/runtime.20254f270996e29b.js": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
+    "/_cms/theme.css": "d05028e20876bd1db7a212e35471943bb28220fc13c9db3c40724fad5397b8c8",
+    "/icon.svg": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
+    "/index.html": "3e4f7e23eb075b08c2d073d6ee931ee94edcb36e0bfa61a3564b4943992cb13d",
+    "/robots.txt": "d91632820a89c7bc61f742f4f453c1dc44e8d93c665f3df0f77c63119463f76e",
+    "/sitemap.xml": "922f78d34b5498f049a7ebcb08414c29f7b5cd880941ab7d1615e9fc06ad614f",
+    "/cms-release.json": "7112d09886e0e26b23f31fa5e76e90a7bba1bce5c88ed4a95a78f2aa4220821e"
+  },
+  "manifest": {
+    "schema": 4,
+    "release": {
+      "id": "eacaccfad137677352263ca4170647f12c530b2a1eaade7c123dae483963193d",
+      "tenantId": "tenant-a",
+      "revision": 7,
+      "configRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "engineVersion": "0.0.0-test",
+      "kind": "full",
+      "builtAt": "2026-12-09T13:00:00.000Z",
+      "dataRevision": 3
+    },
+    "site": {
+      "origin": "https://theme-tokens.example.test"
+    },
+    "files": {
+      "/404.html": {
+        "sha256": "bc140ab4cee170f5d8c8e310f129ee1c94cc86e72f85da0852fb6c377915b737",
+        "bytes": 3016,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/_cms/static/runtime.20254f270996e29b.js": {
+        "sha256": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
+        "bytes": 24,
+        "type": "text/javascript; charset=utf-8",
+        "cache": "immutable"
+      },
+      "/_cms/theme.css": {
+        "sha256": "d05028e20876bd1db7a212e35471943bb28220fc13c9db3c40724fad5397b8c8",
+        "bytes": 2225,
+        "type": "text/css; charset=utf-8",
+        "cache": "no-cache"
+      },
+      "/icon.svg": {
+        "sha256": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
+        "bytes": 42,
+        "type": "image/svg+xml",
+        "cache": "page"
+      },
+      "/index.html": {
+        "sha256": "3e4f7e23eb075b08c2d073d6ee931ee94edcb36e0bfa61a3564b4943992cb13d",
+        "bytes": 10981,
+        "type": "text/html; charset=utf-8",
+        "cache": "page"
+      },
+      "/robots.txt": {
+        "sha256": "d91632820a89c7bc61f742f4f453c1dc44e8d93c665f3df0f77c63119463f76e",
+        "bytes": 79,
+        "type": "text/plain; charset=utf-8",
+        "cache": "page"
+      },
+      "/sitemap.xml": {
+        "sha256": "922f78d34b5498f049a7ebcb08414c29f7b5cd880941ab7d1615e9fc06ad614f",
+        "bytes": 169,
+        "type": "application/xml; charset=utf-8",
+        "cache": "page"
+      }
+    },
+    "routes": {
+      "/": "/index.html"
+    },
+    "notFound": "/404.html",
+    "urlStyle": {
+      "cleanUrls": true,
+      "trailingSlash": false
+    },
+    "redirects": [],
+    "headerSets": {
+      "security": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-djPdT5J1kuWFwawDhtbzz0YHt/63i3CUBG3CyUjLa4c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      }
+    },
+    "headerRules": [
+      {
+        "match": "/**",
+        "set": "security"
+      },
+      {
+        "match": "/_cms/theme.css",
+        "cache": "no-cache"
+      },
+      {
+        "match": "/_cms/static/**",
+        "cache": "immutable"
+      },
+      {
+        "match": "/_cms/data/**",
+        "cache": "data",
+        "noindex": true
+      },
+      {
+        "match": "/cms-release.json",
+        "cache": "no-cache",
+        "noindex": true
+      }
+    ],
+    "proxies": [
+      {
+        "pathPrefix": "/api/",
+        "upstream": "platform-api",
+        "required": true,
+        "cache": "no-store",
+        "noindex": true
+      }
+    ],
+    "requires": [
+      "headers",
+      "redirects",
+      "proxy",
+      "cleanUrls",
+      "notFound"
+    ],
+    "inlineScriptHashes": [
+      "sha256-djPdT5J1kuWFwawDhtbzz0YHt/63i3CUBG3CyUjLa4c="
+    ]
+  }
+}

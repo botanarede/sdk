@@ -5,15 +5,20 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { renderRelease, renderPage, type RenderInput } from "../../src/react/render/index.js";
 import { sha256Hex } from "../../src/render/hash.js";
 import { SITE_CHROME_CURRENT_CSS } from "../../src/react/render/site-chrome.js";
+import { HEADING_STYLE_SELECTOR, LINK_STYLE_SELECTOR } from "../../src/schema/theme-style-selectors.js";
+import { headingStyle, linkStyle } from "../../src/react/components/helpers.js";
 import {
   BACKGROUND_IMAGE,
   CONFIG_REVISION,
   CSP_ORIGINS_PRE_SPLIT,
   DISPLAY_FONT,
+  FIXTURES,
   FREE_FONT,
   THEME_ASSETS,
   assetFile,
@@ -39,11 +44,23 @@ function rendered(input: RenderInput) {
 const themeStyle = (byPath: ReadonlyMap<string, { content: Uint8Array }>) =>
   text(byPath.get("/_cms/theme.css")!.content);
 const homeStyle = (input: RenderInput) => themeStyle(rendered(input).byPath);
+const allTokenStyle = () => {
+  const document = JSON.parse(readFileSync(join(FIXTURES, "theme-tokens.json"), "utf8"));
+  return homeStyle(inputFor("tenant-a", { document }));
+};
 
 function problemsOf(input: RenderInput) {
   const result = renderRelease(input);
   if (result.ok) throw new Error("expected a render problem");
   return result.problems;
+}
+
+/** A tenant-a document with only the given new theme tokens (plus optional site colours). */
+function withTokens(theme: Record<string, unknown>, colors?: Record<string, string>): RenderInput {
+  const document = fixture("tenant-a");
+  document.site.theme = theme;
+  if (colors) document.site.colors = { ...document.site.colors, ...colors };
+  return inputFor("tenant-a", { document });
 }
 
 describe("page background", () => {
@@ -278,6 +295,216 @@ const digestOf = (files: readonly { path: string; sha256: string }[]) =>
 
 const BODY_FONT_STACK =
   "-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif";
+
+describe("section heading tokens", () => {
+  it.each([
+    ["md", "1.5rem"],
+    ["lg", "2.5rem"],
+  ])("headings.size %s emits its fixed font size only", (size, css) => {
+    const style = homeStyle(withTokens({ headings: { size } }));
+    expect(style).toContain(`main [data-section-id] h2{font-size:${css}!important}`);
+    expect(style).not.toContain("line-height:1");
+    expect(style).not.toContain("margin-top:");
+  });
+
+  it("headings.size xl keeps the 3rem floor below the 768px SDK breakpoint and caps at 4rem", () => {
+    const style = homeStyle(withTokens({ headings: { size: "xl" } }));
+    expect(style).toContain(
+      "main [data-section-id] h2{font-size:clamp(2.5rem, 4vw, 4rem)!important;line-height:1;letter-spacing:0.01em}",
+    );
+    expect(style).toContain("@media (max-width:768px){main [data-section-id] h2{font-size:3rem!important}}");
+  });
+
+  it("headings.size 2xl stays fixed at 4rem through 701px and uses the 3rem floor at 700px", () => {
+    const style = homeStyle(withTokens({ headings: { size: "2xl" } }));
+    expect(style).toContain("main [data-section-id] h2{font-size:4rem!important}");
+    expect(style).toContain("@media (max-width:700px){main [data-section-id] h2{font-size:3rem!important}}");
+    expect(style).not.toContain("clamp(");
+  });
+
+  it("colors.heading emits the root variable and the section-heading rule with a text fallback", () => {
+    const style = homeStyle(withTokens({}, { heading: "#1f2937" }));
+    expect(style).toContain("--cms-color-heading:#1f2937");
+    expect(style).toContain(
+      'main [data-section-id] h2[style*="font-size:1.5rem;font-weight:700;margin-bottom:1.5rem;color:var(--cms-color-text)"]{color:var(--cms-color-heading, var(--cms-color-text))!important}',
+    );
+  });
+
+  it("a surface heading is emitted only in that surface's rule and the heading rule falls back to text", () => {
+    const style = homeStyle(
+      themed({}, (doc) => {
+        doc.site.theme.surfaces.dark.heading = "#abcdef";
+        doc.site.theme.surfaces.light.heading = "#123456";
+      }),
+    );
+    expect(style).toContain(
+      '[data-cms-surface="dark"]{--cms-color-bg:#111111;--cms-color-text:#ffffff;--cms-color-text-muted:#cccccc;--cms-color-heading:#abcdef;background-color:var(--cms-color-bg);color:var(--cms-color-text)}',
+    );
+    expect(style).not.toContain("#123456");
+    expect(style).toContain("color:var(--cms-color-heading, var(--cms-color-text))!important");
+    expect(style).not.toContain(":root{--cms-color-heading:#abcdef");
+  });
+
+  it("surface headingSize overrides the global size only inside that surface", () => {
+    const style = homeStyle(
+      themed({}, (doc) => {
+        doc.site.theme.headings = { size: "xl" };
+        doc.site.theme.surfaces.dark.headingSize = "2xl";
+      }),
+    );
+    expect(style).toContain(
+      'main [data-cms-surface="dark"] [data-section-id] h2{font-size:4rem!important}@media (max-width:700px){main [data-cms-surface="dark"] [data-section-id] h2{font-size:3rem!important}}',
+    );
+    expect(style).toContain("main [data-section-id] h2{font-size:clamp(2.5rem, 4vw, 4rem)!important");
+    expect(style).not.toContain('main [data-cms-surface="light"] [data-section-id] h2{font-size:4rem');
+  });
+
+  it("no heading colour set anywhere means no heading colour rule", () => {
+    expect(homeStyle(withTokens({ headings: { size: "lg" } }))).not.toContain("--cms-color-heading");
+  });
+
+  it("strips CSS delimiters from a heading colour when the stylesheet is written", () => {
+    const style = homeStyle(withTokens({}, { heading: "#112233;body{display:none" }));
+    expect(style).toContain("--cms-color-heading:#112233bodydisplay:none");
+    expect(style).not.toContain("--cms-color-heading:#112233;body{display:none}");
+  });
+});
+
+describe("balanced heading-size CSS", () => {
+  it("keeps the exact global xl and surface 2xl fragments followed by their next rules", () => {
+    const style = allTokenStyle();
+    expect(style).toContain(
+      'main [data-section-id] h2{font-size:clamp(2.5rem, 4vw, 4rem)!important;line-height:1;letter-spacing:0.01em}@media (max-width:768px){main [data-section-id] h2{font-size:3rem!important}}main [data-section-id] h2[style*="font-size:1.5rem;font-weight:700;margin-bottom:1.5rem;color:var(--cms-color-text)"]{color:var(--cms-color-heading, var(--cms-color-text))!important}',
+    );
+    expect(style).toContain(
+      'main [data-cms-surface="dark"] [data-section-id] h2{font-size:4rem!important}@media (max-width:700px){main [data-cms-surface="dark"] [data-section-id] h2{font-size:3rem!important}}[data-cms-surface="light"]{--cms-color-heading:#112233;background-color:var(--cms-color-bg);color:var(--cms-color-text)}',
+    );
+  });
+
+  it("never goes negative and ends at zero brace depth over the whole all-token theme", () => {
+    const style = allTokenStyle();
+    let depth = 0;
+    let minimum = 0;
+    for (const char of style) {
+      if (char === "{") depth += 1;
+      if (char === "}") depth -= 1;
+      minimum = Math.min(minimum, depth);
+    }
+    expect(minimum).toBe(0);
+    expect(depth).toBe(0);
+  });
+});
+
+describe("section layout tokens", () => {
+  it("sectionSpacing md emits 2rem block padding and no media rule", () => {
+    const style = homeStyle(withTokens({ layout: { sectionSpacing: "md" } }));
+    expect(style).toContain("main [data-section-id]{padding-top:2rem!important;padding-bottom:2rem!important}");
+    expect(style).not.toContain("@media (max-width:768px){main [data-section-id]{padding-top:");
+  });
+
+  it("sectionSpacing lg emits 4rem block padding and 2.5rem below 768px, keeping inline 1rem sides", () => {
+    const style = homeStyle(withTokens({ layout: { sectionSpacing: "lg" } }));
+    expect(style).toContain("main [data-section-id]{padding-top:4rem!important;padding-bottom:4rem!important}");
+    expect(style).toContain(
+      "@media (max-width:768px){main [data-section-id]{padding-top:2.5rem!important;padding-bottom:2.5rem!important}}",
+    );
+    expect(style).not.toContain("padding-left");
+    expect(style).not.toContain("padding-right");
+  });
+
+  it.each([
+    ["none", "0"],
+    ["sm", "1.75rem"],
+    ["lg", "4rem"],
+  ])("sectionGap %s puts %s between consecutive top-level blocks of main", (sectionGap, gap) => {
+    const style = homeStyle(withTokens({ layout: { sectionGap } }));
+    expect(style).toContain(`main>*+*{margin-top:${gap}!important}`);
+  });
+
+  it.each([
+    ["none", "0"],
+    ["sm", "1.75rem"],
+    ["lg", "4rem"],
+  ])("heroGap %s puts %s after the top-level block containing the carousel only", (heroGap, gap) => {
+    const style = homeStyle(withTokens({ layout: { heroGap } }));
+    expect(style).toContain(
+      `main>[aria-roledescription="carousel"]+*,main>*:has([aria-roledescription="carousel"])+*{margin-top:${gap}!important}`,
+    );
+    expect(style).not.toContain("main>*+*{margin-top:");
+  });
+
+  it.each([
+    ["sm", "lg", "4rem"],
+    ["lg", "sm", "4rem"],
+    ["sm", "sm", "1.75rem"],
+  ])("sectionGap %s with heroGap %s uses the larger %s after the hero", (sectionGap, heroGap, gap) => {
+    const style = homeStyle(withTokens({ layout: { sectionGap, heroGap } }));
+    expect(style).toContain(
+      `main>[aria-roledescription="carousel"]+*,main>*:has([aria-roledescription="carousel"])+*{margin-top:${gap}!important}`,
+    );
+  });
+
+  it("no heroGap emits no hero-specific margin", () => {
+    expect(homeStyle(withTokens({ layout: { sectionGap: "sm" } }))).not.toContain(
+      'main>[aria-roledescription="carousel"]',
+    );
+  });
+});
+
+describe("text link tokens", () => {
+  it.each([
+    ["accent", "var(--cms-color-accent)"],
+    ["accent2", "var(--cms-color-accent-2)"],
+    ["text", "var(--cms-color-text)"],
+  ])("links.color %s reads the named token", (color, variable) => {
+    const style = homeStyle(withTokens({ links: { color } }));
+    expect(style).toContain(`${LINK_STYLE_SELECTOR}{color:${variable}!important}`);
+    expect(style).not.toContain("text-decoration:none!important");
+    expect(style).not.toContain("text-decoration:underline!important");
+  });
+
+  it("links.underline none emits only the base rule", () => {
+    const style = homeStyle(withTokens({ links: { underline: "none" } }));
+    expect(style).toContain(`${LINK_STYLE_SELECTOR}{text-decoration:none!important}`);
+    expect(style).not.toContain(":hover");
+  });
+
+  it("links.underline hover adds a hover and focus rule", () => {
+    const style = homeStyle(withTokens({ links: { color: "accent2", underline: "hover" } }));
+    expect(style).toContain(
+      `${LINK_STYLE_SELECTOR}{color:var(--cms-color-accent-2)!important;text-decoration:none!important}`,
+    );
+    expect(style).toContain(
+      `${LINK_STYLE_SELECTOR}:hover,${LINK_STYLE_SELECTOR}:focus{text-decoration:underline!important}`,
+    );
+  });
+
+  it("links.underline always underlines without a hover rule", () => {
+    const style = homeStyle(withTokens({ links: { underline: "always" } }));
+    expect(style).toContain(`${LINK_STYLE_SELECTOR}{text-decoration:underline!important}`);
+    expect(style).not.toContain(":hover");
+  });
+
+  it("an empty links object emits nothing", () => {
+    expect(homeStyle(withTokens({ links: {} }))).not.toContain(LINK_STYLE_SELECTOR);
+  });
+});
+
+describe("inline-style selector hooks", () => {
+  it("pins the serialized headingStyle the heading colour rule selects", () => {
+    const markup = renderToStaticMarkup(createElement("h2", { style: headingStyle }));
+    const serialized = /style="([^"]*)"/.exec(markup)![1]!;
+    expect(serialized).toBe("font-size:1.5rem;font-weight:700;margin-bottom:1.5rem;color:var(--cms-color-text)");
+    expect(HEADING_STYLE_SELECTOR).toBe(`[style*="${serialized}"]`);
+  });
+
+  it("pins the serialized linkStyle the link rules select", () => {
+    const markup = renderToStaticMarkup(createElement("a", { style: linkStyle }));
+    const serialized = /style="([^"]*)"/.exec(markup)![1]!;
+    expect(serialized).toBe("color:var(--cms-color-accent);text-decoration:none");
+    expect(LINK_STYLE_SELECTOR).toBe(`a[style*="${serialized}"]`);
+  });
+});
 
 describe("documents without the new fields", () => {
   /**

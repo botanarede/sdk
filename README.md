@@ -14,30 +14,30 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Entry points
 
-| Import                                       | Contents                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO    |
-| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors      |
-| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate       |
-| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities            |
-| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter              |
-| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                       |
-| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter      |
-| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)         |
-| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings    |
-| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)    |
-| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter            |
-| `@botanarede/sdk/react`                      | Provider and hooks                                                              |
-| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                          |
-| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow      |
-| `@botanarede/sdk/theme`                      | Design tokens and presets                                                       |
-| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                          |
-| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`)             |
-| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                             |
-| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering          |
-| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                    |
-| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape |
-| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)    |
+| Import                                       | Contents                                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO            |
+| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors              |
+| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate               |
+| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities                    |
+| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter                      |
+| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                               |
+| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter              |
+| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)                 |
+| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings            |
+| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)            |
+| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter                    |
+| `@botanarede/sdk/react`                      | Provider and hooks                                                                      |
+| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                  |
+| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow              |
+| `@botanarede/sdk/theme`                      | Design tokens and presets                                                               |
+| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                                  |
+| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`, `themeCssContract`) |
+| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                                     |
+| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering                  |
+| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                            |
+| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape         |
+| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)            |
 
 ## Peer dependencies
 

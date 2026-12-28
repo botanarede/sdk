@@ -3,7 +3,8 @@
  *
  * The host-neutral description of one static release that the SDK render engine produces (`/cms-release.json`).
  * It names files with hashes and cache classes, routes, redirects, header sets and rules, symbolic proxy upstreams,
- * required host capabilities, the inline-script hashes and the bound public data files. It never names a service,
+ * required host capabilities, the theme CSS contract number, the inline-script hashes and the bound public data
+ * files. It never names a service,
  * region, API origin, host site or table name: a host adapter (`HostConfigWriter`) resolves the symbolic
  * upstreams from its own configuration.
  */
@@ -67,6 +68,8 @@ export type ReleaseDataEntry = z.infer<typeof ReleaseDataEntrySchema>;
 export const ReleaseManifestSchema = z
   .object({
     schema: z.literal(4),
+    /** Version of the theme CSS contract the pages of this release were rendered against. */
+    themeCssContract: z.number().int().positive(),
     release: z
       .object({
         /** SHA-256 of `tenantId|revision|engineVersion|kind`. */

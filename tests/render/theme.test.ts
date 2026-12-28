@@ -511,7 +511,8 @@ describe("documents without the new fields", () => {
    * Undoes the accepted changes (`var(--cms-font-body, <stack>)` back to `<stack>` in the inline section style, and the
    * current-page marker: the `aria-current` attribute and its rule) and
    * rebuilds the manifest entries of the changed pages, then digests the result. The digest pins the pages as they
-   * are now: each carries the `data-cms-page` attribute its theme rules are keyed on.
+   * are now: each carries the `data-cms-page` attribute its theme rules are keyed on, the chrome carries its fixed
+   * part hooks, and the manifest carries the theme CSS contract.
    */
   function digestBeforeBodyFont(input: RenderInput): string {
     const { files, manifest } = rendered(input);
@@ -545,13 +546,14 @@ describe("documents without the new fields", () => {
   it("the files and manifest keep the accepted bytes except the inline body font stack and the current-page marker", () => {
     const csp = CSP_ORIGINS_PRE_SPLIT;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
-      // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`, and
-      // after every page gained its page id attribute.
-      "ed7c013059641f074cfd2ef8da059e249ad08ed4441422953cf4041c36491a34",
+      // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`, after
+      // every page gained its page id attribute, the chrome its part hooks and the manifest its theme CSS contract.
+      "894c3ce9e353f9167aaf2143fff817bea5d9685f0b5c1aa1409b55094273d7c2",
     );
     expect(digestBeforeBodyFont(inputFor("tenant-b", { cspOrigins: csp }))).toBe(
-      // Re-taken after the theme CSS moved to the shared file and the page id attribute landed.
-      "3f7dd20736bd3b4920354a5a39709f6dfd8a52b47991675ea4b61001e66145a8",
+      // Re-taken after the theme CSS moved to the shared file, the page id attribute landed and the manifest gained
+      // the theme CSS contract.
+      "ae53a6e0b4eb765e3b97bfd0a01075492afde289d140e4da0ff4355032804c40",
     );
     // The hello-world template (no theme), digest taken with the same synthetic engine files and identity.
     const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
@@ -570,7 +572,7 @@ describe("documents without the new fields", () => {
         identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
       }),
     );
-    expect(helloDigest).toBe("37a6617566a5a14c6d3ab4afcf51800743441b3f480c3932d6a848d01427512d");
+    expect(helloDigest).toBe("594f10d924f74f09e12a078fe886e5efa2e9f5c8bdbc537f786e3570b63a7992");
     // And the change itself is real: the section markup carries the token.
     const home = text(rendered(inputFor("tenant-a")).byPath.get("/index.html")!.content);
     expect(home).toContain(`var(--cms-font-body, ${BODY_FONT_STACK})`);

@@ -64,6 +64,7 @@ export function SiteHeader({
     "header",
     {
       className: "site-header",
+      "data-cms-part": "header",
       ...(surface ? { "data-cms-surface": surface } : {}),
       ...(layout?.logoSize ? { "data-logo": layout.logoSize } : {}),
       ...(layout?.nav ? { "data-nav": layout.nav } : {}),

@@ -19,6 +19,7 @@ const HEX64 = "a".repeat(64);
 function manifest(overrides: Record<string, unknown> = {}): ReleaseManifest {
   return {
     schema: 4,
+    themeCssContract: 1,
     release: {
       id: HEX64,
       tenantId: "tenant-a",

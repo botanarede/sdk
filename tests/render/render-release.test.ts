@@ -13,6 +13,7 @@ import {
   renderRelease,
   sha256Hex,
   themeCss,
+  themeCssContract,
   todayIn,
   THEME_CSS_PATH,
   type RenderInput,
@@ -157,6 +158,74 @@ describe("determinism", () => {
     const later = filesOf(renderRelease(boundInput({ data: { ...boundInput().data, dataRevision: 6 } })));
     expect(later.get("/robots.txt")!.sha256).toBe(base.get("/robots.txt")!.sha256);
     expect(later.get("/menu.html")!.sha256).not.toBe(base.get("/menu.html")!.sha256); // the payload carries dataRevision
+  });
+});
+
+describe("markup hooks", () => {
+  const expectedSectionIds: Record<string, string[]> = {
+    "/404.html": [],
+    "/index.html": ["hero", "featured-offer"],
+    "/menu.html": ["menu-ld", "menu-display"],
+    "/lunch.html": ["booking"],
+    "/contact.html": ["contact-tabs", "contact-form"],
+    "/members.html": ["members-intro"],
+  };
+
+  function pageHtml(result: ReturnType<typeof renderRelease>, path: string): string {
+    if (!result.ok) throw new Error(JSON.stringify(result.problems));
+    const file = result.files.find((entry) => entry.path === path);
+    if (!file) throw new Error(`missing ${path}`);
+    return text(file.content);
+  }
+
+  it("every rendered section carries its id hook, and the header and footer their fixed part hooks", () => {
+    const result = renderRelease(inputFor("tenant-a"));
+    for (const [path, sectionIds] of Object.entries(expectedSectionIds)) {
+      const html = pageHtml(result, path);
+      const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
+      expect(
+        [...main.matchAll(/data-section-id="([^"]*)"/g)].map((match) => match[1]),
+        path,
+      ).toEqual(sectionIds);
+      expect(html.match(/<header\b[^>]*\bdata-cms-part="header"/g), path).toHaveLength(1);
+      expect(
+        html.match(/<footer\b[^>]*\bdata-section-id="site-footer"[^>]*\bdata-cms-part="footer"/g),
+        path,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("a section id hook carries only an id from the document or the fixed chrome id", () => {
+    const result = renderRelease(inputFor("tenant-a"));
+    const document = fixture("tenant-a");
+    const known = new Set<string>(["site-footer"]);
+    const collect = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        for (const entry of value) collect(entry);
+      } else if (value !== null && typeof value === "object") {
+        const record = value as Record<string, unknown>;
+        if (typeof record.id === "string" && typeof record.type === "string") known.add(record.id);
+        for (const entry of Object.values(record)) collect(entry);
+      }
+    };
+    collect(document.tenant.pages);
+    for (const path of Object.keys(expectedSectionIds)) {
+      const html = pageHtml(result, path);
+      for (const match of html.matchAll(/data-section-id="([^"]*)"/g)) {
+        expect(known.has(match[1]!), `${path}: ${match[1]}`).toBe(true);
+      }
+    }
+  });
+
+  it("a part hook value is already public on the page without the hook", () => {
+    const result = renderRelease(inputFor("tenant-a"));
+    for (const path of Object.keys(expectedSectionIds)) {
+      const html = pageHtml(result, path);
+      const withoutPartHooks = html.replace(/\sdata-cms-part="[^"]*"/g, "");
+      for (const match of html.matchAll(/data-cms-part="([^"]*)"/g)) {
+        expect(withoutPartHooks, `${path}: ${match[1]}`).toContain(`<${match[1]}`);
+      }
+    }
   });
 });
 
@@ -365,6 +434,10 @@ describe("manifest neutrality", () => {
       { pathPrefix: "/api/", upstream: "platform-api", required: true, cache: "no-store", noindex: true },
     ]);
     expect(result.manifest.inlineScriptHashes).toHaveLength(1);
+    expect(themeCssContract).toBe(1);
+    expect(result.manifest.themeCssContract).toBe(themeCssContract);
+    expect(Number.isInteger(result.manifest.themeCssContract)).toBe(true);
+    expect(JSON.parse(json).themeCssContract).toBe(themeCssContract);
     const csp = result.manifest.headerSets.security!["Content-Security-Policy"]!;
     expect(csp).toContain(`'${result.manifest.inlineScriptHashes[0]}'`);
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);

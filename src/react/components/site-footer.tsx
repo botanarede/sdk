@@ -99,6 +99,7 @@ export function SiteFooter(props: CmsComponentProps) {
       "footer",
       {
         "data-section-id": sectionId,
+        "data-cms-part": "footer",
         role: "contentinfo",
         style: { padding: "1rem", textAlign: "center" as const, color: css.textMuted },
       },
@@ -360,6 +361,7 @@ export function SiteFooter(props: CmsComponentProps) {
       "footer",
       {
         "data-section-id": sectionId,
+        "data-cms-part": "footer",
         ...(surface ? { "data-cms-surface": surface } : {}),
         "data-footer-layout": "three",
         style: footerStyle,
@@ -431,6 +433,7 @@ export function SiteFooter(props: CmsComponentProps) {
     "footer",
     {
       "data-section-id": sectionId,
+      "data-cms-part": "footer",
       ...(surface ? { "data-cms-surface": surface } : {}),
       style: footerStyle,
       role: "contentinfo",

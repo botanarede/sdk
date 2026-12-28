@@ -17,6 +17,7 @@ import { bookableDays } from "../client/bookable-days.js";
 import type { FormOutcome } from "../forms/submit-controller.js";
 import type { Declaration } from "../schema/declarations.js";
 import { FormRenderer, submitStyle, type FieldExtras } from "./form-renderer.js";
+import { uiText } from "../text/index.js";
 
 export interface DeclaredFormProps {
   readonly sectionId?: string;
@@ -111,11 +112,15 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
       createElement(
         "button",
         { type: "button", style: submitStyle, onClick: retryLoad },
-        props.submitLabel ?? "Submit",
+        props.submitLabel ?? uiText("ui.form.submit"),
       ),
     );
   if (!definition)
-    return createElement("section", { ...sectionAttrs, "aria-busy": true }, props.loadingMessage ?? "Loading form…");
+    return createElement(
+      "section",
+      { ...sectionAttrs, "aria-busy": true },
+      props.loadingMessage ?? uiText("ui.form.loading"),
+    );
 
   const booking = definition.booking;
   const extras: Record<string, FieldExtras> = {};
@@ -145,7 +150,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
     if (typeof day !== "string" || day === "" || day === slotState?.day) return;
     api.availability(name, day).then(
       (availability) => {
-        const full = props.fullLabel ?? "full";
+        const full = props.fullLabel ?? uiText("ui.form.full");
         setSlotState({
           day,
           options: availability.slots.map((s) => ({
@@ -174,7 +179,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
         setFieldErrors({});
         setSlotState(null);
         setResetKey((k) => k + 1);
-        finish("sent", props.successMessage ?? "Sent. Thank you!");
+        finish("sent", props.successMessage ?? uiText("ui.form.sent"));
       } else if (result.kind === "invalid") {
         setFieldErrors(Object.fromEntries(result.errors.map((e) => [e.field, e.message])));
         const first = result.errors[0]?.field;
@@ -186,7 +191,7 @@ export function DeclaredForm(props: DeclaredFormProps): ReactNode {
         finish("failed", props.failureMessage ?? result.message);
       }
     } catch {
-      finish("failed", props.failureMessage ?? "The form could not be sent");
+      finish("failed", props.failureMessage ?? uiText("ui.form.failed"));
     } finally {
       setSubmitting(false);
     }

@@ -62,6 +62,8 @@ export interface ColorTokens {
   readonly navActive?: string;
   /** Section heading colour. Optional like `navActive`: the engine emits it only when `colors.heading` is set. */
   readonly heading?: string;
+  /** Form field error colour. Optional: the engine emits it only when `colors.danger` is set; the form has its own default. */
+  readonly danger?: string;
 }
 
 /**
@@ -93,6 +95,7 @@ export const colorTokens: Required<ColorTokens> = Object.freeze({
   accent2Contrast: "var(--cms-color-accent-2-contrast)",
   navActive: "var(--cms-color-nav-active)",
   heading: "var(--cms-color-heading)",
+  danger: "var(--cms-color-danger)",
 });
 
 /** Default light mode values — matches the UX contract defaults. */

@@ -324,6 +324,21 @@ describe("design entry boundary", () => {
   });
 });
 
+describe("text entry boundary", () => {
+  it("rejects imports outside the leaf, fetch and environment reads", async () => {
+    const result = await runFixture({
+      "src/text/index.ts":
+        'import { token } from "../schema/token.js";\nconst key = process.env.KEY;\nexport const load = () => fetch("/text");\nexport const value = [token, key];\n',
+      "src/schema/token.ts": 'export const token = "bg";\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("text leaf rule: src/text/index.ts imports ../schema/token.js");
+    expect(result.stderr).toContain("text leaf rule: src/text/index.ts calls fetch");
+    expect(result.stderr).toContain("text leaf rule: src/text/index.ts reads the environment");
+  });
+});
+
 describe("framework adapters", () => {
   it("rejects a framework module imported outside its adapter", async () => {
     const result = await runFixture({

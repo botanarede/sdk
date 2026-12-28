@@ -7,6 +7,7 @@
 import { createElement, useState, useCallback, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import {
   isLoading,
   isError,
@@ -40,7 +41,7 @@ export function ContactTabs(props: CmsComponentProps) {
   const initialTab = defaultTab && tabs.some((t) => t.id === defaultTab) ? defaultTab : (tabs[0]?.id ?? "");
   const [activeTab, setActiveTabState] = useState(initialTab);
   const renderSections = props.renderSections as ((sections: unknown) => import("react").ReactNode) | undefined;
-  const leaveMessage = (props.leaveMessage as string | undefined) ?? "Discard the information you entered?";
+  const leaveMessage = (props.leaveMessage as string | undefined) ?? uiText("ui.contact.discard");
 
   // The URL hash selects a tab on load and on every hash change.
   useEffect(() => {
@@ -98,7 +99,7 @@ export function ContactTabs(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading tabs…",
+      uiText("ui.tabs.loading"),
     );
   }
 
@@ -111,7 +112,7 @@ export function ContactTabs(props: CmsComponentProps) {
   }
 
   if (tabs.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No tabs configured.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.tabs.empty"));
   }
 
   const tabListStyle = {
@@ -148,7 +149,7 @@ export function ContactTabs(props: CmsComponentProps) {
     // Tab list
     createElement(
       "div",
-      { role: "tablist", "aria-label": "Contact tabs", style: tabListStyle },
+      { role: "tablist", "aria-label": uiText("ui.tabs.label"), style: tabListStyle },
       ...tabs.map((tab) =>
         createElement(
           "button",

@@ -6,6 +6,7 @@
  */
 import { createElement, useState, useEffect, useRef } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { moveFocusTo } from "../../interactions/focus.js";
 import {
@@ -46,7 +47,7 @@ export function MediaGallery(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading media…",
+      uiText("ui.media.loading"),
     );
   }
 
@@ -62,12 +63,12 @@ export function MediaGallery(props: CmsComponentProps) {
   const items = (props.items as MediaItem[] | undefined) ?? [];
 
   if (items.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No media available.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.media.empty"));
   }
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Media" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.media.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     createElement(
       "div",
@@ -104,7 +105,9 @@ export function MediaGallery(props: CmsComponentProps) {
                     background: "none",
                     position: "relative" as const,
                   },
-                  "aria-label": item.videoUrl ? `Play ${item.title}` : item.title,
+                  "aria-label": item.videoUrl
+                    ? uiText("ui.media.play", undefined, { title: String(item.title) })
+                    : item.title,
                   disabled: !item.videoUrl,
                 },
                 createElement("img", {

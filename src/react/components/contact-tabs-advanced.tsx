@@ -7,6 +7,7 @@
 import { createElement, useState, useCallback, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { TAB_SYNC_EVENT } from "../../behaviors/dispatch.js";
 import {
   isLoading,
@@ -93,7 +94,7 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading tabs…",
+      uiText("ui.tabs.loading"),
     );
   }
 
@@ -106,7 +107,7 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
   }
 
   if (tabs.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No tabs configured.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.tabs.empty"));
   }
 
   const tabListStyle = {
@@ -143,7 +144,7 @@ export function ContactTabsAdvanced(props: CmsComponentProps) {
     // Tab list
     createElement(
       "div",
-      { role: "tablist", "aria-label": "Contact tabs", style: tabListStyle },
+      { role: "tablist", "aria-label": uiText("ui.tabs.label"), style: tabListStyle },
       ...tabs.map((tab) =>
         createElement(
           "button",

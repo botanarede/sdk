@@ -9,6 +9,8 @@
  * no framework. The DOM adapter is opt-in and only reached from the browser runtime.
  */
 
+import { uiText } from "../text/index.js";
+
 /** Severity levels for toast messages. */
 export type ToastSeverity = "info" | "success" | "warning" | "error";
 
@@ -162,7 +164,7 @@ export function createDomToastRegion(doc: Document = document): ToastPort {
     const dismiss = doc.createElement("button");
     dismiss.className = "cms-toast-dismiss";
     dismiss.setAttribute("type", "button");
-    dismiss.setAttribute("aria-label", "Dismiss");
+    dismiss.setAttribute("aria-label", uiText("ui.toast.dismiss"));
     dismiss.textContent = "×";
     dismiss.addEventListener("click", onDismiss);
 

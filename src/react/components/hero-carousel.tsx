@@ -17,6 +17,7 @@ import { createAutoplayController } from "../../interactions/autoplay.js";
 import { cssTransitionAdapter, selectSlideTransition } from "../../interactions/slide-transition.js";
 import type { SlideTransitionPort } from "../../interactions/slide-transition.js";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import {
   isLoading,
@@ -80,10 +81,10 @@ export function HeroCarousel(props: CmsComponentProps) {
   const height = (props.height as string) ?? "60vh";
   const arrows = (props.arrows as boolean | undefined) ?? false;
   const dots = (props.dots as boolean | undefined) ?? true;
-  const prevLabel = (props.prevLabel as string | undefined) ?? "Previous slide";
-  const nextLabel = (props.nextLabel as string | undefined) ?? "Next slide";
-  const pauseLabel = (props.pauseLabel as string | undefined) ?? "Pause slides";
-  const playLabel = (props.playLabel as string | undefined) ?? "Play slides";
+  const prevLabel = (props.prevLabel as string | undefined) ?? uiText("ui.carousel.previous");
+  const nextLabel = (props.nextLabel as string | undefined) ?? uiText("ui.carousel.next");
+  const pauseLabel = (props.pauseLabel as string | undefined) ?? uiText("ui.carousel.pause");
+  const playLabel = (props.playLabel as string | undefined) ?? uiText("ui.carousel.play");
   const transition = props.transition as CarouselTransition | undefined;
   const autoplaying = autoplay && slides.length > 1;
 
@@ -219,7 +220,7 @@ export function HeroCarousel(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading carousel…",
+      uiText("ui.carousel.loading"),
     );
   }
 
@@ -232,7 +233,7 @@ export function HeroCarousel(props: CmsComponentProps) {
   }
 
   if (slides.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No slides configured.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.carousel.empty"));
   }
 
   const containerStyle = {
@@ -280,8 +281,8 @@ export function HeroCarousel(props: CmsComponentProps) {
       {
         key: index,
         role: "group",
-        "aria-roledescription": "slide",
-        "aria-label": `Slide ${index + 1} of ${slides.length}`,
+        "aria-roledescription": uiText("ui.carousel.slide"),
+        "aria-label": uiText("ui.carousel.position", undefined, { current: index + 1, total: slides.length }),
         ...(active ? {} : { "aria-hidden": true }),
         style:
           transition === "slide"
@@ -377,7 +378,7 @@ export function HeroCarousel(props: CmsComponentProps) {
       style: containerStyle,
       role: "region",
       "aria-roledescription": "carousel",
-      "aria-label": "Hero carousel",
+      "aria-label": uiText("ui.carousel.label"),
       tabIndex: 0,
       onKeyDown: handleKeyDown,
       // Autoplay waits while the pointer is over the carousel or focus is inside it.
@@ -445,8 +446,11 @@ export function HeroCarousel(props: CmsComponentProps) {
           "div",
           {
             role: "group",
-            "aria-roledescription": "slide",
-            "aria-label": `Slide ${currentSlide + 1} of ${slides.length}`,
+            "aria-roledescription": uiText("ui.carousel.slide"),
+            "aria-label": uiText("ui.carousel.position", undefined, {
+              current: currentSlide + 1,
+              total: slides.length,
+            }),
             style: { ...slideStyle, opacity: 1 },
           },
           ...slideContent(currentSlideData, true),
@@ -533,13 +537,13 @@ export function HeroCarousel(props: CmsComponentProps) {
     dots && slides.length > 1
       ? createElement(
           "div",
-          { style: dotContainerStyle, role: "tablist", "aria-label": "Slide navigation" },
+          { style: dotContainerStyle, role: "tablist", "aria-label": uiText("ui.carousel.slides") },
           ...slides.map((_, index) =>
             createElement("button", {
               key: index,
               role: "tab",
               "aria-selected": index === currentSlide,
-              "aria-label": `Go to slide ${index + 1}`,
+              "aria-label": uiText("ui.carousel.goTo", undefined, { number: index + 1 }),
               onClick: () => goToSlide(index),
               style: {
                 width: "0.75rem",

@@ -7,6 +7,7 @@
 import { createElement, useState, useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
 import {
@@ -36,7 +37,7 @@ export function MenuDisplay(props: CmsComponentProps) {
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
 
   const pages = (props.pages as MenuPage[] | undefined) ?? [];
-  const fullscreenLabel = (props.fullscreenLabel as string | undefined) ?? "Fullscreen";
+  const fullscreenLabel = (props.fullscreenLabel as string | undefined) ?? uiText("ui.menu.fullscreen");
 
   const closeFullscreen = useCallback(() => {
     if (dialogRef.current) {
@@ -83,7 +84,7 @@ export function MenuDisplay(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading menu…",
+      uiText("ui.menu.loading"),
     );
   }
 
@@ -96,7 +97,7 @@ export function MenuDisplay(props: CmsComponentProps) {
   }
 
   if (pages.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No menu pages available.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.menu.empty"));
   }
 
   const page = pages[currentPage];
@@ -119,7 +120,7 @@ export function MenuDisplay(props: CmsComponentProps) {
     {
       "data-section-id": sectionId,
       style: { ...sectionStyle, textAlign: "center" as const },
-      "aria-label": "Menu",
+      "aria-label": uiText("ui.menu.label"),
       tabIndex: 0,
       onKeyDown: handleKeyDown,
     },
@@ -132,7 +133,10 @@ export function MenuDisplay(props: CmsComponentProps) {
         priority: true,
         loader: props.imageLoader,
       }),
-      alt: page.label ?? `Menu page ${currentPage + 1}${showBack ? " (back)" : ""}`,
+      alt:
+        page.label ??
+        uiText("ui.menu.page", undefined, { page: currentPage + 1 }) +
+          (showBack ? uiText("ui.menu.pageBackSuffix") : ""),
       style: {
         width: "auto",
         height: "auto",
@@ -147,7 +151,7 @@ export function MenuDisplay(props: CmsComponentProps) {
     createElement(
       "nav",
       {
-        "aria-label": "Menu page navigation",
+        "aria-label": uiText("ui.menu.pages"),
         style: {
           marginTop: "1rem",
           display: "flex",
@@ -166,9 +170,9 @@ export function MenuDisplay(props: CmsComponentProps) {
           },
           disabled: currentPage === 0,
           style: currentPage === 0 ? disabledNavStyle : navButtonStyle,
-          "aria-label": "Previous page",
+          "aria-label": uiText("ui.menu.previousPage"),
         },
-        "← Prev",
+        uiText("ui.menu.previousButton"),
       ),
       createElement(
         "span",
@@ -184,9 +188,9 @@ export function MenuDisplay(props: CmsComponentProps) {
           },
           disabled: currentPage === pages.length - 1,
           style: currentPage === pages.length - 1 ? disabledNavStyle : navButtonStyle,
-          "aria-label": "Next page",
+          "aria-label": uiText("ui.menu.nextPage"),
         },
-        "Next →",
+        uiText("ui.menu.nextButton"),
       ),
       page.back
         ? createElement(
@@ -201,8 +205,8 @@ export function MenuDisplay(props: CmsComponentProps) {
               },
             },
             showBack
-              ? ((props.frontLabel as string | undefined) ?? "Show Front")
-              : ((props.backLabel as string | undefined) ?? "Show Back"),
+              ? ((props.frontLabel as string | undefined) ?? uiText("ui.menu.showFront"))
+              : ((props.backLabel as string | undefined) ?? uiText("ui.menu.showBack")),
           )
         : null,
       createElement(
@@ -224,7 +228,7 @@ export function MenuDisplay(props: CmsComponentProps) {
           "dialog",
           {
             ref: dialogRef,
-            "aria-label": "Menu fullscreen",
+            "aria-label": uiText("ui.menu.fullscreenDialog"),
             style: {
               position: "fixed",
               inset: 0,
@@ -243,14 +247,14 @@ export function MenuDisplay(props: CmsComponentProps) {
             { style: { display: "grid", placeItems: "center", width: "100%", height: "100%" } },
             createElement("img", {
               src: imageSrc,
-              alt: page.label ?? `Menu page ${currentPage + 1}`,
+              alt: page.label ?? uiText("ui.menu.page", undefined, { page: currentPage + 1 }),
               style: { maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" as const },
             }),
             createElement(
               "button",
               {
                 type: "button",
-                "aria-label": "Close",
+                "aria-label": uiText("ui.dialog.close"),
                 onClick: closeFullscreen,
                 style: {
                   position: "absolute" as const,

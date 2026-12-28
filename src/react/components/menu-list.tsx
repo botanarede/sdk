@@ -8,6 +8,7 @@
  */
 import { createElement, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { formatItemValue } from "../../interactions/collection-format.js";
 import { focusTab, tabIndexForKey } from "../../interactions/tabs.js";
 import { imageAttributes } from "../../core/image.js";
@@ -55,7 +56,7 @@ export function MenuList(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading menu…",
+      uiText("ui.menu.loading"),
     );
   }
 
@@ -68,7 +69,7 @@ export function MenuList(props: CmsComponentProps) {
   }
 
   const heading = props.heading as string | undefined;
-  const emptyMessage = (props.emptyMessage as string | undefined) ?? "No items to display.";
+  const emptyMessage = (props.emptyMessage as string | undefined) ?? uiText("ui.menuList.empty");
   const tabField = (props.tabField as string | undefined) ?? "group";
   const locale = props.locale as string | undefined;
   const currency = props.currency as string | undefined;
@@ -110,14 +111,14 @@ export function MenuList(props: CmsComponentProps) {
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Menu" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.menu.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     tabs.length > 0
       ? createElement(
           "div",
           {
             role: "tablist",
-            "aria-label": heading ?? "Menu",
+            "aria-label": heading ?? uiText("ui.menu.label"),
             style: {
               display: "flex",
               borderBottom: `1px solid ${css.border}`,

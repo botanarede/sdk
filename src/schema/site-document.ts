@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { isPlainCssValue } from "../core/css-value.js";
+import { DEFAULT_TEXT_CATALOGUE } from "../text/index.js";
 import { SURFACE_NAMES, TenantConfigurationSchema } from "./tenant-config.js";
 
 // ---------------------------------------------------------------------------
@@ -91,6 +92,7 @@ export const SURFACE_COLOR_KEYS = [
   "accent2Contrast",
   "navActive",
   "heading",
+  "danger",
 ] as const;
 /** Font family tokens: they address `theme.fonts.heading` and `theme.fonts.body`, not `colors`. */
 export const FONT_TOKEN_NAMES = ["fontHeading", "fontBody"] as const;
@@ -298,8 +300,8 @@ export const SiteSettingsSchema = z.object({
   /** Extra links shown only in the narrow-screen menu (e.g. a booking shortcut). */
   menuLinks: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
   /** Labels of the narrow-screen menu button and of its close button. */
-  menuLabel: z.string().default("Menu"),
-  closeLabel: z.string().default("Close"),
+  menuLabel: z.string().default(DEFAULT_TEXT_CATALOGUE["ui.nav.menu"]),
+  closeLabel: z.string().default(DEFAULT_TEXT_CATALOGUE["ui.nav.close"]),
   /** Footer settings, passed to the SDK `SiteFooter` component; no footer when absent. */
   footer: z.record(z.string(), z.unknown()).optional(),
   /** Texts of the not-found page (defaults are English). */

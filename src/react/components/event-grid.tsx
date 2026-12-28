@@ -6,6 +6,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { isPlainCssValue } from "../../core/css-value.js";
 import { safeHref } from "../../core/safe-href.js";
@@ -157,7 +158,7 @@ export function EventGrid(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading events…",
+      uiText("ui.events.loading"),
     );
   }
 
@@ -170,7 +171,7 @@ export function EventGrid(props: CmsComponentProps) {
   }
 
   const heading = props.heading as string | undefined;
-  const emptyMessage = (props.emptyMessage as string) ?? "No events to display.";
+  const emptyMessage = (props.emptyMessage as string) ?? uiText("ui.events.empty");
   // Collection binding: items from __data or direct prop
   const items = (props.items as EventItem[] | undefined) ?? (props.__data as EventItem[] | undefined) ?? [];
   // A ticket button appears only when the tenant names it.
@@ -263,7 +264,7 @@ export function EventGrid(props: CmsComponentProps) {
   if (items.length === 0) {
     return createElement(
       "section",
-      { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Events" },
+      { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.events.label") },
       headingRow,
       createElement("p", { style: emptyStyle }, emptyMessage),
       bottomLink,
@@ -272,7 +273,7 @@ export function EventGrid(props: CmsComponentProps) {
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Events" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.events.label") },
     headingRow,
     structuredData
       ? createElement("script", {

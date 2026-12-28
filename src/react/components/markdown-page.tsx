@@ -10,6 +10,7 @@
  */
 import { createElement, type ReactNode } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import {
   isLoading,
   isError,
@@ -28,7 +29,7 @@ export function MarkdownPage(props: CmsComponentProps) {
     return createElement(
       "article",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading content…",
+      uiText("ui.page.loading"),
     );
   }
 
@@ -45,7 +46,7 @@ export function MarkdownPage(props: CmsComponentProps) {
   const className = props.className as string | undefined;
 
   if (!content) {
-    return createElement("article", { "data-section-id": sectionId, style: emptyStyle }, "No content available.");
+    return createElement("article", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.page.empty"));
   }
 
   const articleStyle = {

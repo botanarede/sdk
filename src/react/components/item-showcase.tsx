@@ -8,6 +8,7 @@
 import { createElement, useEffect, useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { createAutoplayController } from "../../interactions/autoplay.js";
 import { formatItemValue } from "../../interactions/collection-format.js";
@@ -111,8 +112,8 @@ export function ItemShowcase(props: CmsComponentProps) {
   const fieldMap = (props.fieldMap as FieldMap | undefined) ?? DEFAULT_FIELD_MAP;
   const rows = (props.items as Row[] | undefined) ?? (props.__data as Row[] | undefined) ?? [];
   const heading = props.heading as string | undefined;
-  const emptyMessage = (props.emptyMessage as string | undefined) ?? "No items to display.";
-  const detailsLabel = (props.detailsLabel as string | undefined) ?? "Details";
+  const emptyMessage = (props.emptyMessage as string | undefined) ?? uiText("ui.items.empty");
+  const detailsLabel = (props.detailsLabel as string | undefined) ?? uiText("ui.items.details");
   const valueFormat = props.valueFormat as ValueFormat | undefined;
   const groupOrder = (props.groupOrder as string[] | undefined) ?? [];
   const carouselMode = (props.carousel as "items" | "none" | undefined) ?? "items";
@@ -163,7 +164,7 @@ export function ItemShowcase(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading items…",
+      uiText("ui.items.loading"),
     );
   }
 
@@ -195,7 +196,7 @@ export function ItemShowcase(props: CmsComponentProps) {
           "data-showcase-carousel": true,
           role: "region",
           "aria-roledescription": "carousel",
-          "aria-label": heading ? `${heading} images` : "Item images",
+          "aria-label": heading ? uiText("ui.items.imagesOf", undefined, { heading }) : uiText("ui.items.images"),
           tabIndex: 0,
           onKeyDown: onCarouselKeyDown,
           "data-reduced-motion": reducedMotion,
@@ -211,8 +212,11 @@ export function ItemShowcase(props: CmsComponentProps) {
           "div",
           {
             role: "group",
-            "aria-roledescription": "slide",
-            "aria-label": `Slide ${currentSlide + 1} of ${slides.length}`,
+            "aria-roledescription": uiText("ui.carousel.slide"),
+            "aria-label": uiText("ui.carousel.position", undefined, {
+              current: currentSlide + 1,
+              total: slides.length,
+            }),
             style: {
               position: "relative" as const,
               opacity: 1,
@@ -265,7 +269,7 @@ export function ItemShowcase(props: CmsComponentProps) {
               "button",
               {
                 type: "button",
-                "aria-label": "Previous image",
+                "aria-label": uiText("ui.items.previousImage"),
                 onClick: () => setSlideIndex((currentSlide - 1 + slides.length) % slides.length),
                 style: arrowStyle("start"),
               },
@@ -277,7 +281,7 @@ export function ItemShowcase(props: CmsComponentProps) {
               "button",
               {
                 type: "button",
-                "aria-label": "Next image",
+                "aria-label": uiText("ui.items.nextImage"),
                 onClick: () => setSlideIndex((currentSlide + 1) % slides.length),
                 style: arrowStyle("end"),
               },
@@ -308,7 +312,7 @@ export function ItemShowcase(props: CmsComponentProps) {
           "div",
           {
             role: "tablist",
-            "aria-label": heading ?? "Items",
+            "aria-label": heading ?? uiText("ui.items.label"),
             style: {
               display: "flex",
               border: `1px solid ${css.border}`,
@@ -458,7 +462,7 @@ export function ItemShowcase(props: CmsComponentProps) {
       className: "cms-item-showcase",
       "data-carousel-side": carouselSide,
       style: sectionStyle,
-      "aria-label": heading ?? "Items",
+      "aria-label": heading ?? uiText("ui.items.label"),
     },
     createElement("style", null, LAYOUT_CSS),
     createElement(

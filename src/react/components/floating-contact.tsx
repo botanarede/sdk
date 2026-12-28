@@ -7,6 +7,7 @@
  */
 import { createElement, Fragment } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { safeHref } from "../../core/safe-href.js";
 import { isLoading, isError, getErrorMessage, css, loadingStyle, errorStyle, externalLinkProps } from "./helpers.js";
 import { icon } from "./icons.js";
@@ -17,7 +18,11 @@ export function FloatingContact(props: CmsComponentProps) {
   const { sectionId } = props;
 
   if (isLoading(props)) {
-    return createElement("div", { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true }, "Loading…");
+    return createElement(
+      "div",
+      { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
+      uiText("ui.state.loading"),
+    );
   }
 
   if (isError(props)) {

@@ -171,6 +171,7 @@ export function themeCss(
   if (colors.navActive !== undefined)
     declarations.push(`${cssName(colorTokens.navActive)}:${stripCss(colors.navActive)}`);
   if (colors.heading !== undefined) declarations.push(`${cssName(colorTokens.heading)}:${stripCss(colors.heading)}`);
+  if (colors.danger !== undefined) declarations.push(`${cssName(colorTokens.danger)}:${stripCss(colors.danger)}`);
   const hero = theme?.hero;
   if (hero?.titleColor !== undefined) declarations.push(`--cms-hero-title-color:${stripCss(hero.titleColor)}`);
   if (hero?.titleSize !== undefined) declarations.push(`--cms-hero-title-size:${HERO_TITLE_SIZES[hero.titleSize]}`);

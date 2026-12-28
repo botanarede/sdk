@@ -82,6 +82,28 @@ describe("menu position", () => {
   });
 });
 
+describe("menu button", () => {
+  const buttonOf = (html: string) => /<button[^>]*class="site-menu-button"[^>]*>[\s\S]*?<\/button>/.exec(html)![0];
+
+  it("icon replaces the text with a hamburger and keeps the accessible label", () => {
+    const html = filesOf(withHeader({ menuButton: "icon" })).get("/index.html")!;
+    const button = buttonOf(html);
+    expect(button).toMatch(/aria-label="[^"]+"/);
+    expect(button).toContain("<svg");
+  });
+
+  it("text is the default and renders the same button as no option", () => {
+    const baseline = buttonOf(filesOf(withHeader(undefined)).get("/index.html")!);
+    expect(buttonOf(filesOf(withHeader({ menuButton: "text" })).get("/index.html")!)).toBe(baseline);
+  });
+
+  it("rejects a value outside the closed set", () => {
+    expect(problemsOf(withHeader({ menuButton: "glyph" })).map((problem) => problem.code)).toEqual([
+      "invalid_document",
+    ]);
+  });
+});
+
 describe("with the surface", () => {
   it("the layout keys and the surface compose on the same header", () => {
     const document = themedDocument();
@@ -98,16 +120,20 @@ describe("with the surface", () => {
 });
 
 describe("a value outside the closed set", () => {
-  it.each([{ logoSize: "xl" }, { nav: "start" }, { navAlign: "top" }, { logoSize: "8rem" }, { height: "9rem" }])(
-    "%j is an invalid_document problem",
-    (header) => {
-      expect(problemsOf(withHeader(header)).map((problem) => problem.code)).toEqual(["invalid_document"]);
-    },
-  );
+  it.each([
+    { logoSize: "xl" },
+    { nav: "start" },
+    { navAlign: "top" },
+    { menuButton: "glyph" },
+    { logoSize: "8rem" },
+    { height: "9rem" },
+  ])("%j is an invalid_document problem", (header) => {
+    expect(problemsOf(withHeader(header)).map((problem) => problem.code)).toEqual(["invalid_document"]);
+  });
 
   it("the schema accepts every value", () => {
     const document = themedDocument();
-    document.site.theme.header = { logoSize: "md", nav: "end", navAlign: "center" };
+    document.site.theme.header = { logoSize: "md", nav: "end", navAlign: "center", menuButton: "icon" };
     expect(SiteDocumentSchema.safeParse(document).success).toBe(true);
   });
 });

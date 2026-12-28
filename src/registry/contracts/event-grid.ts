@@ -49,6 +49,12 @@ export const EventGridContract: ComponentContract = freeze({
     cardTitleItalic: z.boolean().optional(),
     /** The ticket button: `inline` (the default) or `block`, full width with uppercase text. */
     ticketButton: z.enum(["inline", "block"]).optional(),
+    /** Date, time and place on one line (the default) or each on its own line with its icon. */
+    metaLayout: z.enum(["inline", "stacked"]).optional(),
+    /** Card track sizing: the default auto-fill grid, wide cards that collapse empty tracks, or one full-width card. */
+    cardSize: z.enum(["auto", "wide", "full"]).optional(),
+    /** Event image shape: the default fixed height, landscape 4:3, portrait 3:4, or a tall 2:3 flyer. */
+    imageAspect: z.enum(["auto", "landscape", "portrait", "tall"]).optional(),
   }),
   slots: ["main"],
   dataBinding: "collection",
@@ -58,6 +64,13 @@ export const EventGridContract: ComponentContract = freeze({
     "items[].flyer": { kind: "image", layer: "content" },
     "items[].link": { kind: "link", layer: "content" },
     "moreLink.href": { kind: "link", layer: "content" },
+    ticketLabel: { kind: "text", layer: "content" },
     ticketEvent: { kind: "text", layer: "behaviour" },
+    ticketButton: { kind: "enum", layer: "appearance" },
+    locale: { kind: "text", layer: "behaviour" },
+    timeZone: { kind: "text", layer: "behaviour" },
+    metaLayout: { kind: "enum", layer: "appearance" },
+    cardSize: { kind: "enum", layer: "appearance" },
+    imageAspect: { kind: "enum", layer: "appearance" },
   },
 });

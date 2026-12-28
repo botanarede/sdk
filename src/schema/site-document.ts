@@ -92,9 +92,6 @@ const SurfaceColorsSchema = z
   )
   .strict();
 
-/** A chrome element (header or footer) picks one of the theme's surfaces, like a section does. */
-const ChromeSurfaceSchema = z.object({ surface: z.enum(SURFACE_NAMES).optional() }).strict();
-
 /** The header adds a closed logo size and menu position to the surface; the SDK emits the CSS, never a document value. */
 const HeaderSchema = z
   .object({
@@ -105,6 +102,17 @@ const HeaderSchema = z
     nav: z.enum(["end", "center"]).optional(),
     /** The menu vertically `center`ed (the default) or on the header's `bottom` line. */
     navAlign: z.enum(["center", "bottom"]).optional(),
+    /** The narrow-screen menu button shows its text (the default) or a hamburger icon with the same accessible name. */
+    menuButton: z.enum(["text", "icon"]).optional(),
+  })
+  .strict();
+
+/** The footer adds a closed layout choice to its surface. */
+const FooterSchema = z
+  .object({
+    surface: z.enum(SURFACE_NAMES).optional(),
+    /** `columns` is today's flow; `three` groups hours, links+social and location, with about under a divider. */
+    layout: z.enum(["columns", "three"]).optional(),
   })
   .strict();
 
@@ -156,8 +164,8 @@ export const ThemeSchema = z
     surfaces: z.partialRecord(z.enum(SURFACE_NAMES), SurfaceColorsSchema).optional(),
     /** The site header's surface (one of the surfaces the theme defines) and its layout (closed choices, no CSS value). */
     header: HeaderSchema.optional(),
-    /** The site footer's surface (one of the surfaces the theme defines). */
-    footer: ChromeSurfaceSchema.optional(),
+    /** The site footer's surface and layout. */
+    footer: FooterSchema.optional(),
     /** The hero carousel's title colour and size and arrow style. Absent: the carousel looks as before. */
     hero: HeroSchema.optional(),
     /** The page content column: sections sit in a centred column of `contentWidth` px. Absent: sections use the full width. */

@@ -18,6 +18,7 @@ export interface HeaderLayout {
   readonly logoSize?: "sm" | "md" | "lg";
   readonly nav?: "end" | "center";
   readonly navAlign?: "center" | "bottom";
+  readonly menuButton?: "text" | "icon";
 }
 
 /** One bound data file of a page and the sections it feeds. */
@@ -46,8 +47,10 @@ export interface SitePayload {
     /** Theme surface of the header (and its menu sheet) and of the footer; absent: the chrome is unchanged. */
     readonly headerSurface?: SurfaceName;
     readonly footerSurface?: SurfaceName;
-    /** Header logo size and menu position; absent: the header layout is unchanged. */
+    /** Header logo size, menu position and menu button; absent: the header layout is unchanged. */
     readonly headerLayout?: HeaderLayout;
+    /** Footer layout; absent: today's column flow. */
+    readonly footerLayout?: "columns" | "three";
   };
   /** Set on the not-found page only. */
   readonly notFound?: { readonly title: string; readonly message: string; readonly homeLabel: string };

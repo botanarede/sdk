@@ -34,6 +34,7 @@ import {
   FloatingContactContract,
   EventGridContract,
   HeroCarouselContract,
+  ItemShowcaseContract,
   PhotoGalleryContract,
   SiteFooterContract,
 } from "../../src/core/index.js";
@@ -82,10 +83,10 @@ describe("home primitives: contracts and registry", () => {
       expect(contract.declaredBehaviors).toEqual([]);
   });
 
-  it("the registry has 23 keys, builds without collision and refuses each new key as an extension", () => {
-    expect(Object.keys(V1_COMPONENT_CONTRACTS)).toHaveLength(23);
+  it("the registry has 24 keys, builds without collision and refuses each new key as an extension", () => {
+    expect(Object.keys(V1_COMPONENT_CONTRACTS)).toHaveLength(24);
     const registry = createRegistry(V1_COMPONENT_CONTRACTS);
-    expect(registry.size).toBe(23);
+    expect(registry.size).toBe(24);
     for (const key of ["TextMedia", "MenuList", "CtaBanner", "FloatingContact"]) {
       expect(registry.get(key)).toBeDefined();
       expect(() => extendRegistry(registry, { [key]: TextMediaContract })).toThrow(RegistryCollisionError);
@@ -93,7 +94,7 @@ describe("home primitives: contracts and registry", () => {
   });
 
   it("every new component is exported from the components entry", () => {
-    for (const key of ["TextMedia", "MenuList", "CtaBanner", "FloatingContact"])
+    for (const key of ["TextMedia", "MenuList", "CtaBanner", "FloatingContact", "ItemShowcase"])
       expect(typeof (Components as Record<string, unknown>)[key]).toBe("function");
   });
 
@@ -131,10 +132,22 @@ describe("home primitives: contracts and registry", () => {
     expect(CtaBannerContract.configSchema.safeParse({ title: "t", ctaLabel: "c", ctaHref: "/c" }).success).toBe(true);
     expect(CtaBannerContract.configSchema.safeParse({ title: "t", ctaLabel: 3 }).success).toBe(false);
     // Like every other contract, an empty prop set is valid; the component handles absent content.
-    for (const contract of [TextMediaContract, MenuListContract, CtaBannerContract, FloatingContactContract])
+    for (const contract of [
+      TextMediaContract,
+      MenuListContract,
+      CtaBannerContract,
+      FloatingContactContract,
+      ItemShowcaseContract,
+    ])
       expect(contract.configSchema.safeParse({}).success).toBe(true);
     expect(FloatingContactContract.configSchema.safeParse({ href: "/c", label: "l", icon: "mail" }).success).toBe(true);
     expect(FloatingContactContract.configSchema.safeParse({ href: "/c", label: "l", icon: "fax" }).success).toBe(false);
+    expect(FloatingContactContract.configSchema.safeParse({ href: "/c", label: "l", surface: "primary" }).success).toBe(
+      true,
+    );
+    expect(FloatingContactContract.configSchema.safeParse({ href: "/c", label: "l", surface: "bogus" }).success).toBe(
+      false,
+    );
   });
 
   it("the additive props are optional and typed; the old props still parse", () => {

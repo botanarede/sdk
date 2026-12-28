@@ -188,6 +188,23 @@ export function EventGrid(props: CmsComponentProps) {
   const cardTitleColor = isPlainCssValue(props.cardTitleColor) ? props.cardTitleColor : undefined;
   const cardTitleItalic = props.cardTitleItalic === true;
   const blockTicketButton = props.ticketButton === "block";
+  const stackedMeta = props.metaLayout === "stacked";
+  const cardSize = props.cardSize as "auto" | "wide" | "full" | undefined;
+  const imageAspect = (props.imageAspect as "auto" | "landscape" | "portrait" | "tall" | undefined) ?? "auto";
+  const cardGridStyle =
+    cardSize === "wide"
+      ? { ...gridStyle("300px"), gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))" }
+      : cardSize === "full"
+        ? { ...gridStyle("300px"), gridTemplateColumns: "minmax(0, 1fr)" }
+        : gridStyle("300px");
+  const aspectRatio =
+    imageAspect === "landscape"
+      ? "4 / 3"
+      : imageAspect === "portrait"
+        ? "3 / 4"
+        : imageAspect === "tall"
+          ? "2 / 3"
+          : undefined;
   const moreLinkLinkStyle =
     props.moreLinkVariant === "button"
       ? {
@@ -268,7 +285,7 @@ export function EventGrid(props: CmsComponentProps) {
       : null,
     createElement(
       "div",
-      { style: gridStyle("300px") },
+      { style: cardGridStyle },
       ...items.map((item) =>
         createElement(
           "article",
@@ -282,7 +299,12 @@ export function EventGrid(props: CmsComponentProps) {
                   loader: props.imageLoader,
                 }),
                 alt: item.title,
-                style: { width: "100%", height: "12rem", objectFit: "cover" as const },
+                style: {
+                  width: "100%",
+                  height: aspectRatio ? "auto" : "12rem",
+                  objectFit: "cover" as const,
+                  ...(aspectRatio ? { aspectRatio } : {}),
+                },
               })
             : null,
           createElement(
@@ -307,15 +329,30 @@ export function EventGrid(props: CmsComponentProps) {
                   )
                 : item.title,
             ),
-            createElement(
-              "p",
-              { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
-              iconSpan("calendar"),
-              formatEventDate(item.date, locale, timeZone),
-              item.time ? " • " : "",
-              item.time ? iconSpan("clock") : null,
-              item.time ?? "",
-            ),
+            stackedMeta
+              ? createElement(
+                  "p",
+                  { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+                  iconSpan("calendar"),
+                  formatEventDate(item.date, locale, timeZone),
+                )
+              : createElement(
+                  "p",
+                  { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+                  iconSpan("calendar"),
+                  formatEventDate(item.date, locale, timeZone),
+                  item.time ? " • " : "",
+                  item.time ? iconSpan("clock") : null,
+                  item.time ?? "",
+                ),
+            stackedMeta && item.time
+              ? createElement(
+                  "p",
+                  { style: { fontSize: "0.75rem", color: css.textMuted, marginBottom: "0.5rem" } },
+                  iconSpan("clock"),
+                  item.time,
+                )
+              : null,
             item.location
               ? createElement(
                   "p",

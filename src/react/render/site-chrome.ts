@@ -5,6 +5,7 @@
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { SiteFooter } from "../components/site-footer.js";
+import { icon } from "../components/icons.js";
 import { safeHref } from "../../core/safe-href.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
 import type { SurfaceName } from "../../schema/tenant-config.js";
@@ -90,9 +91,10 @@ export function SiteHeader({
         className: "site-menu-button",
         "aria-haspopup": "dialog",
         "aria-expanded": open,
+        ...(layout?.menuButton === "icon" ? { "aria-label": menuLabel } : {}),
         onClick: () => setOpen(true),
       },
-      menuLabel,
+      layout?.menuButton === "icon" ? icon("menu", 24) : menuLabel,
     ),
     open
       ? createElement(
@@ -139,16 +141,21 @@ const noDispatch = async () => ({ ok: true }) as never;
 export function SiteFooterBlock({
   settings,
   surface,
+  layout,
 }: {
   readonly settings: Record<string, unknown>;
   readonly surface?: SurfaceName;
+  readonly layout?: "columns" | "three";
 }) {
-  // `surface` comes only from `site.theme.footer`, which the engine validated: a key in the footer settings never sets it.
+  // `surface` and `layout` come only from `site.theme.footer`, which the engine validated: a key in the footer
+  // settings never sets them.
   return createElement(SiteFooter, {
     sectionId: "site-footer",
     dispatch: noDispatch,
     ...settings,
     surface,
+    // Present even when undefined so a `layout` key in the settings can never pick the theme's layout.
+    layout,
   } as never);
 }
 

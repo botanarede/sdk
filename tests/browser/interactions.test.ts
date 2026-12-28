@@ -27,6 +27,7 @@ export const CASES = [
   "FaqAccordion",
   "FloatingContact",
   "HeroCarousel",
+  "ItemShowcase",
   "MediaGallery",
   "MenuDisplay",
   "MenuList",
@@ -120,6 +121,14 @@ const PAGES: JsonRecord[] = [
       href: "https://example.test/contact",
       label: "Contact us",
       icon: "mail",
+    }),
+    section("showcase", "ItemShowcase", {
+      heading: "Showcase",
+      fieldMap: { title: "name", description: "about", group: "kind", image: "picture" },
+      items: [
+        { name: "One", about: "First details", kind: "First", picture: IMG },
+        { name: "Two", about: "Second details", kind: "Second", picture: IMG_ALT },
+      ],
     }),
   ]),
   page("faq", "/faq", [
@@ -738,6 +747,33 @@ describe("section interactions in a real browser", () => {
           },
           { reducedMotion: true },
         );
+      }, 60_000);
+
+      it("ItemShowcase pages tabs, carousel slides and details", async () => {
+        await withPage(viewport, async (page) => {
+          await open(page, "/");
+          const scope = '[data-section-id="showcase"]';
+          await page.waitForSelector(scope);
+          const tabs = await page.$$(`${scope} [role="tab"]`);
+          expect(tabs).toHaveLength(2);
+          await tabs[1]!.click();
+          await poll("showcase tab panel", async () =>
+            (await textOf(page, `${scope} [role="tabpanel"]`)).includes("Two"),
+          );
+
+          await page.click(`${scope} button[aria-label="Next image"]`);
+          await poll(
+            "showcase slide",
+            async () =>
+              (await attrOf(page, `${scope} [aria-roledescription="slide"]`, "aria-label")) === "Slide 2 of 2",
+          );
+
+          await clickText(page, scope, "Details");
+          await poll(
+            "showcase disclosure",
+            async () => (await attrOf(page, `${scope} button[aria-expanded]`, "aria-expanded")) === "true",
+          );
+        });
       }, 60_000);
 
       it("ContactSection and ContactSectionConnected draw the declared contact form", async () => {

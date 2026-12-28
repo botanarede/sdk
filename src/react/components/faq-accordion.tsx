@@ -38,7 +38,11 @@ export function faqJsonLd(items: readonly FaqItem[]): string {
 export function FaqAccordion(props: CmsComponentProps) {
   const { sectionId } = props;
   const baseId = useId();
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => {
+    if (props.defaultOpen !== "all") return new Set();
+    const initialItems = (props.items as FaqItem[] | undefined) ?? (props.__data as FaqItem[] | undefined) ?? [];
+    return new Set(initialItems.map((_, index) => index));
+  });
 
   if (isLoading(props)) {
     return createElement(
@@ -56,6 +60,8 @@ export function FaqAccordion(props: CmsComponentProps) {
   }
 
   const heading = props.heading as string | undefined;
+  const variant = (props.variant as "accordion" | "cards" | undefined) ?? "accordion";
+  const cards = variant === "cards";
   const items = (props.items as FaqItem[] | undefined) ?? (props.__data as FaqItem[] | undefined) ?? [];
   if (items.length === 0) {
     return createElement(
@@ -75,7 +81,13 @@ export function FaqAccordion(props: CmsComponentProps) {
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Frequently asked questions" },
+    {
+      "data-section-id": sectionId,
+      style: sectionStyle,
+      "aria-label": heading ?? "Frequently asked questions",
+      ...(props.variant ? { "data-variant": variant } : {}),
+      ...(props.defaultOpen ? { "data-default-open": props.defaultOpen as string } : {}),
+    },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     ...items.map((item, index) => {
       const expanded = open.has(index);
@@ -83,10 +95,27 @@ export function FaqAccordion(props: CmsComponentProps) {
       const panelId = `${baseId}-a${index}`;
       return createElement(
         "div",
-        { key: buttonId, style: { borderBottom: `1px solid ${css.border}` } },
+        {
+          key: buttonId,
+          style: cards
+            ? {
+                border: `1px solid ${css.border}`,
+                borderRadius: "0.5rem",
+                backgroundColor: css.surface,
+                padding: "0 1rem",
+                marginBottom: "0.75rem",
+              }
+            : { borderBottom: `1px solid ${css.border}` },
+        },
         createElement(
           "h3",
-          { style: { margin: 0, fontSize: "1rem" } },
+          {
+            style: {
+              margin: 0,
+              fontSize: cards ? "1.125rem" : "1rem",
+              ...(cards ? { fontFamily: "var(--cms-font-heading)" } : {}),
+            },
+          },
           createElement(
             "button",
             {

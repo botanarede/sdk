@@ -69,6 +69,51 @@ describe("header surface", () => {
   });
 });
 
+describe("footer layout", () => {
+  it("the theme's three layout reaches the footer and about sits below a divider", () => {
+    const document = themedDocument();
+    document.site.theme = { ...document.site.theme, footer: { layout: "three" } };
+    document.site.footer = {
+      brandName: "Synthetic",
+      hours: [{ day: "Monday", value: "Closed" }],
+      quickLinks: [{ label: "Docs", href: "/docs" }],
+      social: [{ platform: "Example", url: "https://example.test/social", icon: "youtube" }],
+      location: { heading: "Visit", address: "100 Example Avenue" },
+      about: ["Synthetic about"],
+    };
+    const html = filesOf(inputFor("tenant-a", { document, assets: THEME_ASSETS })).get("/index.html")!;
+    expect(footerTag(html)).toContain('data-footer-layout="three"');
+    expect(html).toContain("data-footer-hours");
+    expect(html).toContain("data-footer-location");
+    expect(html).toContain("data-footer-about");
+    expect(html).toContain("border-top:1px solid var(--cms-color-border)");
+  });
+
+  it("the theme's columns layout keeps the original column flow", () => {
+    const document = themedDocument();
+    document.site.theme = { ...document.site.theme, footer: { layout: "columns" } };
+    document.site.footer = {
+      brandName: "Synthetic",
+      hours: [{ day: "Monday", value: "Closed" }],
+      quickLinks: [{ label: "Docs", href: "/docs" }],
+      location: { heading: "Visit", address: "100 Example Avenue" },
+    };
+    const html = filesOf(inputFor("tenant-a", { document, assets: THEME_ASSETS })).get("/index.html")!;
+    expect(footerTag(html)).not.toContain("data-footer-layout");
+    expect(html).toContain("data-footer-hours");
+    expect(html).toContain("data-footer-location");
+    expect(html).not.toContain("data-footer-brand");
+    expect(html).not.toContain("data-footer-about");
+  });
+
+  it("a layout key in the footer settings cannot select the theme layout", () => {
+    const document = themedDocument();
+    document.site.footer = { brandName: "Synthetic", layout: "three" };
+    const html = filesOf(inputFor("tenant-a", { document, assets: THEME_ASSETS })).get("/index.html")!;
+    expect(footerTag(html)).not.toContain("data-footer-layout");
+  });
+});
+
 describe("footer surface", () => {
   const files = filesOf(withChrome({ footer: { surface: "dark" } }));
   const home = files.get("/index.html")!;

@@ -37,6 +37,7 @@ export const SiteFooterContract: ComponentContract = freeze({
         mapAlt: z.string().optional(),
         mapLink: z.string().optional(),
         mapLinkLabel: z.string().optional(),
+        hidden: z.boolean().optional(),
       })
       .optional(),
     restrictedLink: QuickLinkSchema.optional(),
@@ -54,8 +55,13 @@ export const SiteFooterContract: ComponentContract = freeze({
     "quickLinks[].href": { kind: "link", layer: "content" },
     "social[].url": { kind: "link", layer: "content" },
     "logo.url": { kind: "image", layer: "content" },
+    "location.heading": { kind: "text", layer: "content" },
+    "location.address": { kind: "text", layer: "content" },
     "location.mapImage": { kind: "image", layer: "content" },
+    "location.mapAlt": { kind: "text", layer: "content" },
     "location.mapLink": { kind: "link", layer: "content" },
+    "location.mapLinkLabel": { kind: "text", layer: "content" },
+    "location.hidden": { kind: "boolean", layer: "behaviour" },
     "restrictedLink.href": { kind: "link", layer: "content" },
   },
 });

@@ -30,6 +30,7 @@ import { TextMediaContract } from "./contracts/text-media.js";
 import { MenuListContract } from "./contracts/menu-list.js";
 import { CtaBannerContract } from "./contracts/cta-banner.js";
 import { FloatingContactContract } from "./contracts/floating-contact.js";
+import { ItemShowcaseContract } from "./contracts/item-showcase.js";
 
 export {
   ContactSectionContract,
@@ -55,6 +56,7 @@ export {
   MenuListContract,
   CtaBannerContract,
   FloatingContactContract,
+  ItemShowcaseContract,
 };
 
 /**
@@ -91,4 +93,5 @@ export const V1_COMPONENT_CONTRACTS: Readonly<Record<string, ComponentContract>>
   MenuList: MenuListContract,
   CtaBanner: CtaBannerContract,
   FloatingContact: FloatingContactContract,
+  ItemShowcase: ItemShowcaseContract,
 });

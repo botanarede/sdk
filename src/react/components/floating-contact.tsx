@@ -31,6 +31,8 @@ export function FloatingContact(props: CmsComponentProps) {
   const href = safeHref(props.href);
   const label = props.label as string | undefined;
   const iconName = (props.icon as "whatsapp" | "phone" | "mail" | undefined) ?? "phone";
+  const size = (props.size as "md" | "lg" | undefined) ?? "md";
+  const surface = props.surface as string | undefined;
   if (!href || !label) return null;
 
   return createElement(
@@ -42,6 +44,7 @@ export function FloatingContact(props: CmsComponentProps) {
       {
         "data-section-id": sectionId,
         className: "cms-floating-contact",
+        ...(surface ? { "data-cms-surface": surface } : {}),
         href,
         ...externalLinkProps(href),
         "aria-label": label,
@@ -53,16 +56,16 @@ export function FloatingContact(props: CmsComponentProps) {
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
-          width: "3.5rem",
-          height: "3.5rem",
+          width: size === "lg" ? "4.5rem" : "3.5rem",
+          height: size === "lg" ? "4.5rem" : "3.5rem",
           borderRadius: "50%",
-          backgroundColor: css.accent,
-          color: css.accentContrast,
+          backgroundColor: surface ? css.bg : css.accent,
+          color: surface ? css.text : css.accentContrast,
           boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
           textDecoration: "none",
         },
       },
-      icon(iconName, 28),
+      icon(iconName, size === "lg" ? 36 : 28),
     ),
   );
 }

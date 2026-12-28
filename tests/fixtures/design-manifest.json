@@ -289,6 +289,30 @@
               "inline",
               "block"
             ]
+          },
+          "metaLayout": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "stacked"
+            ]
+          },
+          "cardSize": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "wide",
+              "full"
+            ]
+          },
+          "imageAspect": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "landscape",
+              "portrait",
+              "tall"
+            ]
           }
         }
       },
@@ -309,9 +333,37 @@
           "kind": "link",
           "layer": "content"
         },
+        "ticketLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "ticketEvent": {
           "kind": "text",
           "layer": "behaviour"
+        },
+        "ticketButton": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "locale": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "timeZone": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "metaLayout": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "cardSize": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "imageAspect": {
+          "kind": "enum",
+          "layer": "appearance"
         }
       }
     },
@@ -448,6 +500,10 @@
         },
         "interval": {
           "kind": "number",
+          "layer": "behaviour"
+        },
+        "dots": {
+          "kind": "boolean",
           "layer": "behaviour"
         },
         "transition": {
@@ -803,6 +859,26 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 6
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md"
+            ]
+          },
+          "rounded": {
+            "type": "boolean"
+          },
+          "aspect": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "square",
+              "portrait",
+              "landscape"
+            ]
           }
         }
       },
@@ -818,6 +894,18 @@
         "initialVisibleCount": {
           "kind": "number",
           "layer": "behaviour"
+        },
+        "gap": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "rounded": {
+          "kind": "boolean",
+          "layer": "appearance"
+        },
+        "aspect": {
+          "kind": "enum",
+          "layer": "appearance"
         }
       }
     },
@@ -924,6 +1012,9 @@
               },
               "mapLinkLabel": {
                 "type": "string"
+              },
+              "hidden": {
+                "type": "boolean"
               }
             }
           },
@@ -993,13 +1084,33 @@
           "kind": "image",
           "layer": "content"
         },
+        "location.heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "location.address": {
+          "kind": "text",
+          "layer": "content"
+        },
         "location.mapImage": {
           "kind": "image",
+          "layer": "content"
+        },
+        "location.mapAlt": {
+          "kind": "text",
           "layer": "content"
         },
         "location.mapLink": {
           "kind": "link",
           "layer": "content"
+        },
+        "location.mapLinkLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "location.hidden": {
+          "kind": "boolean",
+          "layer": "behaviour"
         },
         "restrictedLink.href": {
           "kind": "link",
@@ -1332,10 +1443,37 @@
           },
           "emptyMessage": {
             "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "accordion",
+              "cards"
+            ]
+          },
+          "defaultOpen": {
+            "type": "string",
+            "enum": [
+              "none",
+              "all"
+            ]
           }
         }
       },
-      "fields": {}
+      "fields": {
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "variant": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "defaultOpen": {
+          "kind": "enum",
+          "layer": "behaviour"
+        }
+      }
     },
     "AlbumGrid": {
       "category": "section",
@@ -1568,6 +1706,28 @@
               "right"
             ]
           },
+          "mediaSide": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "columns": {
+            "type": "string",
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:1"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -1602,6 +1762,18 @@
         "links[].href": {
           "kind": "link",
           "layer": "content"
+        },
+        "mediaSide": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "columns": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "align": {
+          "kind": "enum",
+          "layer": "appearance"
         }
       }
     },
@@ -1753,6 +1925,13 @@
           },
           "ctaHref": {
             "type": "string"
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "split",
+              "strip"
+            ]
           }
         }
       },
@@ -1764,6 +1943,10 @@
         "ctaHref": {
           "kind": "link",
           "layer": "content"
+        },
+        "layout": {
+          "kind": "enum",
+          "layer": "appearance"
         }
       }
     },
@@ -1795,6 +1978,22 @@
               "phone",
               "mail"
             ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "md",
+              "lg"
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "dark",
+              "light"
+            ]
           }
         }
       },
@@ -1802,6 +2001,208 @@
         "href": {
           "kind": "contact-link",
           "layer": "content"
+        },
+        "icon": {
+          "kind": "enum",
+          "layer": "behaviour"
+        },
+        "size": {
+          "kind": "enum",
+          "layer": "appearance"
+        },
+        "surface": {
+          "kind": "enum",
+          "layer": "appearance"
+        }
+      }
+    },
+    "ItemShowcase": {
+      "category": "section",
+      "slots": [
+        "main"
+      ],
+      "dataBinding": "collection",
+      "capabilities": {
+        "behaviors": [],
+        "interactions": [
+          "tabs",
+          "disclosure",
+          "carousel"
+        ],
+        "motion": [
+          "transition"
+        ]
+      },
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "fieldMap": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "heading": {
+            "type": "string"
+          },
+          "emptyMessage": {
+            "type": "string"
+          },
+          "detailsLabel": {
+            "type": "string"
+          },
+          "groupOrder": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "valueFormat": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "currency",
+                  "number",
+                  "text"
+                ]
+              },
+              "locale": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 3
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "carousel": {
+            "type": "string",
+            "enum": [
+              "items",
+              "none"
+            ]
+          },
+          "carouselSide": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "cardSurface": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "dark",
+              "light"
+            ]
+          }
+        }
+      },
+      "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "detailsLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "groupOrder": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.title": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.description": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.value": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.group": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.image": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "fieldMap.subtitle": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "valueFormat.kind": {
+          "kind": "enum",
+          "layer": "behaviour"
+        },
+        "valueFormat.locale": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "valueFormat.currency": {
+          "kind": "text",
+          "layer": "behaviour"
+        },
+        "carousel": {
+          "kind": "enum",
+          "layer": "behaviour"
+        },
+        "carouselSide": {
+          "kind": "enum",
+          "layer": "behaviour"
+        },
+        "cardSurface": {
+          "kind": "enum",
+          "layer": "appearance"
         }
       }
     }

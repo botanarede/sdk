@@ -51,7 +51,7 @@ describe("V1 Component Contracts", () => {
     expect(contractKeys).toEqual(Object.keys(V1_COMPONENT_CONTRACTS).sort());
   });
 
-  it("all 15 keys are PascalCase", () => {
+  it("all keys are PascalCase", () => {
     const pascalCaseRegex = /^[A-Z][a-zA-Z0-9]*$/;
     for (const key of Object.keys(V1_COMPONENT_CONTRACTS)) {
       expect(key).toMatch(pascalCaseRegex);
@@ -93,6 +93,11 @@ describe("V1 Component Contracts", () => {
     for (const name of ["TextMedia", "MenuList", "CtaBanner", "FloatingContact"]) {
       expect(V1_COMPONENT_CONTRACTS).toHaveProperty(name);
     }
+  });
+
+  it("contains the collection-bound item showcase", () => {
+    expect(V1_COMPONENT_CONTRACTS).toHaveProperty("ItemShowcase");
+    expect(V1_COMPONENT_CONTRACTS.ItemShowcase?.dataBinding).toBe("collection");
   });
 
   it("contains the 3 promoted app-local names", () => {

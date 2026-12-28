@@ -17,6 +17,8 @@ export const CtaBannerContract: ComponentContract = freeze({
     image: ImageWithAltSchema.optional(),
     ctaLabel: z.string().optional(),
     ctaHref: z.string().optional(),
+    /** `split` (today's side-by-side layout) or `strip` (text surface, image band and button in one row). */
+    layout: z.enum(["split", "strip"]).optional(),
   }),
   slots: ["main"],
   dataBinding: "none",
@@ -24,5 +26,6 @@ export const CtaBannerContract: ComponentContract = freeze({
   fields: {
     "image.src": { kind: "image", layer: "content" },
     ctaHref: { kind: "link", layer: "content" },
+    layout: { kind: "enum", layer: "appearance" },
   },
 });

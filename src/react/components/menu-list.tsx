@@ -7,8 +7,9 @@
  * query, not by a prop. Colours come from the theme tokens only.
  */
 import { createElement, useState } from "react";
-import type { KeyboardEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { formatItemValue } from "../../interactions/collection-format.js";
+import { focusTab, tabIndexForKey } from "../../interactions/tabs.js";
 import { imageAttributes } from "../../core/image.js";
 import {
   isLoading,
@@ -35,17 +36,6 @@ interface MenuRow {
   image?: string;
   order?: number;
   [field: string]: unknown;
-}
-
-/** The price as text: a currency amount when `currency` is set, else the number as given. */
-function formatPrice(price: number, locale: string | undefined, currency: string | undefined): string {
-  if (!currency) return String(price);
-  try {
-    // A fixed default locale keeps the server and browser text equal when the document names none.
-    return new Intl.NumberFormat(locale ?? "en", { style: "currency", currency }).format(price);
-  } catch {
-    return String(price);
-  }
 }
 
 /** `order` ascending (rows without one last), then `name`. */
@@ -96,16 +86,12 @@ export function MenuList(props: CmsComponentProps) {
 
   const move = (to: number) => {
     setActiveIndex(to);
-    document.getElementById(`${sectionId}-tab-${to}`)?.focus();
+    focusTab(sectionId, to);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    let to: number;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") to = (current + 1) % tabs.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") to = (current - 1 + tabs.length) % tabs.length;
-    else if (event.key === "Home") to = 0;
-    else if (event.key === "End") to = tabs.length - 1;
-    else return;
+  const onKeyDown = (event: { key: string; preventDefault: () => void }) => {
+    const to = tabIndexForKey(event.key, current, tabs.length);
+    if (to === undefined) return;
     event.preventDefault();
     if (to !== current) move(to);
   };
@@ -217,7 +203,7 @@ export function MenuList(props: CmsComponentProps) {
                 createElement(
                   "p",
                   { style: { fontWeight: 600, whiteSpace: "nowrap" as const } },
-                  formatPrice(row.price, locale, currency),
+                  formatItemValue(row.price, { kind: currency ? "currency" : "text", locale, currency }),
                 ),
               ),
             ),

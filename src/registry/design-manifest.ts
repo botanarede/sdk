@@ -10,8 +10,8 @@ import { z } from "zod";
 
 import sdkPackage from "../../package.json";
 import {
-  SURFACE_COLOR_KEYS,
   THEME_FIELD_CLASSES,
+  THEME_TOKEN_NAMES,
   type ThemeField,
   type ThemeFieldClass,
 } from "../schema/site-document.js";
@@ -52,7 +52,7 @@ export interface ComponentDesignManifest {
 /** The theme contract: every field's release class and the closed token names. */
 export interface ThemeDesignManifest {
   readonly fields: Readonly<Record<ThemeField, ThemeFieldClass>>;
-  readonly tokenNames: readonly (typeof SURFACE_COLOR_KEYS)[number][];
+  readonly tokenNames: readonly (typeof THEME_TOKEN_NAMES)[number][];
 }
 
 /** The design manifest of a component registry. */
@@ -278,7 +278,7 @@ export function describeRegistry(
     components: Object.freeze(components),
     theme: Object.freeze({
       fields: Object.freeze({ ...THEME_FIELD_CLASSES }),
-      tokenNames: Object.freeze([...SURFACE_COLOR_KEYS]),
+      tokenNames: Object.freeze([...THEME_TOKEN_NAMES]),
     }),
   });
 }

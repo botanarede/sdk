@@ -59,7 +59,7 @@ src/
 ├── dock/         # framework-free dock core: store, keymap, markup, schemas
 ├── connectors/   # connector contracts and conformance kits (connectors/testing)
 ├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
-├── design/       # strict design patch, source-adapter port and structured-tree adapter
+├── design/       # strict design patch, source-adapter port, structured-tree adapter, DTCG tokens
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
 scripts/          # build helpers and verify-* gates

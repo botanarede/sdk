@@ -2,8 +2,8 @@
  * Design entry point — @botanarede/sdk/design
  *
  * Inbound design-source contracts: a strict DesignPatch, the never-throwing DesignSourceAdapter
- * port and the neutral structured-tree adapter. Framework-free; imports only `zod`, the schema
- * and the registry. No I/O, no network, no environment read.
+ * port, the neutral structured-tree adapter and the DTCG token translator. Framework-free; imports
+ * only `zod`, the schema and the registry. No I/O, no network, no environment read.
  */
 export {
   DESIGN_ADAPTER_ID_PATTERN,
@@ -35,6 +35,14 @@ export {
   type SectionSetPropsOperation,
   type ThemeSetTokenOperation,
 } from "./patch.js";
+export {
+  DESIGN_TOKENS_EXTENSION,
+  DESIGN_TOKENS_GROUP,
+  MAX_DESIGN_ALIAS_DEPTH,
+  exportDesignTokens,
+  importDesignTokens,
+  type DesignTokensImportResult,
+} from "./tokens.js";
 export {
   STRUCTURED_TREE_ADAPTER_ID,
   createStructuredTreeDesignSourceAdapter,

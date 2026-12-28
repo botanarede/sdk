@@ -46,7 +46,7 @@ const FontFaceSchema = z
   .strict();
 
 /** Family names in order; a generic family may only be last. */
-const FontStackSchema = z
+export const FontStackSchema = z
   .array(z.string().regex(FAMILY_NAME))
   .min(1)
   .max(8)
@@ -92,6 +92,10 @@ export const SURFACE_COLOR_KEYS = [
   "navActive",
   "heading",
 ] as const;
+/** Font family tokens: they address `theme.fonts.heading` and `theme.fonts.body`, not `colors`. */
+export const FONT_TOKEN_NAMES = ["fontHeading", "fontBody"] as const;
+/** The closed token-name list: the colour tokens, then the font family tokens. */
+export const THEME_TOKEN_NAMES = [...SURFACE_COLOR_KEYS, ...FONT_TOKEN_NAMES] as const;
 const SurfaceColorsSchema = z
   .object({
     ...(Object.fromEntries(SURFACE_COLOR_KEYS.map((key) => [key, CSS_VALUE.optional()])) as {

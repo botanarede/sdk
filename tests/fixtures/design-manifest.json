@@ -2234,7 +2234,9 @@
       "accent2",
       "accent2Contrast",
       "navActive",
-      "heading"
+      "heading",
+      "fontHeading",
+      "fontBody"
     ]
   }
 }

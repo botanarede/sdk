@@ -7,7 +7,7 @@ import { localizeLinks } from "../../render/locale-links.js";
 import type { SiteDocument, SiteLocale } from "../../schema/site-document.js";
 import { applyText, extractText, type TextCatalogue } from "../../text/document.js";
 import type { MissingText } from "../../contracts/render/render-problem.js";
-import { compareRows, type MenuRow } from "../components/menu-list.js";
+import { compareRows, DEFAULT_SORT_LOCALE, type MenuRow } from "../components/menu-list.js";
 
 type Obj = Record<string, unknown>;
 
@@ -23,6 +23,9 @@ function eachSection(value: unknown, visit: (type: string, props: Obj) => void):
   }
 }
 
+/** The locale a menu list sorts by, as the component reads it from the section's props. */
+const sortLocaleOf = (props: Obj): string | undefined => (props.sortLocale ?? props.locale) as string | undefined;
+
 /**
  * Rows of an inline menu list without `order` sort by name, so translated names would move them: give every row the
  * rank it has in the default locale.
@@ -31,7 +34,7 @@ function keepRowOrder(type: string, props: Obj): void {
   if (type !== "MenuList" || !Array.isArray(props.items)) return;
   const rows = props.items.filter(isObject) as unknown as MenuRow[];
   [...rows]
-    .sort((a, b) => compareRows(a, b, props.locale as string | undefined))
+    .sort((a, b) => compareRows(a, b, sortLocaleOf(props)))
     .forEach((row, rank) => {
       row.order = rank;
     });
@@ -42,9 +45,9 @@ function inheritLocale(code: string) {
   return (type: string, props: Obj): void => {
     if (type === "EventGrid") props.locale ??= code;
     else if (type === "MenuList" && props.locale === undefined) {
+      // Row order stays that of the default locale: what the section sorts by before it takes the page's locale.
+      props.sortLocale = sortLocaleOf(props) ?? DEFAULT_SORT_LOCALE;
       props.locale = code;
-      // Row order stays that of the default locale.
-      props.sortLocale = "en";
     } else if (type === "ItemShowcase" && isObject(props.valueFormat)) props.valueFormat.locale ??= code;
   };
 }

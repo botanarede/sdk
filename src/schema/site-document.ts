@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { isPlainCssValue } from "../core/css-value.js";
 import { DEFAULT_TEXT_CATALOGUE, type TextKey } from "../text/index.js";
+import { RESERVED_FIRST_SEGMENTS } from "./reserved-segments.js";
 import { SURFACE_NAMES, TenantConfigurationSchema } from "./tenant-config.js";
 import { TEXT_LOCALE_PATTERN, TextCatalogueSchema } from "./text-catalogue.js";
 
@@ -347,15 +348,28 @@ export const SiteSettingsSchema = z.object({
 
 export type SiteSettings = z.infer<typeof SiteSettingsSchema>;
 
-/** First route segments a locale code may not take (they would collide with files of the release). */
-const RESERVED_SEGMENTS = ["api", "404", "index", "robots-txt", "sitemap-xml"];
-
 export const SiteDocumentSchema = z
   .object({
     site: SiteSettingsSchema,
     tenant: TenantConfigurationSchema,
     /** The texts of each listed non-default locale, by the keys of `extractText`. */
-    translations: z.record(z.string(), TextCatalogueSchema).optional(),
+    translations: z
+      .record(z.string(), TextCatalogueSchema)
+      .superRefine((translations, context) => {
+        const seen = new Set<string>();
+        for (const key of Object.keys(translations)) {
+          const code = canonicalLocale(key);
+          // Two spellings of one locale would otherwise merge and drop one translation.
+          if (seen.has(code))
+            context.addIssue({ code: "custom", message: `Duplicate translation locale: ${code}`, path: [key] });
+          seen.add(code);
+        }
+      })
+      // Keys take the spelling of `site.locales[].code`.
+      .overwrite((translations) =>
+        Object.fromEntries(Object.entries(translations).map(([key, texts]) => [canonicalLocale(key), texts])),
+      )
+      .optional(),
   })
   .superRefine((document, context) => {
     const { locales, locale } = document.site;
@@ -364,8 +378,8 @@ export const SiteDocumentSchema = z
       issue("The first locale must equal site.locale (the default locale)", ["site", "locales", 0, "code"]);
     const others = (locales ?? []).slice(1).map((entry) => entry.code);
     const taken = new Set(
-      [...document.tenant.pages.map((page) => page.route.split("/")[1] ?? ""), ...RESERVED_SEGMENTS].map((segment) =>
-        segment.toLowerCase(),
+      [...document.tenant.pages.map((page) => page.route.split("/")[1] ?? ""), ...RESERVED_FIRST_SEGMENTS].map(
+        (segment) => segment.toLowerCase(),
       ),
     );
     others.forEach((code, index) => {

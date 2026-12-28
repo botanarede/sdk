@@ -32,7 +32,6 @@ const ALLOWED = new Set<string>([
   "src/react/components/event-grid.tsx: UTC",
   "src/react/components/event-grid.tsx: ticket_click",
   "src/react/components/item-showcase.tsx: title",
-  "src/react/components/menu-list.tsx: en",
   "src/react/components/menu-list.tsx: group",
   "src/react/form-renderer.tsx: field",
   // CSS values.

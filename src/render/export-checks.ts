@@ -3,11 +3,11 @@
  * export script.
  * They run on the raw document because `site.redirects` is not part of `SiteSettingsSchema`. Pure: no `Buffer`.
  */
+import { RESERVED_FIRST_SEGMENTS } from "../schema/reserved-segments.js";
 import { fromBase64 } from "./hash.js";
 import { localePath } from "./locale-links.js";
 
 export const SAFE_ROUTE_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/;
-const RESERVED_FIRST_SEGMENTS = new Set(["api", "404", "index", "robots-txt", "sitemap-xml"]);
 
 const LOGO_DATA_URI = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const MAX_LOGO_BYTES = 200 * 1024;
@@ -105,7 +105,7 @@ export function checkExportConfig(doc: unknown, tenantId: string): ExportProblem
           problems.push({ kind: "unsafe_route", message: `Route is not safe: ${route}` });
         } else {
           const first = route.split("/")[1];
-          if (first && RESERVED_FIRST_SEGMENTS.has(first))
+          if (first && RESERVED_FIRST_SEGMENTS.includes(first))
             problems.push({ kind: "reserved_route", message: `Route first segment is reserved: ${route}` });
         }
         if (routes.includes(route)) problems.push({ kind: "duplicate_route", message: `Duplicate route: ${route}` });

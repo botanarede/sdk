@@ -54,7 +54,8 @@ import {
 } from "../../render/base-path.js";
 import { renderMarkdownServer } from "./markdown-renderer.js";
 import { SiteDocument as SiteDocumentTree } from "./site-app.js";
-import { setUiTextOverrides, uiText } from "../../text/index.js";
+import { setUiTextOverrides } from "../../text/ambient.js";
+import { uiText } from "../../text/index.js";
 import { localePath } from "../../render/locale-links.js";
 import { localizeDocument, type LocalizedDocument } from "./locales.js";
 import { extractText } from "../../text/document.js";

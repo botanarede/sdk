@@ -39,12 +39,15 @@ export interface MenuRow {
   [field: string]: unknown;
 }
 
+/** The collation of a list whose section names no locale. */
+export const DEFAULT_SORT_LOCALE = "en";
+
 /** `order` ascending (rows without one last), then `name`. */
 export function compareRows(a: MenuRow, b: MenuRow, locale: string | undefined): number {
   const aOrder = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
   const bOrder = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
   if (aOrder !== bOrder) return aOrder < bOrder ? -1 : 1;
-  return String(a.name).localeCompare(String(b.name), locale ?? "en");
+  return String(a.name).localeCompare(String(b.name), locale ?? DEFAULT_SORT_LOCALE);
 }
 
 export function MenuList(props: CmsComponentProps) {

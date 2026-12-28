@@ -266,7 +266,7 @@ the sitemap, and one `/_cms/text/<code>.json` per locale. A list with one entry,
 the direction of `<html>`. A code may not equal the first segment of a page route.
 
 `translations.<code>` of the document holds the texts of each non-default locale, by the keys of `extractText`
-(`ui.*` strings included). A key it does not give, or gives empty, shows the default-locale text and is listed in
+(`ui.*` strings included); the code is read in any spelling (`pt-br` is `pt-BR`). A key it does not give, or gives empty, shows the default-locale text and is listed in
 `missingText` (`{ locale, key }`) of the `renderRelease` result; switcher labels are not listed. On a non-default
 locale, links to page routes point at that locale's pages (links inside Markdown stay as written), sections that name no
 `locale` format dates and prices with the page's, and inline menu rows keep the order of the default locale. Bound data

@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
-  createDockConfigureFlow,
   createDockSettingsForm,
   DOCK_CONFIGURE_STEPS,
   type DockConfigureStep,
   type DockConnector,
+  type DockFieldChangeListener,
   type DockSettingsEvent,
 } from "../../dock/settings-form.js";
-import { DockSettingsFields, useDockConfigureFlow } from "./settings-form.js";
+import { DockSettingsFields, useDockConfigureFlow, useDockFlow } from "./settings-form.js";
 import { resolveDockSlots, type DockSlots } from "./slots.js";
 
 export const DOCK_CONFIGURE_STEP_LABELS: Record<DockConfigureStep, string> = {
@@ -20,6 +20,8 @@ export const DOCK_CONFIGURE_STEP_LABELS: Record<DockConfigureStep, string> = {
 export interface DockConfigureProps {
   connectors: readonly DockConnector[];
   onEvent: (event: DockSettingsEvent) => void;
+  /** Called when a `select` or `endpoint` field changes, so the host can pass new options for a dependent field. */
+  onFieldChange?: DockFieldChangeListener;
   slots?: DockSlots;
   /** Set while the host is saving or testing: the actions are disabled. */
   busy?: boolean;
@@ -36,20 +38,22 @@ function connectorKey(connector: DockConnector): string {
 export function DockConfigure({
   connectors,
   onEvent,
+  onFieldChange,
   slots,
   busy = false,
   renderTestPanel,
   ariaLabel = "Configure",
 }: DockConfigureProps) {
   const { Button } = resolveDockSlots(slots);
-  const [flow] = useState(() =>
-    createDockConfigureFlow(connectors.length === 1 ? { selected: connectorKey(connectors[0]) } : {}),
-  );
+  const flow = useDockFlow(onFieldChange, connectors.length === 1 ? connectorKey(connectors[0]) : undefined);
   const state = useDockConfigureFlow(flow);
   const connector = connectors.find((candidate) => connectorKey(candidate) === state.selected);
   const model = connector ? createDockSettingsForm(connector) : null;
   const step = model ? state.step : "connector";
   const stored = model ? [...model.settings, ...model.credentials].some((field) => field.status?.set) : false;
+  useEffect(() => {
+    if (model) flow.reconcile(model);
+  });
   const fieldProps = { draft: state.draft, errors: state.errors, slots, onValueChange: flow.setValue };
 
   // A step change moves focus to its heading, so a keyboard user is not left on a control that is gone.

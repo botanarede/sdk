@@ -11,6 +11,7 @@ export const ENTRY_PATHS = {
   motion: "src/motion/index.ts",
   deploy: "src/deploy/index.ts",
   design: "src/design/index.ts",
+  agentTools: "src/agent-tools/index.ts",
   text: "src/text/entry.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
@@ -35,6 +36,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/motion": "motion",
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/design": "design",
+  "@botanarede/sdk/agent-tools": "agentTools",
   "@botanarede/sdk/text": "text",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
@@ -464,6 +466,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDesignLeaf(absoluteRoot, files)));
   errors.push(...(await verifyTextLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyAgentToolsLeaf(absoluteRoot, files)));
   errors.push(...(await verifyAttestationLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
@@ -636,6 +639,38 @@ async function verifyDesignLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`design leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`design leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/**
+ * Agent tools leaf rule: `src/agent-tools` imports only `zod` and itself, holds no `fetch`, `node:` built-in or
+ * environment read, and no other source imports it.
+ */
+async function verifyAgentToolsLeaf(projectRoot, files) {
+  const errors = [];
+  const toolsRoot = resolve(projectRoot, "src/agent-tools");
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files) {
+    const inside = isInside(toolsRoot, file);
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      const target =
+        packageEntry(specifier, projectRoot) ??
+        ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      const local = target !== undefined && isInside(toolsRoot, target);
+      if (inside && specifier !== "zod" && !(specifier.startsWith(".") && local)) {
+        errors.push(`agent tools leaf rule: ${label} imports ${specifier}`);
+      }
+      if (!inside && local) errors.push(`agent tools leaf rule: ${label} imports the entry: ${specifier}`);
+    }
+    if (!inside) continue;
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`agent tools leaf rule: ${label} calls fetch`);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`agent tools leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`agent tools leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

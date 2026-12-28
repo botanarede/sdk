@@ -324,6 +324,41 @@ describe("design entry boundary", () => {
   });
 });
 
+describe("agent tools entry boundary", () => {
+  it("allows zod and its own files", async () => {
+    const result = await runFixture({
+      "src/agent-tools/index.ts":
+        'import { z } from "zod";\nimport { a } from "./a.js";\nexport const value = [z, a];\n',
+      "src/agent-tools/a.ts": "export const a = 1;\n",
+    });
+
+    expect(result.status).toBe(0);
+  });
+
+  it("rejects another entry, fetch, node built-ins and environment reads", async () => {
+    const result = await runFixture({
+      "src/agent-tools/index.ts":
+        'import "../design/index.js";\nimport "node:fs";\nconst key = process.env.KEY;\nexport const load = () => fetch("/tools");\nexport const value = key;\n',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("agent tools leaf rule: src/agent-tools/index.ts imports ../design/index.js");
+    expect(result.stderr).toContain("agent tools leaf rule: src/agent-tools/index.ts calls fetch");
+    expect(result.stderr).toContain("agent tools leaf rule: src/agent-tools/index.ts imports a node: built-in");
+    expect(result.stderr).toContain("agent tools leaf rule: src/agent-tools/index.ts reads the environment");
+  });
+
+  it("rejects another entry importing it", async () => {
+    const result = await runFixture({
+      "src/design/index.ts": 'export * from "@botanarede/sdk/agent-tools";\n',
+      "src/agent-tools/index.ts": "export {};\n",
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("agent tools leaf rule: src/design/index.ts imports the entry");
+  });
+});
+
 describe("text entry boundary", () => {
   it("rejects imports outside the leaf, fetch and environment reads", async () => {
     const result = await runFixture({

@@ -21,6 +21,9 @@ npm pack --dry-run   # inspect the tarball file set
 
 Full validation: `pnpm typecheck && pnpm test && pnpm build && pnpm verify`.
 
+`storybook/` is a sibling dev app (own `package.json` and lockfile, not packed) with one generated story per registry
+component. A new component needs a synthetic config in `website/fixtures/`, which both it and the docs site read.
+
 ## Entry points
 
 Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,

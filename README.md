@@ -310,6 +310,8 @@ pnpm install
 pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm verify
 ```
 
+A local Storybook of every registry component lives in [`storybook/`](storybook/README.md). It is not published.
+
 ## License
 
 [MIT](LICENSE)

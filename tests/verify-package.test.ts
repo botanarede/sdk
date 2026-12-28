@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -102,6 +103,18 @@ describe("pack allow-list and implementation signatures", () => {
     expect(pkg.files).toEqual(PACKAGE_FILES);
     expect(pkg.private).toBeUndefined();
   });
+
+  it("packs nothing of the workshop app", () => {
+    const [pack] = JSON.parse(
+      execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { encoding: "utf8" }),
+    ) as [{ files: { path: string }[] }];
+    expect(pack.files.length).toBeGreaterThan(0);
+    expect(pack.files.filter((file) => /storybook/i.test(file.path))).toEqual([]);
+    expect(checkPackedPaths(new Set(["storybook/package.json"]))).toEqual([
+      "storybook/package.json: not in the pack allow-list",
+    ]);
+    // `npm pack` takes longer than the default timeout when the whole suite runs.
+  }, 60_000);
 
   it("accepts the public entry, contract, operations, CLI and template paths", () => {
     expect(checkPackedPaths(new Set(allowed))).toEqual([]);

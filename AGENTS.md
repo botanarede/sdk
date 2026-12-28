@@ -60,7 +60,7 @@ src/
 ├── connectors/   # connector contracts and conformance kits (connectors/testing)
 ├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
 ├── design/       # strict design patch, source-adapter port, structured-tree adapter, DTCG tokens
-├── text/         # default text catalogue (`en`) and lookup; a leaf
+├── text/         # default text catalogue (`en`, a leaf) and the functions that read and write a document's texts
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
 scripts/          # build helpers and verify-* gates
@@ -71,7 +71,9 @@ scripts/          # build helpers and verify-* gates
 - Entries never reach each other except as `scripts/verify-boundaries.mjs` allows; no cycles.
 - `/react/components` never imports `/react` or `/theme` internals by package name; root never imports optional entries.
   Where entry directories nest, a file belongs to the deepest one.
-- `src/text` is a leaf: only `zod` and itself, no `fetch`, `node:` or env. Every user-visible string under `src/react`
+- `src/text` is a leaf: only `zod` and itself, no `fetch`, `node:` or env; only `src/text/document.ts` also reads
+  `src/registry` and `src/schema` (the text annotations). Inside the SDK import the catalogue (`text/index.js`), never
+  the entry (`text/entry.ts`). Every user-visible string under `src/react`
   and `src/behaviors` comes from a prop or from its catalogue (`tests/contract/literal-text.test.ts`).
 - `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
 - `src/attestation` is a leaf: only `zod` and itself, no `fetch`, `node:` or env. Only `attestation/app-check` names

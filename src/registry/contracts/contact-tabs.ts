@@ -14,12 +14,16 @@ export const ContactTabsContract: ComponentContract = freeze({
   configSchema: z.object({
     tabs: z.array(TabDefinitionSchema).optional(),
     defaultTab: z.string().optional(),
+    /** Asked before leaving a tab whose form holds unsaved input. */
+    leaveMessage: z.string().optional(),
   }),
   slots: ["main"],
   dataBinding: "none",
   declaredBehaviors: [],
   interactions: ["tabs"],
   fields: {
+    "tabs[].label": { kind: "text", layer: "content" },
+    leaveMessage: { kind: "text", layer: "content" },
     defaultTab: { kind: "text", layer: "behaviour" },
   },
 });

@@ -27,6 +27,10 @@ export const MenuDisplayContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["gallery", "dialog"],
   fields: {
+    "pages[].label": { kind: "text", layer: "content" },
+    frontLabel: { kind: "text", layer: "content" },
+    backLabel: { kind: "text", layer: "content" },
+    fullscreenLabel: { kind: "text", layer: "content" },
     "pages[].front": { kind: "image", layer: "content" },
     "pages[].back": { kind: "image", layer: "content" },
   },

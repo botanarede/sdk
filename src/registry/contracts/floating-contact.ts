@@ -24,6 +24,7 @@ export const FloatingContactContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   fields: {
+    label: { kind: "text", layer: "content" },
     href: { kind: "contact-link", layer: "content" },
     icon: { kind: "enum", layer: "behaviour" },
     size: { kind: "enum", layer: "appearance" },

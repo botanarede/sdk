@@ -23,6 +23,7 @@ export const ContactTabsAdvancedContract: ComponentContract = freeze({
   declaredBehaviors: ["tab-sync"],
   interactions: ["tabs"],
   fields: {
+    "tabs[].label": { kind: "text", layer: "content" },
     defaultTab: { kind: "text", layer: "behaviour" },
     tabGroupId: { kind: "text", layer: "behaviour" },
   },

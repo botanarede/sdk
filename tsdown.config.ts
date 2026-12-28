@@ -68,8 +68,8 @@ export default defineConfig([
     },
   },
   {
-    // The default text catalogue: a framework-free leaf.
-    entry: { "text/index": "src/text/index.ts" },
+    // The default text catalogue and the document text functions: framework-free.
+    entry: { "text/index": "src/text/entry.ts" },
     format: "esm",
     outExtensions: () => ({ js: ".mjs" }),
     dts: true,

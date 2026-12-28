@@ -28,6 +28,10 @@ export const LunchSectionContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    info: { kind: "text", layer: "content" },
+    "galleryImages[].alt": { kind: "text", layer: "content" },
+    "links[].label": { kind: "text", layer: "content" },
     previewImage: { kind: "image", layer: "content" },
     videoUrl: { kind: "link", layer: "content" },
     "galleryImages[].src": { kind: "image", layer: "content" },

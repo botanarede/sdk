@@ -11,7 +11,7 @@ export const ENTRY_PATHS = {
   motion: "src/motion/index.ts",
   deploy: "src/deploy/index.ts",
   design: "src/design/index.ts",
-  text: "src/text/index.ts",
+  text: "src/text/entry.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
   components: "src/react/components/index.ts",
@@ -645,13 +645,17 @@ async function verifyTextLeaf(projectRoot, files) {
   const errors = [];
   const textRoot = resolve(projectRoot, "src/text");
   const options = loadCompilerOptions(projectRoot);
+  // The document functions also read the component and site annotations; the catalogue stays a leaf.
+  const documentFile = resolve(textRoot, "document.ts");
+  const documentRoots = [textRoot, resolve(projectRoot, "src/registry"), resolve(projectRoot, "src/schema")];
   for (const file of files.filter((path) => isInside(textRoot, path))) {
+    const roots = file === documentFile ? documentRoots : [textRoot];
     const label = displayPath(file, projectRoot);
     const text = await readFile(file, "utf8");
     for (const specifier of collectSpecifiers(text, file)) {
       if (specifier === "zod") continue;
       const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
-      if (!specifier.startsWith(".") || !target || !isInside(textRoot, target)) {
+      if (!specifier.startsWith(".") || !target || !roots.some((root) => isInside(root, target))) {
         errors.push(`text leaf rule: ${label} imports ${specifier}`);
       }
     }

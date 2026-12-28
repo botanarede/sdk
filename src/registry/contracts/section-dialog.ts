@@ -22,6 +22,10 @@ export const SectionDialogContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["dialog"],
   fields: {
+    triggerLabel: { kind: "text", layer: "content" },
+    title: { kind: "text", layer: "content" },
+    closeLabel: { kind: "text", layer: "content" },
+    prompt: { kind: "text", layer: "content" },
     hash: { kind: "text", layer: "behaviour" },
   },
 });

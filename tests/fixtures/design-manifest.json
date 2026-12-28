@@ -75,10 +75,44 @@
           },
           "submittingLabel": {
             "type": "string"
+          },
+          "successMessage": {
+            "type": "string"
+          },
+          "failureMessage": {
+            "type": "string"
           }
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "whatsappDisplay": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "location": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submitLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submittingLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "successMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "failureMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
         "email": {
           "kind": "contact-link",
           "layer": "content"
@@ -152,10 +186,21 @@
           },
           "defaultTab": {
             "type": "string"
+          },
+          "leaveMessage": {
+            "type": "string"
           }
         }
       },
       "fields": {
+        "tabs[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "leaveMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
         "defaultTab": {
           "kind": "text",
           "layer": "behaviour"
@@ -317,6 +362,30 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].description": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].location": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "moreLink.label": {
+          "kind": "text",
+          "layer": "content"
+        },
         "items[].image": {
           "kind": "image",
           "layer": "content"
@@ -437,6 +506,24 @@
               "ctaHref": {
                 "type": "string"
               },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "href": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "href"
+                  ]
+                }
+              },
               "align": {
                 "type": "string",
                 "enum": [
@@ -478,6 +565,50 @@
         }
       },
       "fields": {
+        "slides[].alt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "slides[].caption": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "overlay.logoAlt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "overlay.title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "overlay.tagline": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "overlay.ctaLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "overlay.actions[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "prevLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "nextLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "pauseLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "playLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "slides[].desktopImage": {
           "kind": "image",
           "layer": "content"
@@ -491,6 +622,10 @@
           "layer": "content"
         },
         "overlay.ctaHref": {
+          "kind": "link",
+          "layer": "content"
+        },
+        "overlay.actions[].href": {
           "kind": "link",
           "layer": "content"
         },
@@ -585,6 +720,22 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "info": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "galleryImages[].alt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "links[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
         "previewImage": {
           "kind": "image",
           "layer": "content"
@@ -624,10 +775,18 @@
         "properties": {
           "className": {
             "type": "string"
+          },
+          "content": {
+            "type": "string"
           }
         }
       },
-      "fields": {}
+      "fields": {
+        "content": {
+          "kind": "text",
+          "layer": "content"
+        }
+      }
     },
     "MediaGallery": {
       "category": "section",
@@ -673,6 +832,14 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].title": {
+          "kind": "text",
+          "layer": "content"
+        },
         "items[].poster": {
           "kind": "image",
           "layer": "content"
@@ -729,6 +896,18 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "members[].name": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "members[].instrument": {
+          "kind": "text",
+          "layer": "content"
+        },
         "members[].photo": {
           "kind": "image",
           "layer": "content"
@@ -789,6 +968,22 @@
         }
       },
       "fields": {
+        "pages[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "frontLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "backLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "fullscreenLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "pages[].front": {
           "kind": "image",
           "layer": "content"
@@ -883,6 +1078,14 @@
         }
       },
       "fields": {
+        "sections[].title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "sections[].images[].alt": {
+          "kind": "text",
+          "layer": "content"
+        },
         "sections[].images[].src": {
           "kind": "image",
           "layer": "content"
@@ -1072,6 +1275,54 @@
         }
       },
       "fields": {
+        "brandName": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "tagline": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "quickLinks[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "logo.alt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "restrictedLink.label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "linksHeading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "socialHeading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "rightsText": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "hours[].day": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "hours[].value": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "hoursHeading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "about[]": {
+          "kind": "text",
+          "layer": "content"
+        },
         "quickLinks[].href": {
           "kind": "link",
           "layer": "content"
@@ -1228,10 +1479,44 @@
           },
           "submittingLabel": {
             "type": "string"
+          },
+          "successMessage": {
+            "type": "string"
+          },
+          "failureMessage": {
+            "type": "string"
           }
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "whatsappDisplay": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "location": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submitLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submittingLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "successMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "failureMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
         "email": {
           "kind": "contact-link",
           "layer": "content"
@@ -1314,6 +1599,10 @@
         }
       },
       "fields": {
+        "tabs[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
         "defaultTab": {
           "kind": "text",
           "layer": "behaviour"
@@ -1389,6 +1678,22 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].excerpt": {
+          "kind": "text",
+          "layer": "content"
+        },
         "items[].image": {
           "kind": "image",
           "layer": "content"
@@ -1461,6 +1766,18 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].question": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].answer": {
+          "kind": "text",
+          "layer": "content"
+        },
         "emptyMessage": {
           "kind": "text",
           "layer": "content"
@@ -1538,6 +1855,26 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].name": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "viewLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "previewLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "items[].cover": {
           "kind": "image",
           "layer": "content"
@@ -1605,10 +1942,59 @@
           },
           "leaveMessage": {
             "type": "string"
+          },
+          "selectPlaceholder": {
+            "type": "string"
+          },
+          "loadingMessage": {
+            "type": "string"
+          },
+          "submittingLabel": {
+            "type": "string"
           }
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submitLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "successMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "failureMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "suggestions.*[]": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "fullLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "leaveMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "selectPlaceholder": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "loadingMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "submittingLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "bookingWindowDays": {
           "kind": "number",
           "layer": "behaviour"
@@ -1654,6 +2040,22 @@
         }
       },
       "fields": {
+        "triggerLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "closeLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "prompt": {
+          "kind": "text",
+          "layer": "content"
+        },
         "hash": {
           "kind": "text",
           "layer": "behaviour"
@@ -1755,6 +2157,26 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "paragraphs[]": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "image.alt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "tags[]": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "links[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
         "image.src": {
           "kind": "image",
           "layer": "content"
@@ -1871,6 +2293,30 @@
         }
       },
       "fields": {
+        "heading": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "tabs[].label": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].name": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].origin": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].description": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "emptyMessage": {
+          "kind": "text",
+          "layer": "content"
+        },
         "items[].image": {
           "kind": "image",
           "layer": "content"
@@ -1936,6 +2382,22 @@
         }
       },
       "fields": {
+        "title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "lines[]": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "image.alt": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "ctaLabel": {
+          "kind": "text",
+          "layer": "content"
+        },
         "image.src": {
           "kind": "image",
           "layer": "content"
@@ -1998,6 +2460,10 @@
         }
       },
       "fields": {
+        "label": {
+          "kind": "text",
+          "layer": "content"
+        },
         "href": {
           "kind": "contact-link",
           "layer": "content"
@@ -2140,6 +2606,26 @@
         }
       },
       "fields": {
+        "items[].title": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].subtitle": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].description": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].value": {
+          "kind": "text",
+          "layer": "content"
+        },
+        "items[].group": {
+          "kind": "text",
+          "layer": "content"
+        },
         "heading": {
           "kind": "text",
           "layer": "content"
@@ -2239,5 +2725,129 @@
       "fontHeading",
       "fontBody"
     ]
+  },
+  "site": {
+    "fields": {
+      "site.title": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.description": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.nav[].label": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.menuLinks[].label": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.menuLabel": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.closeLabel": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.notFound.title": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.notFound.message": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.notFound.homeLabel": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.logo.alt": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.image.alt": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "tenant.pages[].title": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "tenant.pages[].seo.description": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "tenant.pages[].seo.image.alt": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.brandName": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.tagline": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.quickLinks[].label": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.logo.alt": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.restrictedLink.label": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.linksHeading": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.socialHeading": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.rightsText": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.hours[].day": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.hours[].value": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.hoursHeading": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.about[]": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.location.heading": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.location.address": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.location.mapAlt": {
+        "kind": "text",
+        "layer": "content"
+      },
+      "site.footer.location.mapLinkLabel": {
+        "kind": "text",
+        "layer": "content"
+      }
+    }
   }
 }

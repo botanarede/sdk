@@ -25,6 +25,7 @@ import type {
 } from "./component-contract.js";
 import type { ComponentRegistry, ContractMap } from "./component-registry.js";
 import { createRegistry } from "./component-registry.js";
+import { SITE_TEXT_FIELDS } from "./site-fields.js";
 import { V1_COMPONENT_CONTRACTS } from "./v1-contracts.js";
 
 /** A JSON Schema document. The registry's configuration schemas are objects. */
@@ -61,6 +62,8 @@ export interface RegistryDesignManifest {
   readonly version: string;
   readonly components: Readonly<Record<string, ComponentDesignManifest>>;
   readonly theme: ThemeDesignManifest;
+  /** Text annotations of the site document by document path, beside the section props the components describe. */
+  readonly site: { readonly fields: Readonly<Record<string, FieldAnnotation>> };
 }
 
 class UnsupportedSchemaNode extends Error {}
@@ -280,5 +283,6 @@ export function describeRegistry(
       fields: Object.freeze({ ...THEME_FIELD_CLASSES }),
       tokenNames: Object.freeze([...THEME_TOKEN_NAMES]),
     }),
+    site: Object.freeze({ fields: SITE_TEXT_FIELDS }),
   });
 }

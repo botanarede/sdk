@@ -68,6 +68,16 @@ export default defineConfig([
     },
   },
   {
+    // Agent tool definitions: contracts only. Imports only zod.
+    entry: { "agent-tools/index": "src/agent-tools/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // The default text catalogue and the document text functions: framework-free.
     entry: { "text/index": "src/text/entry.ts" },
     format: "esm",

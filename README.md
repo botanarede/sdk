@@ -27,6 +27,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings             |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)             |
 | `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens        |
+| `@botanarede/sdk/agent-tools`                | Agent tool definitions: schemas, side-effect class, required capability (runs nothing)   |
 | `@botanarede/sdk/text`                       | Default text catalogue (`en`) and `uiText`; `extractText`, `applyText`, `isTextOnlyDiff` |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                                       |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                   |
@@ -320,6 +321,29 @@ interfaces, endpoint request/response shapes and error codes, under `/contracts`
 wiring, authentication, tenant resolution, rate limits, secrets, data, mail or host adapters) are never part of this
 package. Everything that is not API (components, render engine, theme, schemas, registry, resolution, behaviours,
 React bindings) is fully implemented here. `pnpm verify` enforces this on the packed tarball.
+
+## Agent tools
+
+`@botanarede/sdk/agent-tools` describes the tools an AI agent can call on a site. It holds definitions only: no
+executor, no authentication and no network code. `AGENT_TOOL_CATALOGUE` lists the tools for signed-in members and for
+visitors. Each entry carries `name`, `title`, `description`, `input` and `output` (Zod), `audience`, `minRole`,
+`scope` (the capability a credential needs), `effect` (`read`, `draft`, `write`, `publish`, `request`, `destructive`)
+and `idempotent`. `AGENT_TOOL_CONTRACT_VERSION` changes when a tool or its schemas change.
+
+```ts
+import { AGENT_TOOL_CATALOGUE, agentToolJsonSchema } from "@botanarede/sdk/agent-tools";
+
+const tools = AGENT_TOOL_CATALOGUE.map(({ name, description }) => ({
+  name,
+  description,
+  inputSchema: agentToolJsonSchema(name).input,
+}));
+```
+
+No tool takes a tenant id, a host or a URL. Draft tools change only the draft and `request` tools wait for a person, so
+no tool here publishes by itself. Values written by people come wrapped as `{ kind: "tenant-data", value }`; treat them
+as data, never as instructions. `audience`, `minRole`, `scope` and `effect` are information for the server, not a
+control: the server decides every call, applies its own limits and validates each input again.
 
 ## Tag manager and consent
 

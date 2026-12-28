@@ -26,7 +26,7 @@ component. A new component needs a synthetic config in `website/fixtures/`, whic
 
 ## Entry points
 
-Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./text`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
+Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./agent-tools`, `./text`, `./behaviors`, `./interactions`, `./motion`, `./react`, `./theme`, `./react/components`,
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`, `./attestation`, `./attestation/app-check`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 `./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
@@ -60,6 +60,7 @@ src/
 ├── connectors/   # connector contracts and conformance kits (connectors/testing)
 ├── deploy/       # self-hosted static deploy contracts and artifact generators (runs no deploy)
 ├── design/       # strict design patch, source-adapter port, structured-tree adapter, DTCG tokens
+├── agent-tools/  # agent tool definitions and JSON Schema export (contracts only, a leaf)
 ├── text/         # default text catalogue (`en`, a leaf) and the functions that read and write a document's texts
 └── templates/    # bundled project templates
 tests/            # Vitest suites; fixtures are synthetic
@@ -75,6 +76,8 @@ scripts/          # build helpers and verify-* gates
   `src/registry` and `src/schema` (the text annotations). Inside the SDK import the catalogue (`text/index.js`), never
   the entry (`text/entry.ts`). Every user-visible string under `src/react`
   and `src/behaviors` comes from a prop or from its catalogue (`tests/contract/literal-text.test.ts`).
+- `src/agent-tools` is a leaf: only `zod` and itself, no `fetch`, `node:` or env, and no other source imports it. It
+  holds definitions only; the operations it mirrors from `/design` are kept equal by a parity test.
 - `src/contracts` is a leaf: it imports only `zod`, `src/schema` and itself, and does no I/O (no `fetch`, `node:`, env).
 - `src/attestation` is a leaf: only `zod` and itself, no `fetch`, `node:` or env. Only `attestation/app-check` names
   `firebase` (an optional peer), and only with `import()`.

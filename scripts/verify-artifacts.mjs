@@ -8,6 +8,7 @@ const EXPECTED_EXPORTS = {
   "./contracts": { types: "./dist/contracts/index.d.ts", import: "./dist/contracts/index.mjs" },
   "./deploy": { types: "./dist/deploy/index.d.ts", import: "./dist/deploy/index.mjs" },
   "./design": { types: "./dist/design/index.d.ts", import: "./dist/design/index.mjs" },
+  "./agent-tools": { types: "./dist/agent-tools/index.d.ts", import: "./dist/agent-tools/index.mjs" },
   "./text": { types: "./dist/text/index.d.ts", import: "./dist/text/index.mjs" },
   "./behaviors": { types: "./dist/behaviors/index.d.ts", import: "./dist/behaviors/index.mjs" },
   "./interactions": { types: "./dist/interactions/index.d.ts", import: "./dist/interactions/index.mjs" },

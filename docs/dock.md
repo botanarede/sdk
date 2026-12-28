@@ -33,6 +33,19 @@ An `endpoint` field is a choice among the supplied ids, with no free text input.
 
 The draft is checked with `parseConnectorConfig()` from `@botanarede/sdk/connectors` for shape only.
 
+## Dependent options
+
+When the options of one field depend on another (the models of an endpoint), pass `onFieldChange(fieldKey, value)` to
+`DockConfigure` or `DockSettingsForm`. It is called when the user changes a `select` or `endpoint` field, never for a
+write-only field. The host answers with new data for the dependent field: its `endpointOptions`, or the `options` of a
+`select` field, replaced in one step. A typed or chosen value that is no longer among the options is cleared, and one
+that still is stays. A clear does not call `onFieldChange` again.
+
+## Field errors
+
+The `TextInput` and `Select` slots receive `aria-invalid` and `aria-describedby`, which points at the error text. A host
+slot must pass both to its focusable control.
+
 ## React
 
 ```tsx
@@ -54,4 +67,5 @@ through `data-dock-part="secret-input"`, so that no slot can show what was typed
 
 `createDockSettingsForm()` returns the form model, `toDockSettingsSubmit(model, draft)` returns the submit event or
 the errors (a field and a code, never a value), and `createDockConfigureFlow()` holds the step, the chosen connector and
-the draft for another adapter to bind.
+the draft for another adapter to bind. Such an adapter gives `onFieldChange` to `createDockConfigureFlow()`, passes the
+built field as the third argument of `setValue()` and calls `reconcile(model)` after each new model.

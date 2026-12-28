@@ -206,7 +206,13 @@ export interface DockConfigureFlow {
   select(selected: string): void;
   /** Every step after `connector` needs a chosen connector. */
   goTo(step: DockConfigureStep): void;
-  setValue(key: string, value: string): void;
+  /** Pass the built `field` to have `onFieldChange` called for a change of an option field. */
+  setValue(key: string, value: string, field?: DockSettingsField): void;
+  /**
+   * Call after the host supplies a new model: clears each typed or chosen value that is no longer among the options of
+   * its field. Clearing is not reported through `onFieldChange`.
+   */
+  reconcile(model: DockSettingsFormModel): void;
   /**
    * Returns the event to hand to the host and drops the typed secrets, or `null` after recording the errors and
    * moving to the first step that has one.
@@ -214,7 +220,12 @@ export interface DockConfigureFlow {
   submit(model: DockSettingsFormModel): DockSettingsSubmitEvent | null;
 }
 
-export function createDockConfigureFlow(initial: { readonly selected?: string } = {}): DockConfigureFlow {
+/** Called with the new value of a `select` or `endpoint` field. Never called for a write-only field. */
+export type DockFieldChangeListener = (fieldKey: string, value: string) => void;
+
+export function createDockConfigureFlow(
+  initial: { readonly selected?: string; readonly onFieldChange?: DockFieldChangeListener } = {},
+): DockConfigureFlow {
   let state: DockConfigureState = { step: "connector", selected: initial.selected ?? null, draft: {}, errors: [] };
   const listeners = new Set<(state: DockConfigureState) => void>();
 
@@ -237,10 +248,28 @@ export function createDockConfigureFlow(initial: { readonly selected?: string } 
     goTo(step) {
       if (step !== state.step && (step === "connector" || state.selected !== null)) emit({ step });
     },
-    setValue(key, value) {
+    setValue(key, value, field) {
+      const changed =
+        field?.options !== undefined &&
+        !field.secret &&
+        value !== (Object.hasOwn(state.draft, key) ? state.draft[key] : field.value);
       emit({
         draft: { ...state.draft, [key]: value },
         errors: state.errors.filter((error) => !error.field.endsWith(`.${key}`)),
+      });
+      if (changed) initial.onFieldChange?.(key, value);
+    },
+    reconcile(model) {
+      const stale = [...model.settings, ...model.credentials].filter((field) => {
+        if (!field.options || field.secret || !Object.hasOwn(state.draft, field.key)) return false;
+        const value = state.draft[field.key];
+        return value !== "" && !field.options.some((option) => option.value === value);
+      });
+      if (stale.length === 0) return;
+      const cleared = new Set(stale.map((field) => field.key));
+      emit({
+        draft: { ...state.draft, ...Object.fromEntries(stale.map((field) => [field.key, ""])) },
+        errors: state.errors.filter((error) => !cleared.has(error.field.slice(error.field.indexOf(".") + 1))),
       });
     },
     submit(model) {

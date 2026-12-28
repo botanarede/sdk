@@ -102,6 +102,84 @@ describe("DockSettingsForm", () => {
   });
 });
 
+const dependent = (models: string[]): DockConnector => ({
+  ...STUDIO,
+  fields: {
+    settings: [
+      ...STUDIO.fields.settings,
+      { key: "model", label: "Model", type: "select", required: true, options: models },
+      { key: "note", label: "Note", type: "text", required: true },
+    ],
+    credentials: [],
+  },
+});
+
+describe("dependent options", () => {
+  it.each(["DockSettingsForm", "DockConfigure"])("%s follows the host's new options", (name) => {
+    const onFieldChange = vi.fn();
+    const element = (models: string[]) =>
+      name === "DockConfigure" ? (
+        <DockConfigure connectors={[dependent(models)]} onEvent={vi.fn()} onFieldChange={onFieldChange} />
+      ) : (
+        <DockSettingsForm
+          model={createDockSettingsForm(dependent(models))}
+          onEvent={vi.fn()}
+          onFieldChange={onFieldChange}
+        />
+      );
+    const view = render(element(["a", "b"]));
+    if (name === "DockConfigure") fireEvent.click(button("Next"));
+
+    type("Model", "b");
+    onFieldChange.mockClear();
+    type("Endpoint", "primary");
+    expect(onFieldChange.mock.calls).toEqual([["endpoint", "primary"]]);
+
+    view.rerender(element(["b", "c"]));
+    expect(input("Model").value).toBe("b");
+    view.rerender(element(["c"]));
+    expect(input("Model").value).toBe("");
+    // A cleared value does not come back with its option.
+    view.rerender(element(["b", "c"]));
+    expect(input("Model").value).toBe("");
+    expect(onFieldChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("field errors", () => {
+  it("links every input to its error text", () => {
+    render(<DockSettingsForm model={createDockSettingsForm(dependent(["a"]))} onEvent={vi.fn()} />);
+    const fields = ["Endpoint", "Model", "Note"];
+    for (const label of fields) expect(input(label).hasAttribute("aria-invalid")).toBe(false);
+
+    fireEvent.click(button("Save"));
+    for (const label of fields) {
+      expect(input(label).getAttribute("aria-invalid")).toBe("true");
+      const error = document.getElementById(input(label).getAttribute("aria-describedby")!);
+      expect(error?.textContent).toBe("Required");
+      expect(input(label).closest("[data-dock-part=field]")?.contains(error)).toBe(true);
+    }
+  });
+
+  it("hands both attributes to host slots", () => {
+    const seen: Record<string, unknown> = {};
+    const slot = (props: { name?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => {
+      seen[props.name!] = [props["aria-invalid"], typeof props["aria-describedby"]];
+      return null;
+    };
+    render(
+      <DockSettingsForm
+        model={createDockSettingsForm(dependent(["a"]))}
+        onEvent={vi.fn()}
+        slots={{ Select: slot, TextInput: slot }}
+      />,
+    );
+
+    fireEvent.click(button("Save"));
+    expect(seen).toEqual({ endpoint: [true, "string"], model: [true, "string"], note: [true, "string"] });
+  });
+});
+
 describe("DockConfigure", () => {
   it("runs Connector, Settings, Credentials and Test in order", () => {
     const events: DockSettingsEvent[] = [];

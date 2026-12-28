@@ -15,6 +15,7 @@ export type {
   DockConfigureStep,
   DockConnector,
   DockEndpointOption,
+  DockFieldChangeListener,
   DockSecretStatus,
   DockSettingsDraft,
   DockSettingsEvent,

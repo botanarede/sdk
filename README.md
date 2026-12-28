@@ -26,7 +26,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)                 |
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings            |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)            |
-| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port and structured-tree adapter                    |
+| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens       |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                                      |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                  |
 | `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow              |
@@ -238,6 +238,13 @@ generated from this manifest, so tooling reads the registry without importing Zo
 
 The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
 `lossy` and `refused` fidelity arrays, and any refusal returns no patch.
+
+The token list holds the colour tokens (stored in `site.colors`) and `fontHeading` and `fontBody` (stored in
+`site.theme.fonts.heading` and `.body`; the value is a comma-separated stack such as `Open Sans, sans-serif`). A host
+that applies `theme.setToken` routes each token to its place. `exportDesignTokens(patch)` writes those operations as
+DTCG `.tokens.json` text under one `theme` group, with colour values that are not hex kept under `$extensions`;
+`importDesignTokens(document)` reads it back into a patch. Import reads only listed names, follows aliases up to a
+depth cap, refuses cycles and never returns a partial patch. Other DTCG types are not translated.
 
 Font files and background images reach the engine through the optional `RenderInput.assets`: bytes at
 content-addressed paths `/_cms/assets/<sha256>.<woff2|png|jpg|webp>`, written as `immutable` release files. The

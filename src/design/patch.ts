@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SURFACE_COLOR_KEYS } from "../schema/site-document.js";
+import { FONT_TOKEN_NAMES, FontStackSchema, THEME_TOKEN_NAMES } from "../schema/site-document.js";
 import { isPlainCssValue, isSafeHref } from "../schema/design-values.js";
 
 /** Integer version of the design-source adapter contract. */
@@ -9,7 +9,7 @@ export const DESIGN_SOURCE_CONTRACT_VERSION = 1;
 export const DESIGN_PATCH_OPERATION_NAMES = ["theme.setToken", "section.setProps"] as const;
 
 /** The closed token-name list of the current design manifest. */
-export const DESIGN_TOKEN_NAMES = SURFACE_COLOR_KEYS;
+export const DESIGN_TOKEN_NAMES = THEME_TOKEN_NAMES;
 
 export const MAX_DESIGN_PATCH_OPERATIONS = 100;
 export const MAX_DESIGN_VALUE_DEPTH = 8;
@@ -31,6 +31,7 @@ export const DESIGN_PROBLEM_CODES = [
   "UNKNOWN_COMPONENT",
   "UNKNOWN_TOKEN",
   "INVALID_TOKEN_VALUE",
+  "CIRCULAR_ALIAS",
   "UNDECLARED_PROP",
   "INVALID_PROP",
   "INVALID_HREF",
@@ -55,10 +56,21 @@ export interface DesignProblem {
 export type DesignTokenName = (typeof DESIGN_TOKEN_NAMES)[number];
 
 export const DesignTokenNameSchema = z.enum(DESIGN_TOKEN_NAMES);
+/** The value of a colour token. */
 export const DesignTokenValueSchema = z
   .string()
   .max(64)
   .refine(isPlainCssValue, "Token value must be a plain CSS value");
+
+/** True for a font token: its value is a comma-separated family stack, e.g. `Open Sans, sans-serif`. */
+export function isFontTokenName(token: string): boolean {
+  return (FONT_TOKEN_NAMES as readonly string[]).includes(token);
+}
+
+/** The family names of a font token value. */
+export function fontStackOf(value: string): string[] {
+  return value.split(",").map((family) => family.trim());
+}
 
 const IdentifierSchema = z.string().min(1).max(MAX_DESIGN_IDENTIFIER_LENGTH);
 
@@ -258,9 +270,22 @@ export const ThemeSetTokenOperationSchema = z
   .object({
     op: z.literal("theme.setToken"),
     token: DesignTokenNameSchema,
-    value: DesignTokenValueSchema,
+    value: z.string(),
   })
-  .strict();
+  .strict()
+  .superRefine((operation, context) => {
+    const valid = isFontTokenName(operation.token)
+      ? FontStackSchema.safeParse(fontStackOf(operation.value)).success
+      : DesignTokenValueSchema.safeParse(operation.value).success;
+    if (!valid) {
+      context.addIssue({
+        code: "custom",
+        message: "INVALID_TOKEN_VALUE: the value does not fit this token",
+        path: ["value"],
+        params: { reason: "INVALID_TOKEN_VALUE" },
+      });
+    }
+  });
 
 export const SectionSetPropsOperationSchema = z
   .object({

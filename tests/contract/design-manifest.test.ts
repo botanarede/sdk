@@ -70,7 +70,7 @@ describe("design manifest", () => {
     for (const field of Object.keys(THEME_FIELD_CLASSES) as (keyof typeof THEME_FIELD_CLASSES)[]) {
       expect(manifest.theme.fields[field]).toBe(THEME_FIELD_CLASSES[field]);
     }
-    expect(manifest.theme.tokenNames).toEqual([...SURFACE_COLOR_KEYS]);
+    expect(manifest.theme.tokenNames).toEqual([...SURFACE_COLOR_KEYS, "fontHeading", "fontBody"]);
   });
 });
 

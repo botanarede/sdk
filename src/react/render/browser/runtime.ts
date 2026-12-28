@@ -16,7 +16,7 @@ import { readDataFile } from "../../../render/browser/data-file.js";
 import { refreshBindings } from "../../../render/browser/data-refresh.js";
 import { refreshText } from "../../../render/browser/text-refresh.js";
 import { pageApi } from "../../../render/browser/page-api.js";
-import { setUiTextOverrides } from "../../../text/index.js";
+import { setUiTextOverrides } from "../../../text/ambient.js";
 
 const node = document.getElementById("__cms_data");
 if (node?.textContent) {

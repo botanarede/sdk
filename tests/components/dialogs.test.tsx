@@ -53,6 +53,32 @@ const components: readonly [string, () => ReturnType<typeof createElement>, stri
   ["MenuDisplay", () => createElement(MenuDisplay, { ...base, pages, fullscreenLabel: "Fullscreen" }), "Fullscreen"],
 ];
 
+describe("menu sheet with several locales", () => {
+  it("lists the language links after the menu, the current one marked", () => {
+    render(
+      createElement(SiteHeader, {
+        title: "Site",
+        nav: [{ label: "Home", href: "/" }],
+        menuLinks: [],
+        menuLabel: "Menu",
+        closeLabel: "Close menu",
+        languages: [
+          { code: "en", label: "English", href: "/", current: true },
+          { code: "de", label: "Deutsch", href: "/de" },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const links = [...document.querySelectorAll("dialog.site-sheet nav.site-languages a")];
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["English", "/"],
+      ["Deutsch", "/de"],
+    ]);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual(["true", null]);
+    expect(document.querySelector("dialog.site-sheet")!.lastElementChild!.className).toBe("site-languages");
+  });
+});
+
 describe("closed server output", () => {
   it.each(components)("%s renders no <dialog> and no dialog content", (_name, make) => {
     const html = renderToStaticMarkup(make());

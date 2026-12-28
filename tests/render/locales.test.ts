@@ -1,7 +1,12 @@
 /** Two synthetic locales: routes, head, sitemap, text files, the switcher and the schema refusals. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MenuList } from "../../src/react/components/menu-list.js";
+import { localizeDocument } from "../../src/react/render/locales.js";
 import { renderPage, renderRelease, type RenderReleaseResult } from "../../src/react/render/index.js";
+import * as textEntry from "../../src/text/entry.js";
 import { refreshText } from "../../src/render/browser/text-refresh.js";
 import type { SitePayload } from "../../src/render/site-payload.js";
 import { SiteDocumentSchema } from "../../src/schema/site-document.js";
@@ -55,6 +60,14 @@ const textOf = (result: Extract<RenderReleaseResult, { ok: true }>, path: string
 
 const payloadOf = (html: string): SitePayload =>
   JSON.parse(/<script type="application\/json" id="__cms_data">(.*?)<\/script>/s.exec(html)![1]!) as SitePayload;
+
+const base = { sectionId: "menu", dispatch: async () => ({ ok: true }) as never };
+
+describe("public text entry", () => {
+  it("does not export the engine's override setter", () => {
+    expect(Object.keys(textEntry)).not.toContain("setUiTextOverrides");
+  });
+});
 
 describe("one locale", () => {
   it("renders the same bytes with a one-entry list, and no report", () => {
@@ -202,6 +215,32 @@ describe("formatting and menu order", () => {
     expect(german.indexOf("Zapfel")).toBeLessThan(german.indexOf("Brot"));
   });
 
+  it("sorts bound rows of a translated page as the default page does", () => {
+    // German sorts "Ö" next to "O"; Swedish sorts it after "Z".
+    const rows = [
+      { id: "z", name: "Zebra" },
+      { id: "o", name: "Öl" },
+    ];
+    for (const [props, first] of [
+      [{}, "Öl"],
+      [{ sortLocale: "sv" }, "Zebra"],
+    ] as const) {
+      const source = structuredClone(document);
+      source.site.locales = [{ code: "en" }, { code: "sv" }];
+      source.tenant.pages[0].sections[1].props = { ...props };
+      delete source.translations;
+      const parsed = SiteDocumentSchema.parse(source);
+      for (const view of [parsed, localizeDocument(parsed, { code: "sv" }).document]) {
+        const bound = view.tenant.pages[0]!.sections[1]!.props as Record<string, unknown>;
+        const html = renderToStaticMarkup(
+          createElement(MenuList, { ...base, ...bound, __data: structuredClone(rows) } as never),
+        );
+        expect(html.indexOf(first)).toBeGreaterThan(0);
+        expect(html.indexOf(first)).toBeLessThan(html.indexOf(first === "Öl" ? "Zebra" : "Öl"));
+      }
+    }
+  });
+
   it("sets dir only for the locale that names one", () => {
     expect(german).toContain('<html lang="de" dir="rtl"');
     expect(plain).not.toContain(" dir=");
@@ -215,6 +254,16 @@ describe("refusals", () => {
     const result = SiteDocumentSchema.safeParse(document);
     return result.success ? [] : result.error.issues.map((issue) => issue.path.join("."));
   };
+
+  it("reads a translation key in any spelling of its locale, once", () => {
+    const document = twoLocales();
+    const texts = document.translations[CODE];
+    document.translations = { "pt-br": texts };
+    expect(SiteDocumentSchema.parse(document).translations).toEqual({ [CODE]: texts });
+    document.translations = { "pt-br": texts, [CODE]: texts };
+    const result = SiteDocumentSchema.safeParse(document);
+    expect(result.error?.issues.map((issue) => issue.message)).toContain(`Duplicate translation locale: ${CODE}`);
+  });
 
   it.each([
     ["an invalid code", (d: any) => (d.site.locales[1].code = "not a tag"), "site.locales.1.code"],

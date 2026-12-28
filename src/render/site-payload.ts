@@ -58,6 +58,8 @@ export interface SitePayload {
   readonly plan?: ResolutionPlan;
   readonly tenant?: TenantConfiguration;
   readonly dataRevision: number;
+  /** Revision of the text release the page was rendered with; absent at 0, so the bytes stay as before. */
+  readonly textRevision?: number;
   /** `YYYY-MM-DD` in the site's time zone at `builtAt`: the day the inlined `"@today"` snapshot was taken. */
   readonly snapshotDay: string;
   readonly bindings: readonly PayloadBinding[];

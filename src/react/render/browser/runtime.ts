@@ -1,10 +1,10 @@
 /**
  * Browser runtime of a rendered release: one content-hashed bundle per engine version
  * (`/_cms/static/runtime.<hash>.js`), shared by every page and tenant. It hydrates `document` with the same tree the
- * engine rendered (`SiteDocument`), then refreshes the bound sections from the release's own data files.
+ * engine rendered (`SiteDocument`), then refreshes the bound sections and the texts from the release's own files.
  *
  * Forms use the SDK browser client (same-origin `/api`) only when the payload names the API's headers
- * (`page-api.ts`); otherwise they make no API call. The data refresh sends no tenant header, no attestation and no API
+ * (`page-api.ts`); otherwise they make no API call. The data and text refreshes send no tenant header, no attestation and no API
  * call (`data-file.ts`).
  */
 import { createElement } from "react";
@@ -14,14 +14,16 @@ import { SiteDocument } from "../site-app.js";
 import type { SectionData, SitePayload } from "../../../render/site-payload.js";
 import { readDataFile } from "../../../render/browser/data-file.js";
 import { refreshBindings } from "../../../render/browser/data-refresh.js";
+import { refreshText } from "../../../render/browser/text-refresh.js";
 import { pageApi } from "../../../render/browser/page-api.js";
 
 const node = document.getElementById("__cms_data");
 if (node?.textContent) {
   const payload = JSON.parse(node.textContent) as SitePayload;
   const api = pageApi(payload, location);
-  const onReady = (update: (data: SectionData) => void) => {
+  const onReady = (update: (data: SectionData) => void, updateTexts: (next: SitePayload) => void) => {
     void refreshBindings(payload, update, { read: readDataFile, now: () => new Date() });
+    void refreshText(payload, updateTexts, { read: readDataFile });
   };
   // The bundle inlines react-markdown, so the browser renders Markdown exactly as the server did.
   const renderMarkdown = (markdown: string) => createElement(Markdown, { children: markdown });

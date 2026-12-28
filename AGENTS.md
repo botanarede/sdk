@@ -79,7 +79,8 @@ scripts/          # build helpers and verify-* gates
 - `src/attestation` is a leaf: only `zod` and itself, no `fetch`, `node:` or env. Only `attestation/app-check` names
   `firebase` (an optional peer), and only with `import()`.
 - The render engine (`src/react/render`) and the release helpers (`src/render`) are pure: no port, no `fetch` (one named
-  data-file reader in `src/render/browser` excepted), no `node:` built-in, no environment read.
+  data-file reader in `src/render/browser` excepted; it reads only the release's data and text files), no `node:`
+  built-in, no environment read.
 
 ## API rule (absolute)
 

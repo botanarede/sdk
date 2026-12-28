@@ -543,17 +543,30 @@ describe("documents without the new fields", () => {
     return digestOf([...files2, { path: "/cms-release.json", sha256: sha256Hex(manifestBytes) }]);
   }
 
+  it("every file but the text file and the manifest keeps its bytes", () => {
+    const pageDigest = (name: "tenant-a" | "tenant-b") =>
+      digestOf(
+        rendered(inputFor(name, { cspOrigins: CSP_ORIGINS_PRE_SPLIT })).files.filter(
+          (file) => !file.path.startsWith("/_cms/text/") && file.path !== "/cms-release.json",
+        ),
+      );
+    expect(pageDigest("tenant-a")).toBe("1ac66585e211c683b7160bcf338f50d3dcc55963840aba1743cece5224974e7e");
+    expect(pageDigest("tenant-b")).toBe("b1abca913a37d6e15aaa0499f0d123fd9f54b8e0a22ce7696bab5d812f6ab9d2");
+  });
+
   it("the files and manifest keep the accepted bytes except the inline body font stack and the current-page marker", () => {
     const csp = CSP_ORIGINS_PRE_SPLIT;
     expect(digestBeforeBodyFont(inputFor("tenant-a", { cspOrigins: csp }))).toBe(
       // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`, after
       // every page gained its page id attribute, the chrome its part hooks and the manifest its theme CSS contract.
-      "894c3ce9e353f9167aaf2143fff817bea5d9685f0b5c1aa1409b55094273d7c2",
+      // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+      "58f06a98dc218d81bce0a34d6512d92354a2b45dde9917fafcc4b9a815dcfd11",
     );
     expect(digestBeforeBodyFont(inputFor("tenant-b", { cspOrigins: csp }))).toBe(
       // Re-taken after the theme CSS moved to the shared file, the page id attribute landed and the manifest gained
       // the theme CSS contract.
-      "ae53a6e0b4eb765e3b97bfd0a01075492afde289d140e4da0ff4355032804c40",
+      // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+      "a4b1b4b8c683134015522010fded14b30479a60db40b36fbef8909720cb03735",
     );
     // The hello-world template (no theme), digest taken with the same synthetic engine files and identity.
     const helloWorld = JSON.parse(readFileSync(join(__dirname, "../../src/templates/hello-world.json"), "utf8"));
@@ -572,7 +585,8 @@ describe("documents without the new fields", () => {
         identity: { tenantId: "hello-world", revision: 7, configRevision: CONFIG_REVISION, kind: "full" },
       }),
     );
-    expect(helloDigest).toBe("594f10d924f74f09e12a078fe886e5efa2e9f5c8bdbc537f786e3570b63a7992");
+    // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+    expect(helloDigest).toBe("8fdcf0a06aafcf19cdf5c0001c90242ab7d56557f09c6f47793037c55ecf06d6");
     // And the change itself is real: the section markup carries the token.
     const home = text(rendered(inputFor("tenant-a")).byPath.get("/index.html")!.content);
     expect(home).toContain(`var(--cms-font-body, ${BODY_FONT_STACK})`);

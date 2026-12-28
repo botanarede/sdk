@@ -8,20 +8,13 @@
  * named by its `id`, else by a value that is not text (`href`, image `src`, ...), else by `#<index>`; so reordering a
  * list of links keeps its keys, and a key never depends on a text.
  */
-import { z } from "zod";
+import { TextCatalogueSchema, type TextCatalogue } from "../schema/text-catalogue.js";
 import type { SiteDocument } from "../schema/site-document.js";
 import { SITE_TEXT_FIELDS } from "../registry/site-fields.js";
 import { V1_COMPONENT_CONTRACTS } from "../registry/v1-contracts.js";
 import { DEFAULT_TEXT_CATALOGUE } from "./index.js";
 
-export { SITE_TEXT_FIELDS };
-
-const KEY_PATTERN = /^(?:site\.|page:|ui\.)[A-Za-z0-9_.~%:@#/[\]-]*$/;
-const MAX_KEY_LENGTH = 1024;
-
-export const TextCatalogueSchema = z.record(z.string().max(MAX_KEY_LENGTH).regex(KEY_PATTERN), z.string());
-
-export type TextCatalogue = z.infer<typeof TextCatalogueSchema>;
+export { SITE_TEXT_FIELDS, TextCatalogueSchema, type TextCatalogue };
 
 export interface IgnoredText {
   readonly key: string;

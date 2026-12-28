@@ -86,7 +86,8 @@ describe("API header names as an engine input", () => {
       // Re-taken after the theme CSS moved to the shared `/_cms/theme.css` file.
       // Re-taken after every page gained its page id attribute, the chrome its part hooks and the manifest
       // its theme CSS contract.
-      "74ca4678eee0a7f286e9f1f68a189b81e94898732521b9ca13e9210d6671a394",
+      // Re-taken because the release gained the text file `/_cms/text/<locale>.json`, its manifest entry and header rule.
+      "fc66780ee318c6205d9ae6a3b146acb2b35e31ecf1662513bbf473f41714c58e",
     );
   });
 

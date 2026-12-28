@@ -9,8 +9,12 @@
  * upstreams from its own configuration.
  */
 import { z } from "zod";
+import { PUBLISHED_TEXT_PATH_PATTERN, TextLocaleSchema } from "./published-text.js";
 
-/** How a host caches a file. `data` is a bound public data file (`/_cms/data/<bindingKey>.json`). */
+/**
+ * How a host caches a file. `data` is a public file that changes without a page release: a bound data file
+ * (`/_cms/data/<bindingKey>.json`) or a text file (`/_cms/text/<locale>.json`).
+ */
 export const RELEASE_CACHE_CLASSES = ["page", "immutable", "no-cache", "data"] as const;
 export const ReleaseCacheClassSchema = z.enum(RELEASE_CACHE_CLASSES);
 export type ReleaseCacheClass = z.infer<typeof ReleaseCacheClassSchema>;
@@ -65,6 +69,12 @@ export const ReleaseDataEntrySchema = z.object({
 });
 export type ReleaseDataEntry = z.infer<typeof ReleaseDataEntrySchema>;
 
+export const ReleaseTextEntrySchema = z.object({
+  locale: TextLocaleSchema,
+  path: z.string().regex(PUBLISHED_TEXT_PATH_PATTERN),
+});
+export type ReleaseTextEntry = z.infer<typeof ReleaseTextEntrySchema>;
+
 export const ReleaseManifestSchema = z
   .object({
     schema: z.literal(4),
@@ -81,6 +91,8 @@ export const ReleaseManifestSchema = z
         kind: z.enum(["full", "logo-only"]),
         builtAt: z.string().datetime(),
         dataRevision: z.number().int().nonnegative(),
+        /** Revision of the text release the pages were rendered with; absent reads as 0. */
+        textRevision: z.number().int().nonnegative().optional(),
       })
       .passthrough(),
     site: z.object({ origin: z.string().url() }).passthrough(),
@@ -96,6 +108,7 @@ export const ReleaseManifestSchema = z
     /** CSP source expressions (`sha256-<base64>`) of every executable inline script in the release. */
     inlineScriptHashes: z.array(z.string().regex(/^sha256-[A-Za-z0-9+/]+={0,2}$/)),
     data: z.array(ReleaseDataEntrySchema).optional(),
+    text: z.array(ReleaseTextEntrySchema).optional(),
   })
   .passthrough();
 export type ReleaseManifest = z.infer<typeof ReleaseManifestSchema>;

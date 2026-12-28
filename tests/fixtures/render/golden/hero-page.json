@@ -2,6 +2,7 @@
   "files": {
     "/404.html": "678e391d4e4443296164b9353f3bf76cc17308120dee13fd3d571b2334747dea",
     "/_cms/static/runtime.20254f270996e29b.js": "20254f270996e29b8425f0465a72c04f8d95ff815b3ff2065d2631d8a8e32a5e",
+    "/_cms/text/en-GB.json": "e465e40224c21fd81ee8ae4be0627204418f3a01c333333c6fa40ad4b3c7f203",
     "/_cms/theme.css": "05fa696bb3d8266404544cc83dbd0908db9e8602c02da09ba62072b0e84762dd",
     "/contact.html": "3ee9c78f34e341ddc3c6e0b98e67b445b74addc5b908f0cc19310fcd9b253de2",
     "/icon.svg": "fb91f9a03c202c5f160eef644da6f2f704b19ac5c5f8b4c124e1b0b485ad57a0",
@@ -11,7 +12,7 @@
     "/menu.html": "8652f0e2bbb64d99a24cf1e9e0bedbbaa2571445feffd538f8f854755ea2b1f4",
     "/robots.txt": "8a45767137df3216eb261a8a2d3b9241eadda1d13ae2d136d1d6c44c0737a4c9",
     "/sitemap.xml": "a7b33e54e215002abb9774098efb57b12878890c38ab68b74ed2225bfcedb903",
-    "/cms-release.json": "755461e0d025d879651891bb982760c410213b60388908a16cd221fbb1d66aa4"
+    "/cms-release.json": "76b785807504dd7610f568f2e61027b86c2aa50d6794a0474820ee80f1fec34c"
   },
   "manifest": {
     "schema": 4,
@@ -41,6 +42,12 @@
         "bytes": 24,
         "type": "text/javascript; charset=utf-8",
         "cache": "immutable"
+      },
+      "/_cms/text/en-GB.json": {
+        "sha256": "e465e40224c21fd81ee8ae4be0627204418f3a01c333333c6fa40ad4b3c7f203",
+        "bytes": 8317,
+        "type": "application/json",
+        "cache": "data"
       },
       "/_cms/theme.css": {
         "sha256": "05fa696bb3d8266404544cc83dbd0908db9e8602c02da09ba62072b0e84762dd",
@@ -145,6 +152,11 @@
         "noindex": true
       },
       {
+        "match": "/_cms/text/**",
+        "cache": "data",
+        "noindex": true
+      },
+      {
         "match": "/cms-release.json",
         "cache": "no-cache",
         "noindex": true
@@ -168,6 +180,12 @@
     ],
     "inlineScriptHashes": [
       "sha256-YVHXOiMvT5LDGp/HJ+id6q/s9GJMagJ4LQu2EYlEZDQ="
+    ],
+    "text": [
+      {
+        "locale": "en-GB",
+        "path": "/_cms/text/en-GB.json"
+      }
     ]
   }
 }

@@ -30,8 +30,11 @@ export interface SiteDocumentProps {
   readonly payload: SitePayload;
   /** Browser: the SDK API client for forms. Server: a client that is never called (effects do not run in SSR). */
   readonly api: CmsApiClient;
-  /** Browser: called once after mount with a setter that replaces the bound data of sections. */
-  readonly onReady?: (update: (data: SectionData) => void) => void;
+  /**
+   * Browser: called once after mount with a setter that replaces the bound data of sections, and one that replaces the
+   * payload's texts (a newer text file).
+   */
+  readonly onReady?: (update: (data: SectionData) => void, updateTexts: (payload: SitePayload) => void) => void;
   /** The Markdown renderer (react-markdown defaults, no raw HTML) of `MarkdownPage` sections; the host supplies it. */
   readonly renderMarkdown?: (markdown: string) => ReactNode;
 }
@@ -146,11 +149,13 @@ function PageContent({
 /** The body children of a page, as the reference site's layout renders them. */
 export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocumentProps): ReactNode {
   const [data, setData] = useState<SectionData>({});
+  const [texts, setTexts] = useState<SitePayload>();
   useEffect(() => {
-    onReady?.((next) => setData((current) => ({ ...current, ...next })));
+    onReady?.((next) => setData((current) => ({ ...current, ...next })), setTexts);
   }, [onReady]);
-  const content = createElement(PageContent, { payload, api, data, renderMarkdown });
-  const { chrome } = payload;
+  const shown = texts ?? payload;
+  const content = createElement(PageContent, { payload: shown, api, data, renderMarkdown });
+  const { chrome } = shown;
   // The route page's own route (a not-found page has no plan): the same on the server and in the browser.
   const route = payload.plan?.route;
   const currentHref = [...chrome.nav, ...chrome.menuLinks].some((item) => item.href === route) ? route : undefined;

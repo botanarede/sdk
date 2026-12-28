@@ -3,7 +3,7 @@
  * list and the operation shapes equal to the design entry.
  */
 import { z } from "zod";
-import { IdentifierSchema, InputRecordSchema } from "./schemas.js";
+import { InputRecordSchema, SiteIdSchema } from "./schemas.js";
 
 export const AGENT_TOOL_TOKEN_NAMES = Object.freeze([
   "bg",
@@ -26,8 +26,8 @@ export const AGENT_TOOL_TOKEN_NAMES = Object.freeze([
 export const SectionSetPropsInputSchema = z
   .object({
     op: z.literal("section.setProps"),
-    pageId: IdentifierSchema,
-    sectionId: IdentifierSchema,
+    pageId: SiteIdSchema,
+    sectionId: SiteIdSchema,
     props: InputRecordSchema,
   })
   .strict();

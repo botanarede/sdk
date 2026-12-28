@@ -228,6 +228,15 @@ describe("text refresh", () => {
     expect(await refreshText(payload, update, { read: () => Promise.reject(new Error("offline")) })).toBe(false);
     expect(update).not.toHaveBeenCalled();
   });
+
+  it("resolves to false when applying throws on a malformed section list", async () => {
+    const { payload } = await hydrate(release(inputFor("tenant-a")).read("/index.html"));
+    const newer = { ...textFileOf(inputFor("tenant-a"), "en-GB"), textRevision: 1 };
+    const malformed = { ...payload, plan: { ...payload.plan!, slots: null } } as unknown as SitePayload;
+    const update = vi.fn();
+    await expect(refreshText(malformed, update, { read: async () => newer })).resolves.toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
 });
 
 describe("text file read", () => {

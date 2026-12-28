@@ -65,22 +65,22 @@ function withTexts(payload: SitePayload, catalogue: TextCatalogue): SitePayload 
   };
 }
 
+/** Never rejects: resolves to `false` when the file is not applied, whatever the cause. */
 export async function refreshText(
   payload: SitePayload,
   update: (next: SitePayload) => void,
   deps: TextRefreshDeps,
 ): Promise<boolean> {
-  let raw: unknown;
   try {
-    raw = await deps.read(prefixUrl(payload.basePath ?? "/", publishedTextPath(payload.locale)));
+    const raw = await deps.read(prefixUrl(payload.basePath ?? "/", publishedTextPath(payload.locale)));
+    const parsed = PublishedTextSchema.safeParse(raw);
+    if (!parsed.success || parsed.data.locale !== payload.locale) return false;
+    if (parsed.data.textRevision <= (payload.textRevision ?? 0)) return false;
+    const next = withTexts(payload, parsed.data.text);
+    if (!next) return false;
+    update(next);
+    return true;
   } catch {
     return false;
   }
-  const parsed = PublishedTextSchema.safeParse(raw);
-  if (!parsed.success || parsed.data.locale !== payload.locale) return false;
-  if (parsed.data.textRevision <= (payload.textRevision ?? 0)) return false;
-  const next = withTexts(payload, parsed.data.text);
-  if (!next) return false;
-  update(next);
-  return true;
 }

@@ -10,10 +10,12 @@ import {
   DraftInputShape,
   DraftResultSchema,
   IdentifierSchema,
+  INPUT_KEY_LENGTH,
   InputRecordSchema,
   LocaleSchema,
   OutputRecordSchema,
   PageInputShape,
+  SiteIdSchema,
   VersionSchema,
   pageOutput,
   tenantData,
@@ -64,7 +66,7 @@ export const AGENT_TOOL_CATALOGUE = Object.freeze([
     input: page,
     output: pageOutput(
       z
-        .object({ pageId: IdentifierSchema, path: z.string().max(2_048), title: tenantData(z.string().max(1_024)) })
+        .object({ pageId: SiteIdSchema, path: z.string().max(2_048), title: tenantData(z.string().max(1_024)) })
         .strict(),
     ),
   }),
@@ -101,7 +103,7 @@ export const AGENT_TOOL_CATALOGUE = Object.freeze([
     title: "Preview a draft page",
     description: "Render one page of the draft as HTML.",
     scope: "site:read",
-    input: z.object({ pageId: IdentifierSchema, viewport: z.enum(["desktop", "mobile"]).optional() }).strict(),
+    input: z.object({ pageId: SiteIdSchema, viewport: z.enum(["desktop", "mobile"]).optional() }).strict(),
     output: z.object({ engineVersion: z.string().max(64), html: tenantData(z.string().max(2_000_000)) }).strict(),
   }),
   tool({
@@ -170,7 +172,7 @@ export const AGENT_TOOL_CATALOGUE = Object.freeze([
       .object({
         ...DraftInputShape,
         locale: LocaleSchema,
-        texts: textRecord(500, 4_096),
+        texts: textRecord(500, 4_096, INPUT_KEY_LENGTH),
       })
       .strict(),
     output: DraftResultSchema,

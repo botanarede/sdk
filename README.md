@@ -329,6 +329,7 @@ executor, no authentication and no network code. `AGENT_TOOL_CATALOGUE` lists th
 visitors. Each entry carries `name`, `title`, `description`, `input` and `output` (Zod), `audience`, `minRole`,
 `scope` (the capability a credential needs), `effect` (`read`, `draft`, `write`, `publish`, `request`, `destructive`)
 and `idempotent`. `AGENT_TOOL_CONTRACT_VERSION` changes when a tool or its schemas change.
+The depth and node limits of free-form values exist only in the Zod schemas, not in the exported JSON Schema.
 
 ```ts
 import { AGENT_TOOL_CATALOGUE, agentToolJsonSchema } from "@botanarede/sdk/agent-tools";

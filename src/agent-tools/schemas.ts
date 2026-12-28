@@ -95,12 +95,18 @@ export const InputRecordSchema = boundedRecord(INPUT_LIMITS);
 export const OutputRecordSchema = boundedRecord(OUTPUT_LIMITS);
 
 /** Texts by key, with at most `keys` entries of at most `valueLength` characters each. */
-export function textRecord(keys: number, valueLength: number) {
+export function textRecord(keys: number, valueLength: number, keyLength = OUTPUT_LIMITS.keyLength) {
   return z
-    .record(z.string().max(OUTPUT_LIMITS.keyLength), z.string().max(valueLength))
-    .superRefine(within({ ...OUTPUT_LIMITS, keys }))
+    .record(z.string().max(keyLength), z.string().max(valueLength))
+    .superRefine(within({ ...OUTPUT_LIMITS, keys, keyLength }))
     .meta({ maxProperties: keys });
 }
+
+/** The longest text key an agent sends. */
+export const INPUT_KEY_LENGTH = INPUT_LIMITS.keyLength;
+
+/** A page or section id: any non-empty string, as the site document accepts, under a size ceiling. */
+export const SiteIdSchema = z.string().min(1).max(128);
 
 export const IdentifierSchema = z
   .string()

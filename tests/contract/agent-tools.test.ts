@@ -14,6 +14,7 @@ import {
   type AgentToolName,
 } from "../../src/agent-tools/index.js";
 import { describeRegistry } from "../../src/registry/index.js";
+import { PageSchema } from "../../src/schema/tenant-config.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -149,6 +150,33 @@ describe("agent tool catalogue", () => {
     expect(tool("pages.list").input.safeParse({ limit: 101 }).success).toBe(false);
     expect(tool("theme.draft.set").input.safeParse({ expectedVersion: 0, operations: [] }).success).toBe(false);
     expect(agentToolJsonSchema("text.set").input).toMatchObject({ properties: { texts: { maxProperties: 500 } } });
+  });
+
+  it("accepts every page and section id the site document accepts, up to the size ceiling", () => {
+    const calls = (id: string) => [
+      tool("pages.list").output.safeParse({ items: [{ pageId: id, path: "/", title: data("T") }] }),
+      tool("page.preview").input.safeParse({ pageId: id }),
+      tool("page.draft.patch").input.safeParse({
+        expectedVersion: 0,
+        operations: [{ op: "section.setProps", pageId: id, sectionId: id, props: {} }],
+      }),
+    ];
+    for (const id of ["about.us", "our team", "página", "-draft", "x".repeat(128)]) {
+      expect(PageSchema.safeParse({ id, title: "T", route: "/", sections: [{ id, type: "Hero" }] }).success).toBe(true);
+      expect(calls(id).map((result) => result.success)).toEqual([true, true, true]);
+    }
+    for (const id of ["", "x".repeat(129)]) {
+      expect(calls(id).map((result) => result.success)).toEqual([false, false, false]);
+    }
+  });
+
+  it("limits a text key an agent sends to 128 characters", () => {
+    const set = (length: number) =>
+      tool("text.set").input.safeParse({ expectedVersion: 0, locale: "en", texts: { ["k".repeat(length)]: "x" } });
+    expect(set(128).success).toBe(true);
+    expect(set(129).success).toBe(false);
+    const output = { locale: "en", version: 0, texts: data({ ["k".repeat(129)]: "x" }) };
+    expect(tool("text.get").output.safeParse(output).success).toBe(true);
   });
 
   it("returns people's content only as tenant data", () => {

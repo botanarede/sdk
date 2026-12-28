@@ -137,6 +137,12 @@ function pageBackgroundRule(site: SiteSettings, pageId: string, background: Back
 }
 
 /**
+ * Version of the theme CSS contract: the selectors and custom properties that rendered pages rely on.
+ * Bump this integer whenever a selector or custom property in the theme CSS changes.
+ */
+export const themeCssContract = 1;
+
+/**
  * The complete shared theme stylesheet: colour tokens as CSS variables, then, only for the theme fields the site
  * sets, `@font-face` rules, font, second-accent and background tokens, one scoped rule per used surface, one
  * page-id-keyed rule per `pageBackgrounds` entry, and the motion rules. A page without an entry keeps the site

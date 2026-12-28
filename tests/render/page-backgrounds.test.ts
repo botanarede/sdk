@@ -200,14 +200,15 @@ const hashesWithoutMarker = (files: readonly { path: string; content: Uint8Array
   );
 
 describe("golden: a document without the field keeps the accepted page bytes", () => {
-  // Re-taken after every page gained its `data-cms-page` attribute; the not-found page has none and keeps its bytes.
+  // Re-taken after every page gained its `data-cms-page` attribute, and after the site header and footer gained
+  // their fixed part hooks. The not-found page has no page id, but it renders the chrome, so its bytes change too.
   const HASHES_0_1_2 = {
-    "/404.html": "91a5a4748db1b17bca0ea8f58e7eb5abd9a15c3601d58401501adcba2d67ea28",
-    "/contact.html": "590334a35ffe434f3ed528347d4083a668140bb05cd8c7cc1b3306d0b1c960ac",
-    "/index.html": "d4d751d4d6217ac40ce7c229f101d01cea242b2c7c3d0447851f2a3126b787ef",
-    "/lunch.html": "131a2f499dbe3aa3160c073439200239953e05875ac8f7d2a40d9fda19fd05b1",
-    "/members.html": "488a90610216303bb450b33e2fb56ba748c078f12c44ba73d4c21ad170016759",
-    "/menu.html": "c8541ae61ea5efa1c9af72ef7b6f57efe354ab8e7f6c3cb259254d1d7cae7bfd",
+    "/404.html": "678e391d4e4443296164b9353f3bf76cc17308120dee13fd3d571b2334747dea",
+    "/contact.html": "adec21ca781d81f6ddf7e26fb114d64aaf26c342267d46974a101531b14ec162",
+    "/index.html": "c4aa71500d4d2ecef8e6cc94850296c0c614978ec70bade536f6d7e4637f6a48",
+    "/lunch.html": "976b29cf92a6deb307941115993a9f396de22411540328fb468e81c4ba2dbeeb",
+    "/members.html": "d607bab511cfaceb72b81cc56ddf29b1c7f29033ba75ea1fb8e5c82754aa84f1",
+    "/menu.html": "c77e004c2da9e41b2989b4d1c53bef6f88ded264f5d76f16f2d3d3c75a768506",
   };
 
   it("every page of the themed document has the accepted bytes when the field is absent", () => {

@@ -18,12 +18,13 @@ describe("renderRelease standalone option", () => {
     const cspOrigins = CSP_ORIGINS_PRE_SPLIT;
     expect(releaseDigest(renderRelease(inputFor("tenant-a", { cspOrigins })))).toBe(
       // Re-taken after the theme CSS moved from each page's inline `<style>` to the shared `/_cms/theme.css`.
-      // Re-taken after every page gained its page id attribute.
-      "94429d53bd317336aff6a5bc8c79a5e4f4c84ea3124d6f4b1e1dec410712311f",
+      // Re-taken after every page gained its page id attribute, the chrome its part hooks and the manifest
+      // its theme CSS contract.
+      "b8625905868b787b46ff505fa1f612263ba6606802d7fe12399d0dd668cac0d1",
     );
     expect(releaseDigest(renderRelease(inputFor("tenant-b", { cspOrigins })))).toBe(
-      // Re-taken for the same shared-theme change and the page id attribute.
-      "3f7dd20736bd3b4920354a5a39709f6dfd8a52b47991675ea4b61001e66145a8",
+      // Re-taken for the same shared-theme change, the page id attribute and the theme CSS contract.
+      "ae53a6e0b4eb765e3b97bfd0a01075492afde289d140e4da0ff4355032804c40",
     );
   });
 

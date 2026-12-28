@@ -17,6 +17,7 @@ const HEX64 = "a".repeat(64);
 function manifest(overrides: Record<string, unknown> = {}) {
   return {
     schema: 4,
+    themeCssContract: 1,
     release: {
       id: HEX64,
       tenantId: "tenant-a",
@@ -54,6 +55,9 @@ describe("ReleaseManifestSchema (schema 4)", () => {
 
   it("refuses another schema, a URL as upstream and a data path that names a table", () => {
     expect(ReleaseManifestSchema.safeParse(manifest({ schema: 3 })).success).toBe(false);
+    expect(ReleaseManifestSchema.safeParse(manifest({ themeCssContract: 1.5 })).success).toBe(false);
+    expect(ReleaseManifestSchema.safeParse(manifest({ themeCssContract: 0 })).success).toBe(false);
+    expect(ReleaseManifestSchema.safeParse(manifest({ themeCssContract: undefined })).success).toBe(false);
     const proxied = manifest({
       proxies: [
         { pathPrefix: "/api/", upstream: "https://api.example.test", required: true, cache: "no-store", noindex: true },

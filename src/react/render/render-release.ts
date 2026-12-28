@@ -29,7 +29,7 @@ import type { RenderProblem } from "../../contracts/render/render-problem.js";
 import { applyDeferred, planBinding, todayIn, type BindingPlan } from "../../render/binding.js";
 import { checkExportConfig, logoOnlyProblems, redirectsOf } from "../../render/export-checks.js";
 import { cspHash, sha256Hex, utf8 } from "../../render/hash.js";
-import { THEME_CSS_PATH, themeCss } from "../../render/theme-css.js";
+import { THEME_CSS_PATH, themeCss, themeCssContract } from "../../render/theme-css.js";
 import type { PayloadBinding, SitePayload } from "../../render/site-payload.js";
 import {
   jsonLdBlocks,
@@ -817,6 +817,7 @@ export function renderRelease(input: RenderInput): RenderReleaseResult {
   const inlineScriptHashes = [cspHash(tagScript(prepared))];
   const manifest: ReleaseManifest = {
     schema: 4,
+    themeCssContract,
     release: {
       id: releaseIdOf(input),
       tenantId: input.identity.tenantId,

@@ -27,9 +27,10 @@ Subpath exports: `.`, `./contracts`, `./deploy`, `./design`, `./behaviors`, `./i
 `./operations`, `./render`, `./react/render`, `./react/render/engine`, `./react/render/engine-assets`, `./dock`, `./react/dock`, `./connectors`,
 `./connectors/testing`, `./forms`, `./attestation`, `./attestation/app-check`. The `botanarede` bin has `init`, `dev`, `stop` and `build`.
 `./render` exports the pure `themeCss` function, which returns the exact bytes the engine writes to `/_cms/theme.css` for the
-same site, used surfaces, used reveal values and base path, and the frozen `THEME_FIELD_CLASSES` classification of the
-theme contract (`token` or `structural`); `./react/render` re-exports `themeCss` and the root entry exports the
-classification. A `token` field changes only the CSS file, a `structural` one also changes page markup.
+same site, used surfaces, used reveal values and base path, the integer `themeCssContract` version of the selectors and
+custom properties those pages rely on, and the frozen `THEME_FIELD_CLASSES` classification of the theme contract (`token`
+or `structural`); `./react/render` re-exports `themeCss` and the root entry exports the classification. A `token` field
+changes only the CSS file, a `structural` one also changes page markup.
 The root entry also exports `describeRegistry()`, the versioned design manifest: per component key it carries category,
 slots, binding kind, the capability manifest (behaviours, interactions, motion), editable-field annotations (`kind` and
 `layer` by prop path) and props as JSON Schema, plus every theme field's class and the closed token-name list. It adds
@@ -95,6 +96,11 @@ React engine writes the file once with cache class `no-cache`, and pages link it
 page carries its page id in `data-cms-page` on `<body>`; each `pageBackgrounds` entry is a
 `body[data-cms-page="<id>"]` rule in the shared file, so an entry changes no page HTML. Keep the function pure: no port,
 no `fetch`, no `node:` built-in, no environment read.
+
+Every rendered section keeps its id in `data-section-id`; the site header and footer carry the fixed
+`data-cms-part="header"` and `data-cms-part="footer"` hooks. Hooks carry only ids already public on the page, never a
+tenant value. `themeCssContract` starts at 1, is exported next to `themeCss`, is recorded in `cms-release.json`, and must
+be bumped whenever a selector or custom property in the theme CSS changes.
 
 ## Component authoring standard
 

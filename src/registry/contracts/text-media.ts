@@ -29,6 +29,11 @@ export const TextMediaContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    "paragraphs[]": { kind: "text", layer: "content" },
+    "image.alt": { kind: "text", layer: "content" },
+    "tags[]": { kind: "text", layer: "content" },
+    "links[].label": { kind: "text", layer: "content" },
     "image.src": { kind: "image", layer: "content" },
     "links[].href": { kind: "link", layer: "content" },
     mediaSide: { kind: "enum", layer: "appearance" },

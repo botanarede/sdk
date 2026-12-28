@@ -12,8 +12,13 @@ export const MarkdownPageContract: ComponentContract = freeze({
   category: "content",
   configSchema: z.object({
     className: z.string().optional(),
+    /** Markdown text, when no content binding supplies it. */
+    content: z.string().optional(),
   }),
   slots: ["main"],
   dataBinding: "content",
   declaredBehaviors: [],
+  fields: {
+    content: { kind: "text", layer: "content" },
+  },
 });

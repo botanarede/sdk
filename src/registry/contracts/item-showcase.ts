@@ -50,6 +50,11 @@ export const ItemShowcaseContract: ComponentContract = freeze({
   interactions: ["tabs", "disclosure", "carousel"],
   motion: ["transition"],
   fields: {
+    "items[].title": { kind: "text", layer: "content" },
+    "items[].subtitle": { kind: "text", layer: "content" },
+    "items[].description": { kind: "text", layer: "content" },
+    "items[].value": { kind: "text", layer: "content" },
+    "items[].group": { kind: "text", layer: "content" },
     heading: { kind: "text", layer: "content" },
     emptyMessage: { kind: "text", layer: "content" },
     detailsLabel: { kind: "text", layer: "content" },

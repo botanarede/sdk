@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ComponentContract } from "../component-contract.js";
 import { freeze } from "./freeze.js";
+import { QuickLinkSchema } from "./shared-schemas.js";
 
 const CarouselSlideSchema = z.object({
   desktopImage: z.string(),
@@ -16,6 +17,8 @@ const HeroCarouselOverlaySchema = z.object({
   tagline: z.string().optional(),
   ctaLabel: z.string().optional(),
   ctaHref: z.string().optional(),
+  /** Several call-to-action links. */
+  actions: z.array(QuickLinkSchema).optional(),
   align: z.enum(["center", "bottom-left"]).optional(),
 });
 
@@ -50,10 +53,22 @@ export const HeroCarouselContract: ComponentContract = freeze({
   interactions: ["carousel"],
   motion: ["transition"],
   fields: {
+    "slides[].alt": { kind: "text", layer: "content" },
+    "slides[].caption": { kind: "text", layer: "content" },
+    "overlay.logoAlt": { kind: "text", layer: "content" },
+    "overlay.title": { kind: "text", layer: "content" },
+    "overlay.tagline": { kind: "text", layer: "content" },
+    "overlay.ctaLabel": { kind: "text", layer: "content" },
+    "overlay.actions[].label": { kind: "text", layer: "content" },
+    prevLabel: { kind: "text", layer: "content" },
+    nextLabel: { kind: "text", layer: "content" },
+    pauseLabel: { kind: "text", layer: "content" },
+    playLabel: { kind: "text", layer: "content" },
     "slides[].desktopImage": { kind: "image", layer: "content" },
     "slides[].mobileImage": { kind: "image", layer: "content" },
     "overlay.logo": { kind: "image", layer: "content" },
     "overlay.ctaHref": { kind: "link", layer: "content" },
+    "overlay.actions[].href": { kind: "link", layer: "content" },
     autoplay: { kind: "boolean", layer: "behaviour" },
     interval: { kind: "number", layer: "behaviour" },
     dots: { kind: "boolean", layer: "behaviour" },

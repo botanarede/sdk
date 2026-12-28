@@ -14,31 +14,31 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 ## Entry points
 
-| Import                                       | Contents                                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO            |
-| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors              |
-| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate               |
-| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities                    |
-| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter                      |
-| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                               |
-| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter              |
-| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)                 |
-| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings            |
-| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)            |
-| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens       |
-| `@botanarede/sdk/text`                       | Default text catalogue (`en`), its keys and the `uiText` lookup                         |
-| `@botanarede/sdk/react`                      | Provider and hooks                                                                      |
-| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                  |
-| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow              |
-| `@botanarede/sdk/theme`                      | Design tokens and presets                                                               |
-| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                                  |
-| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`, `themeCssContract`) |
-| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                                     |
-| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering                  |
-| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                            |
-| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape         |
-| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)            |
+| Import                                       | Contents                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO             |
+| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors               |
+| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate                |
+| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities                     |
+| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter                       |
+| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                                |
+| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter               |
+| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)                  |
+| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings             |
+| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)             |
+| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens        |
+| `@botanarede/sdk/text`                       | Default text catalogue (`en`) and `uiText`; `extractText`, `applyText`, `isTextOnlyDiff` |
+| `@botanarede/sdk/react`                      | Provider and hooks                                                                       |
+| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                   |
+| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow               |
+| `@botanarede/sdk/theme`                      | Design tokens and presets                                                                |
+| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                                   |
+| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`, `themeCssContract`)  |
+| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                                      |
+| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering                   |
+| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                             |
+| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape          |
+| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)             |
 
 ## Peer dependencies
 
@@ -238,7 +238,18 @@ markup and need a full render. A theme field added to the schema without a class
 `describeRegistry()` (root entry) returns the versioned design manifest: each component's category, slots, binding
 kind, capability manifest (behaviours, interactions, motion), editable-field annotations (`kind` and `layer` by prop
 path) and props as JSON Schema, plus the theme field classes and the closed token-name list. The docs catalogue is
-generated from this manifest, so tooling reads the registry without importing Zod schemas.
+generated from this manifest, so tooling reads the registry without importing Zod schemas. `site.fields` annotates the
+site settings' and page texts by document path.
+
+### Texts of a document
+
+`@botanarede/sdk/text` reads and writes every annotated text of a site document. `extractText(document)` returns
+`key -> string` (site settings, header and footer, section props, page titles and SEO, plus the `ui.*` defaults);
+empty or absent texts have no entry. `applyText(document, catalogue)` returns a new document and lists the keys it
+ignored: unknown keys, links and other non-text paths are never written, and a changed `ui.*` string is reported
+because the document has no place for it. `isTextOnlyDiff(before, after)` is true when only texts changed. A list item
+keeps its key when the list is reordered, as long as it has an `id`, a link or an image; plain lists use the position.
+`MenuList` sorts rows without `order` by name, so renaming them can reorder them.
 
 The structured-tree adapter in `@botanarede/sdk/design` is all-or-nothing: a successful translation has empty
 `lossy` and `refused` fidelity arrays, and any refusal returns no patch.

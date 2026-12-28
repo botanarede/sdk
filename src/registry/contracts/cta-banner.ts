@@ -24,6 +24,10 @@ export const CtaBannerContract: ComponentContract = freeze({
   dataBinding: "none",
   declaredBehaviors: [],
   fields: {
+    title: { kind: "text", layer: "content" },
+    "lines[]": { kind: "text", layer: "content" },
+    "image.alt": { kind: "text", layer: "content" },
+    ctaLabel: { kind: "text", layer: "content" },
     "image.src": { kind: "image", layer: "content" },
     ctaHref: { kind: "link", layer: "content" },
     layout: { kind: "enum", layer: "appearance" },

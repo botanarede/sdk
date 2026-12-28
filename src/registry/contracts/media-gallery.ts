@@ -25,6 +25,8 @@ export const MediaGalleryContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["gallery"],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    "items[].title": { kind: "text", layer: "content" },
     "items[].poster": { kind: "image", layer: "content" },
     "items[].videoUrl": { kind: "link", layer: "content" },
   },

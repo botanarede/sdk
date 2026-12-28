@@ -31,6 +31,11 @@ export const AlbumGridContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["gallery", "dialog"],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    "items[].name": { kind: "text", layer: "content" },
+    emptyMessage: { kind: "text", layer: "content" },
+    viewLabel: { kind: "text", layer: "content" },
+    previewLabel: { kind: "text", layer: "content" },
     "items[].cover": { kind: "image", layer: "content" },
     "items[].link": { kind: "link", layer: "content" },
   },

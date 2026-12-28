@@ -60,6 +60,12 @@ export const EventGridContract: ComponentContract = freeze({
   dataBinding: "collection",
   declaredBehaviors: [],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    emptyMessage: { kind: "text", layer: "content" },
+    "items[].title": { kind: "text", layer: "content" },
+    "items[].description": { kind: "text", layer: "content" },
+    "items[].location": { kind: "text", layer: "content" },
+    "moreLink.label": { kind: "text", layer: "content" },
     "items[].image": { kind: "image", layer: "content" },
     "items[].flyer": { kind: "image", layer: "content" },
     "items[].link": { kind: "link", layer: "content" },

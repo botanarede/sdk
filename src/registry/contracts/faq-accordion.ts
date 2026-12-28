@@ -22,6 +22,9 @@ export const FaqAccordionContract: ComponentContract = freeze({
   declaredBehaviors: [],
   interactions: ["disclosure"],
   fields: {
+    heading: { kind: "text", layer: "content" },
+    "items[].question": { kind: "text", layer: "content" },
+    "items[].answer": { kind: "text", layer: "content" },
     emptyMessage: { kind: "text", layer: "content" },
     variant: { kind: "enum", layer: "appearance" },
     defaultOpen: { kind: "enum", layer: "behaviour" },

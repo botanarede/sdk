@@ -19,6 +19,7 @@ type ZodDef = {
   readonly element?: unknown;
   readonly innerType?: unknown;
   readonly in?: unknown;
+  readonly valueType?: unknown;
 };
 
 type PathSegment = { readonly key: string } | { readonly items: true };
@@ -48,6 +49,39 @@ function unwrap(schema: unknown): unknown {
   return current;
 }
 
+/** Every string leaf of a config schema, as an annotation path (`*` is a record key). */
+function stringPaths(schema: unknown, path = ""): string[] {
+  const current = unwrap(schema);
+  const def = defOf(current);
+  const child = (name: string) => (path === "" ? name : `${path}.${name}`);
+  if (def?.type === "string") return [path];
+  if (def?.type === "array") return stringPaths(def.element, `${path}[]`);
+  if (def?.type === "record") return stringPaths(def.valueType, child("*"));
+  if (def?.type !== "object" || def.shape === undefined) return [];
+  return Object.entries(def.shape).flatMap(([name, value]) => stringPaths(value, child(name)));
+}
+
+/**
+ * Strings that are not texts: ids, keys, values a component compares or parses, data shown as stored (dates, times,
+ * platform names) and ignored legacy props. Every other string prop needs an annotation.
+ */
+const NOT_TEXT: Readonly<Record<string, readonly string[]>> = {
+  ContactSection: ["form", "fields[].name", "fields[].label", "fields[].placeholder"],
+  ContactSectionConnected: ["form", "fields[].name", "fields[].label", "fields[].placeholder"],
+  ContactTabs: ["tabs[].id", "tabs[].sections[].id", "tabs[].sections[].type"],
+  ContactTabsAdvanced: ["tabs[].id", "tabs[].sections[].id", "tabs[].sections[].type"],
+  DeclaredForm: ["name", "locale"],
+  EventGrid: ["items[].id", "items[].date", "items[].time", "columns", "titleColor", "cardTitleColor"],
+  HeroCarousel: ["height"],
+  // The values are group names; a group rename updates them with its rows.
+  ItemShowcase: ["groupOrder[]"],
+  AlbumGrid: ["items[].id", "items[].date"],
+  MarkdownPage: ["className"],
+  MenuList: ["tabs[].value", "items[].group", "tabField", "locale", "currency"],
+  RadarSection: ["columns", "items[].id", "items[].slug", "items[].date"],
+  SiteFooter: ["social[].platform"],
+};
+
 /** Parse `a.b[].c` into property and array-element segments. */
 function parsePath(path: string): readonly PathSegment[] | null {
   if (path.length === 0) return null;
@@ -73,6 +107,11 @@ function hasConfigPath(configSchema: unknown, path: string): boolean {
     if (def === undefined) return false;
 
     if ("key" in segment) {
+      // A record takes any key (`*` names them all).
+      if (def.type === "record") {
+        current = def.valueType;
+        continue;
+      }
       if (def.type !== "object" || def.shape === undefined || !Object.hasOwn(def.shape, segment.key)) return false;
       current = def.shape[segment.key];
       continue;
@@ -102,6 +141,17 @@ describe("editable-field annotations", () => {
     expect(hasConfigPath(contract.configSchema, "image.missing")).toBe(false);
     expect(hasConfigPath(contract.configSchema, "links.href")).toBe(false);
     expect(hasConfigPath(contract.configSchema, "links[].missing")).toBe(false);
+  });
+
+  it("annotates every string prop that is not on the non-text list", () => {
+    const missing: string[] = [];
+    for (const [key, contract] of Object.entries(V1_COMPONENT_CONTRACTS)) {
+      const known = new Set([...Object.keys(contract.fields ?? {}), ...(NOT_TEXT[key] ?? [])]);
+      for (const path of stringPaths(contract.configSchema)) {
+        if (!known.has(path)) missing.push(`${key}: ${path}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it("carries only a known kind and layer", () => {

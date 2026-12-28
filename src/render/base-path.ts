@@ -102,7 +102,7 @@ export function prefixHtmlUrls(basePath: string, html: string): string {
  * browser hydration read the same URLs. Keys that name identity rather than a URL (`route`, `bindingKey`) and
  * absolute public URLs (`baseUrl`, canonical) stay as written.
  */
-const UNPREFIXED_KEYS: ReadonlySet<string> = new Set(["route", "bindingKey", "baseUrl", "canonical"]);
+const UNPREFIXED_KEYS: ReadonlySet<string> = new Set(["route", "bindingKey", "baseUrl", "canonical", "uiText"]);
 
 export function prefixPayloadUrls<T>(basePath: string, value: T): T {
   if (basePath === "/") return value;

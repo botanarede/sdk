@@ -2772,6 +2772,10 @@
         "kind": "text",
         "layer": "content"
       },
+      "site.locales[].label": {
+        "kind": "text",
+        "layer": "content"
+      },
       "tenant.pages[].title": {
         "kind": "text",
         "layer": "content"

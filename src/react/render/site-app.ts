@@ -13,6 +13,7 @@ import type { CmsComponentProps } from "../../core/component-props.js";
 import type { CmsApiClient } from "../../client/cms-api-client.js";
 import type { ResolutionPlan } from "../../resolution/index.js";
 import type { SitePayload, SectionData } from "../../render/site-payload.js";
+import { localePath } from "../../render/locale-links.js";
 import { CmsProvider } from "../cms-provider.js";
 import { useStaticBehaviorEnvironment } from "../use-static-behavior-environment.js";
 import { PlanRenderer, type ComponentMap } from "../plan-renderer.js";
@@ -20,6 +21,7 @@ import { DeclaredForm, type DeclaredFormProps } from "../declared-form.js";
 import {
   SITE_CHROME_CSS,
   SITE_CHROME_CURRENT_CSS,
+  SITE_CHROME_LANGUAGES_CSS,
   SITE_CHROME_LAYOUT_CSS,
   SITE_CHROME_SURFACE_CSS,
   SiteFooterBlock,
@@ -158,7 +160,11 @@ export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocument
   const { chrome } = shown;
   // The route page's own route (a not-found page has no plan): the same on the server and in the browser.
   const route = payload.plan?.route;
-  const currentHref = [...chrome.nav, ...chrome.menuLinks].some((item) => item.href === route) ? route : undefined;
+  const languages = chrome.languages;
+  const language = languages?.find((entry) => entry.current);
+  const localized = language !== undefined && language !== languages![0];
+  const here = route !== undefined && localized ? localePath(language.code, route) : route;
+  const currentHref = [...chrome.nav, ...chrome.menuLinks].some((item) => item.href === here) ? here : undefined;
   if (payload.kind === "logo-only") {
     return createElement(
       "main",
@@ -194,7 +200,8 @@ export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocument
           SITE_CHROME_CSS +
           (chrome.headerSurface ? SITE_CHROME_SURFACE_CSS : "") +
           (chrome.headerLayout ? SITE_CHROME_LAYOUT_CSS : "") +
-          (currentHref !== undefined ? SITE_CHROME_CURRENT_CSS : ""),
+          (currentHref !== undefined ? SITE_CHROME_CURRENT_CSS : "") +
+          (languages ? SITE_CHROME_LANGUAGES_CSS : ""),
       },
     }),
     createElement(SiteHeader, {
@@ -207,6 +214,8 @@ export function SiteBody({ payload, api, onReady, renderMarkdown }: SiteDocument
       menuLinks: chrome.menuLinks,
       menuLabel: chrome.menuLabel,
       closeLabel: chrome.closeLabel,
+      languages,
+      ...(localized ? { homeHref: language.href } : {}),
     }),
     createElement("main", null, content),
     chrome.footer
@@ -225,7 +234,11 @@ export function SiteDocument(props: SiteDocumentProps & { readonly lang: string 
   const pageId = props.payload.plan?.pageId;
   return createElement(
     "html",
-    { lang: props.lang, ...(props.payload.motion ? { "data-cms-motion": props.payload.motion } : {}) },
+    {
+      lang: props.lang,
+      ...(props.payload.dir ? { dir: props.payload.dir } : {}),
+      ...(props.payload.motion ? { "data-cms-motion": props.payload.motion } : {}),
+    },
     createElement("head", null),
     createElement(
       "body",

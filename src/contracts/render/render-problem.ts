@@ -38,3 +38,9 @@ export interface RenderProblem {
   readonly message: string;
   readonly path?: string;
 }
+
+/** A text a locale's translation does not give; the page shows the default locale's text. A report, not a problem. */
+export interface MissingText {
+  readonly locale: string;
+  readonly key: string;
+}

@@ -104,7 +104,19 @@ function segment(value: string): string {
 }
 
 /** Values that identify a list item without being text, in order of preference. */
-const IDENTITY_PROPS = ["id", "href", "url", "src", "desktopImage", "front", "poster", "photo", "image", "value"];
+const IDENTITY_PROPS = [
+  "id",
+  "href",
+  "url",
+  "src",
+  "desktopImage",
+  "front",
+  "poster",
+  "photo",
+  "image",
+  "value",
+  "code",
+];
 
 type Obj = Record<string, unknown>;
 
@@ -284,15 +296,28 @@ function collectSlots(document: unknown): Slots {
 // Public functions
 // ---------------------------------------------------------------------------
 
+/** The `site` object of a document, or `undefined` for anything else. */
+const siteOf = (document: unknown): Obj | undefined =>
+  isObject(document) && isObject(document.site) ? document.site : undefined;
+
+/** The `ui.*` strings of a document: the defaults under the document's replacements. */
+function uiStrings(document: unknown): Record<string, string> {
+  const site = siteOf(document);
+  const strings: Record<string, string> = { ...DEFAULT_TEXT_CATALOGUE, ...(site?.uiText as Obj | undefined) } as never;
+  // The language switcher's name exists only with a switcher, so a one-locale site's text file is unchanged.
+  if (!Array.isArray(site?.locales) || site.locales.length < 2) delete strings["ui.nav.language"];
+  return strings;
+}
+
 /**
- * Every non-empty annotated text of the document by key, plus the `ui.*` strings of the default catalogue. An absent
- * or empty text has no entry.
+ * Every non-empty annotated text of the document by key, plus the `ui.*` strings (the default catalogue under
+ * `site.uiText`). An absent or empty text has no entry.
  */
 export function extractText(document: SiteDocument): TextCatalogue {
   const texts = [...collectSlots(document)].filter(([, slot]) => slot.value !== "");
   return Object.fromEntries([
     ...texts.map(([key, slot]) => [key, slot.value] as const),
-    ...Object.entries(DEFAULT_TEXT_CATALOGUE),
+    ...Object.entries(uiStrings(document)),
   ]);
 }
 
@@ -317,8 +342,13 @@ export function applyText(document: SiteDocument, catalogue: TextCatalogue): App
       else if (value !== slot.value) slot.write(value);
     } else if (!Object.hasOwn(DEFAULT_TEXT_CATALOGUE, key)) {
       ignored.push({ key, reason: "unknown-key" });
-    } else if (value !== DEFAULT_TEXT_CATALOGUE[key as keyof typeof DEFAULT_TEXT_CATALOGUE]) {
-      ignored.push({ key, reason: "ui-string-not-stored" });
+    } else {
+      const site = siteOf(copy);
+      const current =
+        (site?.uiText as Obj | undefined)?.[key] ?? DEFAULT_TEXT_CATALOGUE[key as keyof typeof DEFAULT_TEXT_CATALOGUE];
+      if (value === current) continue;
+      if (!site) ignored.push({ key, reason: "ui-string-not-stored" });
+      else site.uiText = { ...(site.uiText as Obj | undefined), [key]: value };
     }
   }
   return { ok: true, document: copy, ignored };
@@ -343,6 +373,35 @@ function sameValue(left: unknown, right: unknown): boolean {
   );
 }
 
+const isStringRecord = (value: unknown, key: (name: string) => boolean): value is Obj =>
+  isObject(value) && Object.entries(value).every(([name, text]) => key(name) && typeof text === "string");
+
+/** Replacements of `ui.*` strings are texts: take `after`'s when it holds known keys and strings only. */
+function copyUiText(copy: unknown, after: unknown): void {
+  const [site, next] = [siteOf(copy), siteOf(after)];
+  if (!site || !next) return;
+  if (next.uiText === undefined) delete site.uiText;
+  else if (isStringRecord(next.uiText, (name) => Object.hasOwn(DEFAULT_TEXT_CATALOGUE, name)))
+    site.uiText = next.uiText;
+}
+
+/** A translation of a locale listed (not as the default) in `copy` is a text; any other difference stays. */
+function copyTranslations(copy: unknown, after: unknown): void {
+  if (!isObject(copy) || !isObject(after)) return;
+  const locales = siteOf(copy)?.locales;
+  const listed = Array.isArray(locales) ? locales.slice(1).map((entry) => (isObject(entry) ? entry.code : entry)) : [];
+  const before = isObject(copy.translations) ? copy.translations : {};
+  const next = isObject(after.translations) ? after.translations : {};
+  const merged: Obj = { ...before };
+  for (const code of listed) {
+    if (typeof code !== "string") continue;
+    if (next[code] === undefined) delete merged[code];
+    else if (TextCatalogueSchema.safeParse(next[code]).success) merged[code] = next[code];
+  }
+  if (Object.keys(merged).length > 0 || after.translations !== undefined) copy.translations = merged;
+  else delete copy.translations;
+}
+
 /**
  * Whether every difference between the two documents is in an annotated text that both have. An added or removed
  * page, section, list item, link or text prop is a structural change, so the answer is `false`.
@@ -355,6 +414,8 @@ export function isTextOnlyDiff(before: SiteDocument, after: SiteDocument): boole
       const next = texts.get(key);
       if (next && next.value !== slot.value) slot.write(next.value);
     }
+    copyUiText(copy, after);
+    copyTranslations(copy, after);
     return sameValue(copy, after);
   } catch {
     return false;

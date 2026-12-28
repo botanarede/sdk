@@ -49,8 +49,9 @@ describe("text layer", () => {
     const tokens = applied(document, keyCatalogue(document));
     expect(document).toEqual(load());
     expect(tokens.document).not.toEqual(load());
-    expect(tokens.ignored.every((entry) => entry.reason === "ui-string-not-stored")).toBe(true);
+    expect(tokens.ignored).toEqual([]);
     expect(new Set(Object.values(keyCatalogue(document))).size).toBe(Object.keys(catalogue).length);
+    expect(tokens.document.site.uiText["ui.form.send"]).toBe(keyCatalogue(document)["ui.form.send"]);
   });
 
   it("names site, footer, page and section texts and the ui strings by stable key", () => {
@@ -59,7 +60,10 @@ describe("text layer", () => {
     expect(catalogue["page:home/title"]).toBeTruthy();
     expect(Object.keys(catalogue).filter((key) => key.startsWith("site.nav["))).not.toHaveLength(0);
     expect(Object.keys(catalogue).filter((key) => key.startsWith("site.footer."))).not.toHaveLength(0);
-    expect(Object.keys(catalogue)).toEqual(expect.arrayContaining(Object.keys(DEFAULT_TEXT_CATALOGUE)));
+    // The language switcher's name is a text only when there is a switcher.
+    const ui = Object.keys(DEFAULT_TEXT_CATALOGUE).filter((key) => key !== "ui.nav.language");
+    expect(Object.keys(catalogue)).toEqual(expect.arrayContaining(ui));
+    expect(catalogue["ui.nav.language"]).toBeUndefined();
     expect(Object.keys(SITE_TEXT_FIELDS)).toContain("site.footer.quickLinks[].label");
   });
 
@@ -85,11 +89,13 @@ describe("text layer", () => {
     expect(result.ignored.map((entry) => entry.reason)).toEqual(Array(4).fill("unknown-key"));
   });
 
-  it("reports a changed ui string and an empty page title, and refuses a bad catalogue", () => {
+  it("stores a changed ui string, reports an empty page title, and refuses a bad catalogue", () => {
     const document = DOCUMENTS["hello-world"]();
     const result = applied(document, { "ui.form.send": "Enviar", "page:home/title": "" });
-    expect(result.document).toEqual(document);
-    expect(result.ignored.map((entry) => entry.reason)).toEqual(["ui-string-not-stored", "empty-value"]);
+    expect(result.document).toEqual({ ...document, site: { ...document.site, uiText: { "ui.form.send": "Enviar" } } });
+    expect(extractText(result.document)["ui.form.send"]).toBe("Enviar");
+    expect(isTextOnlyDiff(document, result.document)).toBe(true);
+    expect(result.ignored.map((entry) => entry.reason)).toEqual(["empty-value"]);
     expect(applyText(document, { "site.title": 1 } as never)).toEqual({ ok: false, error: "invalid-catalogue" });
     expect(applyText(document, { nope: "x" })).toEqual({ ok: false, error: "invalid-catalogue" });
     expect(applyText({ run: () => 1 } as never, {})).toEqual({ ok: false, error: "invalid-document" });

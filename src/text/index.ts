@@ -94,6 +94,7 @@ export const DEFAULT_TEXT_CATALOGUE = Object.freeze({
   "ui.menu.showFront": "Show Front",
   "ui.menuList.empty": "No items to display.",
   "ui.nav.close": "Close",
+  "ui.nav.language": "Language",
   "ui.nav.main": "Main",
   "ui.nav.menu": "Menu",
   "ui.notFound.home": "Back to the home page",
@@ -117,13 +118,25 @@ export type TextKey = keyof typeof DEFAULT_TEXT_CATALOGUE;
 /** Replacement strings by key; an omitted key keeps the default. */
 export type TextOverrides = Readonly<Partial<Record<TextKey, string>>>;
 
+let active: TextOverrides | undefined;
+
+/**
+ * Sets the site's replacements that {@link uiText} applies when a call gives none, and returns the previous ones. The
+ * render engine sets it around a synchronous server render and in the browser runtime, where a page has one locale.
+ */
+export function setUiTextOverrides(overrides: TextOverrides | undefined): TextOverrides | undefined {
+  const previous = active;
+  active = overrides;
+  return previous;
+}
+
 /** The string for `key`: the override or the default, with each `{name}` found in `values` filled in. */
 export function uiText(
   key: TextKey,
   overrides?: TextOverrides,
   values?: Readonly<Record<string, string | number>>,
 ): string {
-  const text = overrides?.[key] ?? DEFAULT_TEXT_CATALOGUE[key];
+  const text = overrides?.[key] ?? active?.[key] ?? DEFAULT_TEXT_CATALOGUE[key];
   if (values === undefined) return text;
   return text.replace(/\{(\w+)\}/g, (marker, name: string) =>
     Object.hasOwn(values, name) ? String(values[name]) : marker,

@@ -68,6 +68,16 @@ export default defineConfig([
     },
   },
   {
+    // The default text catalogue: a framework-free leaf.
+    entry: { "text/index": "src/text/index.ts" },
+    format: "esm",
+    outExtensions: () => ({ js: ".mjs" }),
+    dts: true,
+    deps: {
+      neverBundle: ["zod"],
+    },
+  },
+  {
     // Framework-free behaviours core: dispatch, static handlers against ports, manifest, conformance.
     entry: { "behaviors/index": "src/behaviors/index.ts" },
     format: "esm",

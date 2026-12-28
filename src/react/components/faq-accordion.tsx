@@ -5,6 +5,7 @@
  */
 import { createElement, useId, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import {
   isLoading,
   isError,
@@ -48,7 +49,7 @@ export function FaqAccordion(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading questions…",
+      uiText("ui.faq.loading"),
     );
   }
   if (isError(props)) {
@@ -67,7 +68,7 @@ export function FaqAccordion(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: emptyStyle },
-      (props.emptyMessage as string) ?? "No questions yet.",
+      (props.emptyMessage as string) ?? uiText("ui.faq.empty"),
     );
   }
 
@@ -84,7 +85,7 @@ export function FaqAccordion(props: CmsComponentProps) {
     {
       "data-section-id": sectionId,
       style: sectionStyle,
-      "aria-label": heading ?? "Frequently asked questions",
+      "aria-label": heading ?? uiText("ui.faq.label"),
       ...(props.variant ? { "data-variant": variant } : {}),
       ...(props.defaultOpen ? { "data-default-open": props.defaultOpen as string } : {}),
     },

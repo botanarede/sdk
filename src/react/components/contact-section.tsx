@@ -9,6 +9,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import {
   isLoading,
   isError,
@@ -54,14 +55,14 @@ export function ContactSection(props: CmsComponentProps) {
   const whatsapp = props.whatsapp as string | undefined;
   const whatsappDisplay = props.whatsappDisplay as string | undefined;
   const location = props.location as string | undefined;
-  const submitLabel = (props.submitLabel as string) ?? "Send";
-  const submittingLabel = (props.submittingLabel as string) ?? "Sending…";
+  const submitLabel = (props.submitLabel as string) ?? uiText("ui.form.send");
+  const submittingLabel = (props.submittingLabel as string) ?? uiText("ui.form.sending");
 
   if (isLoading(props)) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading contact form…",
+      uiText("ui.contact.loading"),
     );
   }
 
@@ -74,16 +75,12 @@ export function ContactSection(props: CmsComponentProps) {
   }
 
   if (!renderForm && !email && !whatsapp && !location) {
-    return createElement(
-      "section",
-      { "data-section-id": sectionId, style: emptyStyle },
-      "No contact information configured.",
-    );
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.contact.empty"));
   }
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Contact" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.contact.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     // Contact info
     email || whatsapp || location
@@ -94,7 +91,7 @@ export function ContactSection(props: CmsComponentProps) {
             ? createElement(
                 "p",
                 { style: { marginBottom: "0.5rem" } },
-                "Email: ",
+                uiText("ui.contact.email"),
                 createElement("a", { href: `mailto:${email}`, style: { color: css.accent } }, email),
               )
             : null,
@@ -102,7 +99,7 @@ export function ContactSection(props: CmsComponentProps) {
             ? createElement(
                 "p",
                 { style: { marginBottom: "0.5rem" } },
-                "WhatsApp: ",
+                uiText("ui.contact.whatsapp"),
                 createElement(
                   "a",
                   {

@@ -6,6 +6,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { safeHref } from "../../core/safe-href.js";
 import {
@@ -33,7 +34,7 @@ export function TextMedia(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading…",
+      uiText("ui.state.loading"),
     );
   }
 

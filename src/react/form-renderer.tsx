@@ -16,6 +16,7 @@
  */
 import { createElement, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Declaration, FieldSchema } from "../schema/declarations.js";
+import { uiText } from "../text/index.js";
 
 export interface FormRendererProps {
   readonly declaration: Declaration;
@@ -140,7 +141,7 @@ const tagStyle: CSSProperties = {
   cursor: "pointer",
   fontSize: "0.8rem",
 };
-const errorStyle: CSSProperties = { color: "#b91c1c", fontSize: "0.85rem", margin: 0 };
+const errorStyle: CSSProperties = { color: "var(--cms-color-danger, #b91c1c)", fontSize: "0.85rem", margin: 0 };
 export const submitStyle: CSSProperties = {
   padding: "0.6rem 1.5rem",
   borderRadius: "0.375rem",
@@ -235,7 +236,7 @@ function renderFieldControl(
           value: (value as string) ?? "",
           onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value),
         },
-        createElement("option", { value: "", disabled: true }, extras.placeholder ?? "Select…"),
+        createElement("option", { value: "", disabled: true }, extras.placeholder ?? uiText("ui.form.select")),
         ...choices.map((choice) =>
           createElement(
             "option",
@@ -287,7 +288,7 @@ export function FormRenderer({
   isSubmitting = false,
   fieldExtras = {},
   onValuesChange,
-  submitLabel = "Submit",
+  submitLabel = uiText("ui.form.submit"),
   resetKey,
   initialValues: startValues,
   readOnly = false,

@@ -77,6 +77,8 @@ describe("pack allow-list and implementation signatures", () => {
     "dist/contracts/index.d.ts",
     "dist/design/index.mjs",
     "dist/design/index.d.ts",
+    "dist/text/index.mjs",
+    "dist/text/index.d.ts",
     "dist/behaviors/index.mjs",
     "dist/behaviors/index.d.ts",
     "dist/react/index.mjs",

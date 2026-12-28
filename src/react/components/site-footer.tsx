@@ -6,6 +6,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { safeHref } from "../../core/safe-href.js";
 import { imageAttributes } from "../../core/image.js";
 import {
@@ -54,7 +55,7 @@ export function SiteFooter(props: CmsComponentProps) {
     return createElement(
       "footer",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading footer…",
+      uiText("ui.footer.loading"),
     );
   }
 
@@ -77,11 +78,11 @@ export function SiteFooter(props: CmsComponentProps) {
   // An unsafe map link is dropped: the map image stays, without a link.
   const mapLink = safeHref(visibleLocation?.mapLink);
   const restrictedLink = props.restrictedLink as QuickLink | undefined;
-  const linksHeading = (props.linksHeading as string | undefined) ?? "Links";
-  const socialHeading = (props.socialHeading as string | undefined) ?? "Social";
-  const rightsText = (props.rightsText as string | undefined) ?? "All rights reserved.";
+  const linksHeading = (props.linksHeading as string | undefined) ?? uiText("ui.footer.links");
+  const socialHeading = (props.socialHeading as string | undefined) ?? uiText("ui.footer.social");
+  const rightsText = (props.rightsText as string | undefined) ?? uiText("ui.footer.rights");
   const hours = (props.hours as OpeningHours[] | undefined) ?? [];
-  const hoursHeading = (props.hoursHeading as string | undefined) ?? "Opening hours";
+  const hoursHeading = (props.hoursHeading as string | undefined) ?? uiText("ui.footer.hours");
   const about = (props.about as string[] | undefined) ?? [];
   const layout = (props.layout as "columns" | "three" | undefined) ?? "columns";
 
@@ -103,7 +104,7 @@ export function SiteFooter(props: CmsComponentProps) {
         role: "contentinfo",
         style: { padding: "1rem", textAlign: "center" as const, color: css.textMuted },
       },
-      "No footer content configured.",
+      uiText("ui.footer.empty"),
     );
   }
 
@@ -222,7 +223,10 @@ export function SiteFooter(props: CmsComponentProps) {
                     target: "_blank",
                     rel: "noopener noreferrer",
                     "aria-label":
-                      visibleLocation.mapAlt ?? visibleLocation.mapLinkLabel ?? visibleLocation.address ?? "Map",
+                      visibleLocation.mapAlt ??
+                      visibleLocation.mapLinkLabel ??
+                      visibleLocation.address ??
+                      uiText("ui.footer.map"),
                     style: { display: "block" },
                   }
                 : { style: { display: "block" } },

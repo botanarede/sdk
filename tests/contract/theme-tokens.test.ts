@@ -37,6 +37,8 @@ describe("Theme Tokens", () => {
         "navActive",
         // Section heading colour: optional, emitted only when `colors.heading` or a surface heading is set.
         "heading",
+        // Form field error colour: optional, emitted only when `colors.danger` or a surface danger is set.
+        "danger",
       ];
       const actualKeys = Object.keys(colorTokens).sort();
       const expectedKeys = [...uxContractKeys].sort();

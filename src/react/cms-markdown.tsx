@@ -9,6 +9,7 @@
 import { createElement } from "react";
 import type { ReactNode } from "react";
 import Markdown from "react-markdown";
+import { uiText } from "../text/index.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,7 +54,7 @@ export function CmsMarkdown({ content, loading = false, error = null, className 
         className,
         "aria-busy": true,
       },
-      "Loading…",
+      uiText("ui.state.loading"),
     );
   }
 
@@ -67,7 +68,11 @@ export function CmsMarkdown({ content, loading = false, error = null, className 
         className,
         role: "alert",
       },
-      createElement("p", { style: { color: "#991b1b" } }, `[Markdown Error] ${error.message}`),
+      createElement(
+        "p",
+        { style: { color: "#991b1b" } },
+        uiText("ui.markdown.error", undefined, { message: error.message }),
+      ),
     );
   }
 

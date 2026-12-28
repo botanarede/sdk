@@ -11,6 +11,7 @@ export const ENTRY_PATHS = {
   motion: "src/motion/index.ts",
   deploy: "src/deploy/index.ts",
   design: "src/design/index.ts",
+  text: "src/text/index.ts",
   react: "src/react/index.ts",
   theme: "src/theme/index.ts",
   components: "src/react/components/index.ts",
@@ -34,6 +35,7 @@ const SDK_SUBPATHS = {
   "@botanarede/sdk/motion": "motion",
   "@botanarede/sdk/deploy": "deploy",
   "@botanarede/sdk/design": "design",
+  "@botanarede/sdk/text": "text",
   "@botanarede/sdk/react": "react",
   "@botanarede/sdk/theme": "theme",
   "@botanarede/sdk/react/components": "components",
@@ -461,6 +463,7 @@ export async function verifyBoundaries(projectRoot = process.cwd()) {
   errors.push(...(await verifyMotionLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDeployLeaf(absoluteRoot, files)));
   errors.push(...(await verifyDesignLeaf(absoluteRoot, files)));
+  errors.push(...(await verifyTextLeaf(absoluteRoot, files)));
   errors.push(...(await verifyAttestationLeaf(absoluteRoot, files)));
   errors.push(...(await verifyRenderEngine(absoluteRoot, files)));
 
@@ -496,14 +499,14 @@ async function verifyContractsLeaf(projectRoot, files) {
 
 /**
  * Behaviours leaf rule: `src/behaviors` imports only `zod`, itself, the root
- * registry types and `src/contracts` — no framework, no `node:` built-in, no
+ * registry types, `src/contracts` and the text catalogue (`src/text`) — no framework, no `node:` built-in, no
  * environment read — so `/behaviors` loads with no framework installed and a
  * future framework adapter stays a thin layer over it.
  */
 async function verifyBehaviorsLeaf(projectRoot, files) {
   const errors = [];
   const behaviorsRoot = resolve(projectRoot, "src/behaviors");
-  const allowedRoots = ["src/behaviors", "src/registry", "src/contracts", "src/schema"].map((path) =>
+  const allowedRoots = ["src/behaviors", "src/registry", "src/contracts", "src/schema", "src/text"].map((path) =>
     resolve(projectRoot, path),
   );
   const options = loadCompilerOptions(projectRoot);
@@ -633,6 +636,30 @@ async function verifyDesignLeaf(projectRoot, files) {
     if (/["']node:[^"']+["']/.test(code)) errors.push(`design leaf rule: ${label} imports a node: built-in`);
     if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
       errors.push(`design leaf rule: ${label} reads the environment`);
+  }
+  return errors;
+}
+
+/** Text leaf rule: `src/text` imports only `zod` and itself, and holds no `fetch`, `node:` built-in or environment read. */
+async function verifyTextLeaf(projectRoot, files) {
+  const errors = [];
+  const textRoot = resolve(projectRoot, "src/text");
+  const options = loadCompilerOptions(projectRoot);
+  for (const file of files.filter((path) => isInside(textRoot, path))) {
+    const label = displayPath(file, projectRoot);
+    const text = await readFile(file, "utf8");
+    for (const specifier of collectSpecifiers(text, file)) {
+      if (specifier === "zod") continue;
+      const target = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule?.resolvedFileName;
+      if (!specifier.startsWith(".") || !target || !isInside(textRoot, target)) {
+        errors.push(`text leaf rule: ${label} imports ${specifier}`);
+      }
+    }
+    const code = stripComments(text);
+    if (/\bfetch\s*\(/.test(code)) errors.push(`text leaf rule: ${label} calls fetch`);
+    if (/["']node:[^"']+["']/.test(code)) errors.push(`text leaf rule: ${label} imports a node: built-in`);
+    if (/\bprocess\.env\b|\bimport\.meta\.env\b|\bDeno\.env\b/.test(code))
+      errors.push(`text leaf rule: ${label} reads the environment`);
   }
   return errors;
 }

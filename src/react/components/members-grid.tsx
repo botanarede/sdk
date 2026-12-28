@@ -5,6 +5,7 @@
  */
 import { createElement } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import {
   isLoading,
@@ -35,7 +36,7 @@ export function MembersGrid(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading members…",
+      uiText("ui.members.loading"),
     );
   }
 
@@ -51,12 +52,12 @@ export function MembersGrid(props: CmsComponentProps) {
   const members = (props.members as MemberItem[] | undefined) ?? [];
 
   if (members.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No members to display.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.members.empty"));
   }
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Members" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.members.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     createElement(
       "div",
@@ -96,7 +97,7 @@ export function MembersGrid(props: CmsComponentProps) {
                     style: { ...linkStyle, fontSize: "0.75rem" },
                     target: "_blank",
                     rel: "noopener noreferrer",
-                    "aria-label": `${member.name} on Instagram`,
+                    "aria-label": uiText("ui.members.instagram", undefined, { name: String(member.name) }),
                   },
                   `@${member.instagram.replace("@", "")}`,
                 )

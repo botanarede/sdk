@@ -11,6 +11,7 @@
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { css, sectionStyle } from "./helpers.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
 
@@ -60,9 +61,9 @@ const currentHash = (): string => {
 
 export function SectionDialog(props: CmsComponentProps) {
   const { sectionId } = props;
-  const triggerLabel = (props.triggerLabel as string | undefined) ?? "Open";
+  const triggerLabel = (props.triggerLabel as string | undefined) ?? uiText("ui.dialog.open");
   const title = (props.title as string | undefined) ?? triggerLabel;
-  const closeLabel = (props.closeLabel as string | undefined) ?? "Close";
+  const closeLabel = (props.closeLabel as string | undefined) ?? uiText("ui.dialog.close");
   const prompt = props.prompt as string | undefined;
   const hash = props.hash as string | undefined;
   const sections = props.sections as unknown[] | undefined;

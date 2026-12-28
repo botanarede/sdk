@@ -10,6 +10,7 @@ import type { ResolutionPlan, ResolvedInstance } from "../resolution/index.js";
 import type { CmsComponentProps } from "../core/component-props.js";
 import { useCmsContext } from "./cms-context.js";
 import { SectionErrorBoundary } from "./section-error-boundary.js";
+import { uiText } from "../text/index.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -60,7 +61,7 @@ function defaultRenderError(instance: ResolvedInstance, error: string): ReactNod
         fontSize: "0.875rem",
       },
     },
-    `[CMS Error] ${error}`,
+    uiText("ui.section.error", undefined, { message: error }),
   );
 }
 

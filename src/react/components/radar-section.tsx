@@ -9,6 +9,7 @@
 import { createElement, useCallback } from "react";
 import type { MouseEvent } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { prefixBasePath } from "../../behaviors/dispatch.js";
 import {
@@ -69,7 +70,7 @@ export function RadarSection(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading articles…",
+      uiText("ui.radar.loading"),
     );
   }
 
@@ -82,7 +83,7 @@ export function RadarSection(props: CmsComponentProps) {
   }
 
   const heading = props.heading as string | undefined;
-  const emptyMessage = (props.emptyMessage as string) ?? "No articles available.";
+  const emptyMessage = (props.emptyMessage as string) ?? uiText("ui.radar.empty");
   const limit = props.limit as number | undefined;
   // Collection binding: items from __data, or the direct `items` prop.
   const allItems = (props.__data as RadarArticle[] | undefined) ?? (props.items as RadarArticle[] | undefined) ?? [];
@@ -94,7 +95,7 @@ export function RadarSection(props: CmsComponentProps) {
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Radar" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.radar.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     createElement(
       "div",

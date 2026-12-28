@@ -7,6 +7,7 @@ import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { SiteFooter } from "../components/site-footer.js";
 import { icon } from "../components/icons.js";
 import { safeHref } from "../../core/safe-href.js";
+import { uiText } from "../../text/index.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
 import type { SurfaceName } from "../../schema/tenant-config.js";
 import type { HeaderLayout, NavLink } from "../../render/site-payload.js";
@@ -79,7 +80,7 @@ export function SiteHeader({
     ),
     createElement(
       "nav",
-      { "aria-label": "Main", className: "site-nav" },
+      { "aria-label": uiText("ui.nav.main"), className: "site-nav" },
       nav.map((item) =>
         createElement("a", { key: item.href, href: safeHref(item.href), ...currentOf(item, currentHref) }, item.label),
       ),

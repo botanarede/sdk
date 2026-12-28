@@ -27,6 +27,7 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 | `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings            |
 | `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)            |
 | `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens       |
+| `@botanarede/sdk/text`                       | Default text catalogue (`en`), its keys and the `uiText` lookup                         |
 | `@botanarede/sdk/react`                      | Provider and hooks                                                                      |
 | `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                  |
 | `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow              |
@@ -157,6 +158,9 @@ location card. The card uses theme tokens only and never embeds an external map.
 menu links' `href`, the match gets `aria-current="page"` and bold text, and the colour applies to it in the inline menu
 and in the sheet. A chrome surface (`site.theme.surfaces.<name>.navActive`) can set its own. Without the key the link
 keeps its colour and is only bold; a page that no menu link points at renders as before.
+
+`site.colors.danger` (optional) is the colour of form field error text, also settable per surface
+(`site.theme.surfaces.<name>.danger`). It maps to `--cms-color-danger`; without the key the error text is `#b91c1c`.
 
 `site.theme.hero` (optional) styles the hero carousel's overlay title and buttons: `titleColor` (a plain CSS colour
 value, like the surface colours), `titleSize` (`md`, `lg`, `lg2` or `xl`: 2.5rem, 3.25rem, 3.5rem or 4rem; `md` is the

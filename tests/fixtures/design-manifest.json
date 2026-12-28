@@ -2235,6 +2235,7 @@
       "accent2Contrast",
       "navActive",
       "heading",
+      "danger",
       "fontHeading",
       "fontBody"
     ]

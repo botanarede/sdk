@@ -35,6 +35,7 @@ const ALLOWED_RELATIVE_PREFIXES = [
   "../../validation/", // root validation
   "../../dto/", // root DTO
   "../../interactions/", // native dialog helpers
+  "../../text/", // default text catalogue (a leaf)
 ];
 
 /** Same-directory modules every component may import. Any other `./` import couples two components. */

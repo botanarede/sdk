@@ -6,6 +6,7 @@
  */
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { safeHref } from "../../core/safe-href.js";
 import { openModal, closeModal } from "../../interactions/modal.js";
@@ -69,7 +70,7 @@ export function AlbumGrid(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading albums…",
+      uiText("ui.albums.loading"),
     );
   }
   if (isError(props)) {
@@ -81,14 +82,14 @@ export function AlbumGrid(props: CmsComponentProps) {
   }
 
   const heading = props.heading as string | undefined;
-  const viewLabel = (props.viewLabel as string | undefined) ?? "View album";
-  const previewLabel = (props.previewLabel as string | undefined) ?? "Preview";
+  const viewLabel = (props.viewLabel as string | undefined) ?? uiText("ui.albums.view");
+  const previewLabel = (props.previewLabel as string | undefined) ?? uiText("ui.albums.preview");
   const items = sortAlbums((props.items as AlbumItem[] | undefined) ?? (props.__data as AlbumItem[] | undefined) ?? []);
   if (items.length === 0) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: emptyStyle },
-      (props.emptyMessage as string) ?? "No albums yet.",
+      (props.emptyMessage as string) ?? uiText("ui.albums.empty"),
     );
   }
 
@@ -103,7 +104,7 @@ export function AlbumGrid(props: CmsComponentProps) {
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? "Albums" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": heading ?? uiText("ui.albums.label") },
     heading ? createElement("h2", { style: headingStyle }, heading) : null,
     createElement(
       "div",
@@ -193,7 +194,7 @@ export function AlbumGrid(props: CmsComponentProps) {
               "button",
               {
                 type: "button",
-                "aria-label": "Close",
+                "aria-label": uiText("ui.dialog.close"),
                 onClick: closePreview,
                 style: {
                   position: "absolute" as const,

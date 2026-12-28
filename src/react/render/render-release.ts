@@ -51,6 +51,7 @@ import {
 } from "../../render/base-path.js";
 import { renderMarkdownServer } from "./markdown-renderer.js";
 import { SiteDocument as SiteDocumentTree } from "./site-app.js";
+import { uiText } from "../../text/index.js";
 
 /** A static file the engine ships (the runtime bundle, the site icon), loaded by the caller from the package. */
 export interface EngineFile {
@@ -562,9 +563,9 @@ function chromeOf(document: SiteDocument): SitePayload["chrome"] {
 }
 
 const DEFAULT_NOT_FOUND = {
-  title: "Page not found",
-  message: "The page you are looking for does not exist.",
-  homeLabel: "Back to the home page",
+  title: uiText("ui.notFound.title"),
+  message: uiText("ui.notFound.message"),
+  homeLabel: uiText("ui.notFound.home"),
 };
 
 /** The data a section shows in the HTML snapshot: the deferred part applied at `builtAt` in the site's time zone. */

@@ -7,6 +7,7 @@
  */
 import { createElement, useState, useCallback, useRef } from "react";
 import type { CmsComponentProps } from "./helpers.js";
+import { uiText } from "../../text/index.js";
 import { imageAttributes } from "../../core/image.js";
 import { moveFocusTo } from "../../interactions/focus.js";
 import {
@@ -73,7 +74,7 @@ export function PhotoGallery(props: CmsComponentProps) {
     return createElement(
       "section",
       { "data-section-id": sectionId, style: loadingStyle, "aria-busy": true },
-      "Loading photos…",
+      uiText("ui.gallery.loading"),
     );
   }
 
@@ -90,12 +91,12 @@ export function PhotoGallery(props: CmsComponentProps) {
     (props.sections as GallerySection[] | undefined) ?? (props.__data as GallerySection[] | undefined) ?? [];
 
   if (sections.length === 0) {
-    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, "No photos available.");
+    return createElement("section", { "data-section-id": sectionId, style: emptyStyle }, uiText("ui.gallery.empty"));
   }
 
   return createElement(
     "section",
-    { "data-section-id": sectionId, style: sectionStyle, "aria-label": "Photo Gallery" },
+    { "data-section-id": sectionId, style: sectionStyle, "aria-label": uiText("ui.gallery.label") },
     // An explicit column count holds on wider screens; a phone gets a single readable column.
     responsiveColumns
       ? createElement(
@@ -170,7 +171,7 @@ export function PhotoGallery(props: CmsComponentProps) {
                   fontSize: "0.875rem",
                 },
               },
-              "Show more",
+              uiText("ui.gallery.showMore"),
             )
           : null,
       );

@@ -1,8 +1,15 @@
+![Botanarede SDK. Declare it once. A figure looks at a glass panel with curly braces, orbited by linked nodes.](https://raw.githubusercontent.com/botanarede/sdk/main/docs/assets/readme-hero.png)
+
 # @botanarede/sdk
 
-Tenant-agnostic site SDK: schemas and validation, the component registry and resolution, React components and hooks,
-design tokens, a pure render engine, API contracts, local build/preview tooling and the `botanarede` CLI.
-ESM only, TypeScript declarations included.
+[![npm version](https://img.shields.io/npm/v/@botanarede/sdk)](https://www.npmjs.com/package/@botanarede/sdk)
+[![CI](https://github.com/botanarede/sdk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/botanarede/sdk/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/@botanarede/sdk)](https://github.com/botanarede/sdk/blob/main/LICENSE)
+
+A TypeScript SDK that validates a site declared as one JSON document and renders it to static HTML, CSS and JavaScript.
+
+The package holds the schemas, a registry of 24 components, their React implementation, the render engine, the theme, the
+`botanarede` CLI and the contracts a server implements. ESM only, TypeScript declarations included.
 
 ## Install
 
@@ -10,36 +17,91 @@ ESM only, TypeScript declarations included.
 pnpm add --save-exact @botanarede/sdk zod
 ```
 
-Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versioning)).
+Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versioning)). The React entries need more
+packages (see [Peer dependencies](#peer-dependencies)).
 
-## Entry points
+## Quick start
 
-| Import                                       | Contents                                                                                 |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `@botanarede/sdk`                            | Schemas, validation, manifest, registry, resolution, behaviours, tokens, DTO             |
-| `@botanarede/sdk/contracts`                  | API contracts only: ports, endpoint request/response shapes, roles, errors               |
-| `@botanarede/sdk/behaviors`                  | Framework-free behaviours core: dispatch, static handlers, manifest, gate                |
-| `@botanarede/sdk/interactions`               | Framework-free modal, focus, autoplay and slide transition utilities                     |
-| `@botanarede/sdk/motion`                     | Framework-free motion tokens, style port and CSS variables adapter                       |
-| `@botanarede/sdk/forms`                      | Framework-free form submission controller                                                |
-| `@botanarede/sdk/attestation`                | Browser attestation port, configuration schema and the development adapter               |
-| `@botanarede/sdk/attestation/app-check`      | App Check adapter of the attestation port (`firebase` loaded on demand)                  |
-| `@botanarede/sdk/dock`                       | Framework-free dock core: store, keymap, markup, schemas, connector settings             |
-| `@botanarede/sdk/deploy`                     | Self-hosted static deploy contracts and artifact generators (runs no deploy)             |
-| `@botanarede/sdk/design`                     | Strict design patch, source-adapter port, structured-tree adapter and DTCG tokens        |
-| `@botanarede/sdk/agent-tools`                | Agent tool definitions: schemas, side-effect class, required capability (runs nothing)   |
-| `@botanarede/sdk/text`                       | Default text catalogue (`en`) and `uiText`; `extractText`, `applyText`, `isTextOnlyDiff` |
-| `@botanarede/sdk/react`                      | Provider and hooks                                                                       |
-| `@botanarede/sdk/react/components`           | Props-driven React presentation blocks                                                   |
-| `@botanarede/sdk/react/dock`                 | React presentation of the dock, connector settings form and configure flow               |
-| `@botanarede/sdk/theme`                      | Design tokens and presets                                                                |
-| `@botanarede/sdk/operations`                 | Local build/preview and Node adapters (no host deploy)                                   |
-| `@botanarede/sdk/render`                     | Framework-neutral release helpers (base path, bindings, `themeCss`, `themeCssContract`)  |
-| `@botanarede/sdk/react/render`               | React render engine (`renderRelease`, `renderPage`)                                      |
-| `@botanarede/sdk/react/render/engine`        | The same engine with its React pair inlined, for server-side rendering                   |
-| `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon shipped with the package                             |
-| `@botanarede/sdk/connectors`                 | Connector contracts: manifest, config parsing, capability catalogue, list shape          |
-| `@botanarede/sdk/connectors/testing`         | Conformance kit and scripted fake for connector adapters (no test framework)             |
+Scaffold a site, install it and serve it on `127.0.0.1`:
+
+```bash
+npx @botanarede/sdk init my-site
+cd my-site
+npm install
+npx botanarede dev    # builds, serves and rebuilds when site.json changes
+npx botanarede stop
+npx botanarede build  # writes the static files to out/
+```
+
+`init` writes a starter `site.json`. A smaller complete document looks like this:
+
+```json
+{
+  "site": {
+    "locale": "en",
+    "title": "Example Studio",
+    "baseUrl": "https://example.com",
+    "colors": { "bg": "#ffffff", "text": "#1f2430", "accent": "#0b6e4f" }
+  },
+  "tenant": {
+    "tenantId": "example-studio",
+    "name": "Example Studio",
+    "layouts": [{ "id": "site", "slots": [{ "id": "main" }] }],
+    "pages": [
+      {
+        "id": "home",
+        "title": "Home",
+        "route": "/",
+        "layoutId": "site",
+        "sections": [
+          {
+            "id": "questions",
+            "type": "FaqAccordion",
+            "slot": "main",
+            "props": {
+              "heading": "Questions",
+              "items": [{ "question": "Where are you?", "answer": "At the example address." }]
+            }
+          }
+        ]
+      }
+    ],
+    "metadata": { "version": "1.0.0", "createdAt": "2026-01-01T00:00:00.000Z" }
+  }
+}
+```
+
+`type` names a registered component and `props` are checked against its contract. The [examples](#examples) below read
+this file.
+
+## Capabilities
+
+| Capability                     | Import                                       | What it does                                                                                             |
+| ------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Validate site documents        | `@botanarede/sdk`                            | Schemas and types, `validate`, the component registry, `describeRegistry`, resolution, the API client    |
+| Render a static site           | `@botanarede/sdk/react/render`               | `renderRelease` and `renderPage`: pages, 404, sitemap, robots, theme CSS, texts and a release manifest   |
+| Render without React installed | `@botanarede/sdk/react/render/engine`        | The same engine with its React pair and `react-markdown` inlined                                         |
+|                                | `@botanarede/sdk/react/render/engine-assets` | The browser runtime bundle and icon the engine writes into a release                                     |
+|                                | `@botanarede/sdk/render`                     | Framework-neutral release helpers: base path, bindings, `themeCss`, `themeCssContract`                   |
+| Use the components in React    | `@botanarede/sdk/react/components`           | The 23 presentation blocks, driven by props                                                              |
+|                                | `@botanarede/sdk/react`                      | `CmsProvider`, hooks, `PlanRenderer`, `CmsMarkdown`, `FormRenderer` and `DeclaredForm`                   |
+| Build and preview from Node.js | `@botanarede/sdk/operations`                 | `buildSite`, local preview and Node adapters (no host deploy)                                            |
+| Plan a self-hosted deploy      | `@botanarede/sdk/deploy`                     | Header, redirect and plan generators for GitHub Pages, Cloudflare Pages and Netlify (runs no deploy)     |
+| Style with tokens              | `@botanarede/sdk/theme`                      | Design tokens and a Tailwind CSS 4 preset                                                                |
+|                                | `@botanarede/sdk/motion`                     | Motion tokens, style port and CSS variables adapter                                                      |
+| Exchange design changes        | `@botanarede/sdk/design`                     | `DesignPatch`, a source-adapter port, a structured-tree adapter, DTCG token import and export            |
+| Read and translate texts       | `@botanarede/sdk/text`                       | Default text catalogue (`en`), `uiText`, `extractText`, `applyText`, `isTextOnlyDiff`                    |
+| Handle behaviours and forms    | `@botanarede/sdk/behaviors`                  | Typed dispatch, static handlers, capability manifest, conformance check                                  |
+|                                | `@botanarede/sdk/interactions`               | Modal, focus, autoplay and slide transition utilities                                                    |
+|                                | `@botanarede/sdk/forms`                      | Form submission controller                                                                               |
+| Attest browser requests        | `@botanarede/sdk/attestation`                | Attestation port, configuration schema and the development adapter                                       |
+|                                | `@botanarede/sdk/attestation/app-check`      | App Check adapter of the port (`firebase` loaded on demand)                                              |
+| Write connectors               | `@botanarede/sdk/connectors`                 | Contracts: manifest, config parsing, capability catalogue, list shape, studio, messaging and model ports |
+|                                | `@botanarede/sdk/connectors/testing`         | Conformance kits and scripted fakes (no test framework)                                                  |
+| Embed the dock panel           | `@botanarede/sdk/dock`                       | Store, keymap, markup, schemas, connector settings form model                                            |
+|                                | `@botanarede/sdk/react/dock`                 | React presentation of the dock, the settings form and the configure flow                                 |
+| Describe tools to an AI agent  | `@botanarede/sdk/agent-tools`                | Tool definitions: schemas, side-effect class, required capability (runs nothing)                         |
+| Implement the server side      | `@botanarede/sdk/contracts`                  | API contracts only: ports, request and response shapes, roles, errors                                    |
 
 ## Peer dependencies
 
@@ -54,7 +116,140 @@ Node.js `>=22.12` is required. Pin an exact version (see [Versioning](#versionin
 
 Entries outside `/react` load with no framework installed. `/react/render/engine` carries its own React pair and
 `react-markdown`, and `/react/render/engine-assets` imports no framework. Its browser runtime ships `firebase` as a
-separate chunk, so a site rendered with the engine needs no `firebase` install.
+separate chunk, so a site rendered with the engine needs no `firebase` install. React is the only framework with an
+adapter in this release.
+
+## Examples
+
+Each example is a complete file, checked with TypeScript and run against version 0.3.0. Those that read `site.json` use
+the document from the [quick start](#quick-start).
+
+### Validate a document
+
+`validate` checks the `tenant` part against the schemas and, when it gets a registry, the component types and props.
+Problems come back as data; invalid input does not throw.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { createRegistry, V1_COMPONENT_CONTRACTS, validate } from "@botanarede/sdk";
+
+const registry = createRegistry(V1_COMPONENT_CONTRACTS);
+const { tenant } = JSON.parse(await readFile("site.json", "utf8"));
+const { valid, errors } = validate(tenant, { registry });
+
+console.log(valid); // true
+for (const { path, code, message } of errors) console.error(path, code, message);
+```
+
+### Render a release
+
+`renderRelease` does no I/O: it returns the files as data and the caller stores them. `botanarede build` runs the same
+engine and writes the folder.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { canonicalJson, renderRelease, sha256Hex } from "@botanarede/sdk/react/render/engine";
+import { ENGINE_ASSETS } from "@botanarede/sdk/react/render/engine-assets";
+
+const document = JSON.parse(await readFile("site.json", "utf8"));
+const result = renderRelease({
+  document,
+  identity: {
+    tenantId: document.tenant.tenantId,
+    revision: 1,
+    configRevision: sha256Hex(canonicalJson(document)),
+    kind: "full",
+  },
+  builtAt: new Date().toISOString(),
+  data: { dataRevision: 0, publicTables: [], bindings: {} },
+  engine: ENGINE_ASSETS,
+  standalone: true,
+});
+
+if (result.ok) {
+  for (const file of result.files) console.log(file.path); // /404.html, ..., /_cms/theme.css, /index.html, ...
+} else {
+  console.error(result.problems);
+}
+```
+
+### Use one component in React
+
+The components read colours and fonts from CSS variables, so the page must define them (`--cms-color-text`,
+`--cms-color-border` and so on).
+
+```tsx
+import { renderToStaticMarkup } from "react-dom/server";
+import { createStaticBehaviorEnvironment, dispatchBehavior } from "@botanarede/sdk/behaviors";
+import { FaqAccordion } from "@botanarede/sdk/react/components";
+
+const environment = createStaticBehaviorEnvironment();
+
+const html = renderToStaticMarkup(
+  <FaqAccordion
+    sectionId="questions"
+    dispatch={(payload) => dispatchBehavior(payload, environment)}
+    heading="Questions"
+    items={[{ question: "Where are you?", answer: "At the example address." }]}
+  />,
+);
+console.log(html); // <section data-section-id="questions" ...
+```
+
+### Change the texts of a document
+
+```ts
+import { readFile } from "node:fs/promises";
+import { SiteDocumentSchema } from "@botanarede/sdk";
+import { applyText, extractText } from "@botanarede/sdk/text";
+
+const site = SiteDocumentSchema.parse(JSON.parse(await readFile("site.json", "utf8")));
+
+console.log(extractText(site)["page:home/section:questions/heading"]); // Questions
+
+const result = applyText(site, { "page:home/section:questions/heading": "Frequently asked questions" });
+if (result.ok) console.log(JSON.stringify(result.document, null, 2)); // the new site.json
+```
+
+### Import design tokens
+
+`importDesignTokens` reads a DTCG document into a `DesignPatch`, or refuses it with a list of problems.
+
+```ts
+import { importDesignTokens } from "@botanarede/sdk/design";
+
+const result = importDesignTokens({
+  theme: {
+    bg: { $type: "color", $value: "#ffffff" },
+    fontBody: { $type: "fontFamily", $value: ["Open Sans", "sans-serif"] },
+  },
+});
+
+if ("patch" in result) console.log(result.patch.operations);
+// [
+//   { op: "theme.setToken", token: "bg", value: "#ffffff" },
+//   { op: "theme.setToken", token: "fontBody", value: "Open Sans, sans-serif" }
+// ]
+```
+
+### Plan a self-hosted deploy
+
+Run `botanarede build` first. The plan holds the config files to add to `out/` and what the host cannot serve.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { ReleaseManifestSchema } from "@botanarede/sdk/contracts";
+import { computeDeployPlan } from "@botanarede/sdk/deploy";
+
+const manifest = ReleaseManifestSchema.parse(JSON.parse(await readFile("out/cms-release.json", "utf8")));
+const plan = computeDeployPlan(manifest, { target: "netlify", projectName: "example-studio" });
+
+console.log(plan.files.map((file) => file.path)); // [ "_headers" ]
+console.log(plan.gaps); // []
+```
+
+More examples: [connector manifest and conformance kit](https://github.com/botanarede/sdk/blob/main/docs/connectors.md),
+[dock settings form](https://github.com/botanarede/sdk/blob/main/docs/dock.md) and [agent tools](#agent-tools).
 
 ## Forms and attestation
 
@@ -118,8 +313,7 @@ fields, read with `getCapabilityManifest`. The conformance check (`checkBehavior
 declared kind has no handler or a declared interaction has no browser case.
 
 `/behaviors` imports only the root graph, `/contracts` and `zod` — no framework and no `node:` built-in — and a
-consumer that never imports it is unaffected. Vue and Angular adapters are planned over this same core; no code for
-them is built yet.
+consumer that never imports it is unaffected.
 [ADR 0002](https://github.com/botanarede/sdk/blob/main/docs/adr/0002-framework-adapter-layout.md) fixes where each
 framework's code lives and how it is exported.
 
@@ -305,14 +499,27 @@ The package installs a `botanarede` bin:
 
 ```bash
 botanarede init [dir] [--template <name>] [--name <name>]  # scaffold site.json, package.json (SDK pinned to the exact running version) and .gitignore
-botanarede build [--output <dir>]                         # render site.json into a static folder (default out/)
-botanarede dev [--port <number>]                          # build, serve out/ on 127.0.0.1 and rebuild on change
+botanarede build [--output <dir>] [--base-path <path>]    # render site.json into a static folder (default out/)
+botanarede dev [--port <number>]                          # build, serve out/ on 127.0.0.1 (default port 3000) and rebuild on change
 botanarede stop                                           # stop the local server
 ```
 
 The CLI does not deploy. Upload `out/` with your static host's own tool;
 [docs/deploy-static.md](https://github.com/botanarede/sdk/blob/main/docs/deploy-static.md) lists what the host must
 serve.
+
+### Static hosting under a path
+
+A release can be served under a path prefix, for example a project site at `/<repo>/`. Build with the prefix
+and every same-origin URL the engine emits carries it exactly once:
+
+```bash
+botanarede build --base-path /<repo>/
+```
+
+The value is normalised to start and end with `/`; a scheme, `//`, `..`, a query or a fragment is refused.
+External, `mailto:`, `tel:` and `#hash` links stay as written. Without the option the release is byte-identical
+to a root-hosted one.
 
 ## API rule
 
@@ -371,7 +578,20 @@ While the package is `0.x`:
 - `1.0.0` is released by owner decision.
 - Consumers pin exact versions (`--save-exact`).
 
-## Development
+## Documentation
+
+- [Changelog](https://github.com/botanarede/sdk/blob/main/CHANGELOG.md)
+- [Connectors](https://github.com/botanarede/sdk/blob/main/docs/connectors.md)
+- [Dock: connector settings](https://github.com/botanarede/sdk/blob/main/docs/dock.md)
+- [Hosting the static folder](https://github.com/botanarede/sdk/blob/main/docs/deploy-static.md)
+- [Tag manager and consent](https://github.com/botanarede/sdk/blob/main/docs/tag-manager-and-consent.md)
+- [Architecture decisions](https://github.com/botanarede/sdk/tree/main/docs/adr)
+
+## Contributing
+
+Report bugs in [GitHub issues](https://github.com/botanarede/sdk/issues). Commits follow Conventional Commits, and
+[AGENTS.md](https://github.com/botanarede/sdk/blob/main/AGENTS.md) holds the boundary rules and the component standard.
+Run the full check before a pull request:
 
 ```bash
 pnpm install
@@ -383,16 +603,3 @@ A local Storybook of every registry component lives in [`storybook/`](storybook/
 ## License
 
 [MIT](LICENSE)
-
-## Static hosting under a path
-
-A release can be served under a path prefix, for example a project site at `/<repo>/`. Build with the prefix
-and every same-origin URL the engine emits carries it exactly once:
-
-```bash
-botanarede build --base-path /<repo>/
-```
-
-The value is normalised to start and end with `/`; a scheme, `//`, `..`, a query or a fragment is refused.
-External, `mailto:`, `tel:` and `#hash` links stay as written. Without the option the release is byte-identical
-to a root-hosted one.

@@ -3,10 +3,10 @@ import { CONNECTOR_CONTRACT_VERSION, ConnectorManifestSchema } from "../manifest
 import type { ConnectorManifest } from "../manifest.js";
 import { LIST_PAGE_SIZE_MAX, listOutputSchema } from "../list.js";
 import type { ListInput, ListPage } from "../list.js";
-import { STUDIO_CAPABILITIES } from "../studio.js";
+import { STUDIO_CAPABILITIES, StudioPlanSchema, StudioSessionSchema } from "../studio.js";
 import type { StudioSystemPort } from "../studio.js";
-import { STUDIO_FAKE_SCENARIOS, createStudioFake } from "./studio-fake.js";
-import type { StudioFake, StudioFakeScenario } from "./studio-fake.js";
+import { STUDIO_FAKE_SCENARIOS, STUDIO_READ_FAKE_SCENARIOS, createStudioFake } from "./studio-fake.js";
+import type { StudioFake, StudioFakeScenario, StudioReadFakeScenario } from "./studio-fake.js";
 
 export interface ConformanceCheck {
   readonly name: string;
@@ -281,6 +281,88 @@ async function listChecks(
   return { checks, hung };
 }
 
+const READ_FROM = "2030-01-01T00:00:00.000Z";
+const READ_TO = "2030-01-03T00:00:00.000Z";
+const READ_CAPABILITY = { listSessions: "studio.sessions.list", listPlans: "studio.plans.list" } as const;
+const ROW_SCHEMAS = { listSessions: StudioSessionSchema, listPlans: StudioPlanSchema } as const;
+
+/** Whether `result` is exactly `{ kind }` for an error scenario, or an `ok` page whose rows all follow the typed shape. */
+function readOutcome(
+  method: keyof typeof ROW_SCHEMAS,
+  scenario: StudioReadFakeScenario,
+  settled: Settled,
+  fake: StudioFake,
+): string | undefined {
+  if (settled.threw) return "threw";
+  if (settled.timedOut) return "timed out";
+  const result = settled.result;
+  if (typeof result !== "object" || result === null) return "unexpected result";
+  const { kind, items } = result as { kind?: unknown; items?: unknown };
+  const keys = Object.keys(result);
+  if (scenario !== "ok") return kind === scenario && keys.length === 1 ? undefined : "not exactly the error code";
+  if (kind !== "ok" || !Array.isArray(items)) return "not an ok page";
+  if (items.length !== fake.expectedCount) return "row count differs from the fake";
+  // Strict page shape (token and total included); `Array.from` makes a hole in a sparse array a row to check.
+  const { kind: _kind, ...page } = result as Record<string, unknown>;
+  return listOutputSchema(ROW_SCHEMAS[method]).safeParse({ ...page, items: Array.from(items) }).success
+    ? undefined
+    : "the page or a row does not follow the typed shape";
+}
+
+/** The checks of the optional list reads (`listSessions`, `listPlans`) a port implements; none for a port without them. */
+async function readChecks(
+  port: StudioSystemPort,
+  fake: StudioFake,
+  timeoutMs: number,
+  manifest?: ConnectorManifest,
+): Promise<ConformanceCheck[]> {
+  const checks: ConformanceCheck[] = [];
+  for (const method of ["listSessions", "listPlans"] as const) {
+    if (typeof port[method] !== "function") continue;
+    const id = READ_CAPABILITY[method];
+    const declared = ((): boolean => {
+      try {
+        return port.capabilities().includes(id);
+      } catch {
+        return false;
+      }
+    })();
+    checks.push(check(`${method} is declared as ${id}`, declared, `capabilities() lacks ${id}`));
+    const failures: string[] = [];
+    const leaks: string[] = [];
+    let hung = false;
+    for (const scenario of STUDIO_READ_FAKE_SCENARIOS) {
+      for (let variant = 0; variant < fake.variants(scenario); variant += 1) {
+        fake.script(scenario, variant);
+        const context = contextOf(() => fake.context(manifest));
+        const label = `${scenario} (variant ${variant + 1})`;
+        if (context === undefined) {
+          failures.push(`${label}: context failed`);
+          continue;
+        }
+        const settled: Settled = hung
+          ? { threw: false, timedOut: true, result: undefined }
+          : await settle(
+              () =>
+                method === "listSessions"
+                  ? (port.listSessions?.(context, { from: READ_FROM, to: READ_TO }) ?? Promise.resolve(undefined))
+                  : (port.listPlans?.(context, {}) ?? Promise.resolve(undefined)),
+              timeoutMs,
+            );
+        hung = settled.timedOut;
+        const problem = readOutcome(method, scenario, settled, fake);
+        if (problem !== undefined) failures.push(`${label}: ${problem}`);
+        const text = textOf(settled.result);
+        if (text === undefined || carries(text, fake.sensitive)) leaks.push(label);
+        if (fake.calls.some((call) => !PATH_ONLY.test(call.path))) failures.push(`${label}: path`);
+      }
+    }
+    checks.push(check(`${method} maps every scenario`, failures.length === 0, failures.join("; ")));
+    checks.push(check(`${method} results carry no credential value`, leaks.length === 0, `in: ${leaks.join(", ")}`));
+  }
+  return checks;
+}
+
 /**
  * Runs the conformance checks of a studio port against a scripted fake and returns a report. Runner-agnostic: it
  * imports no test framework, never throws for a broken adapter and reports each failure as a named check.
@@ -371,6 +453,7 @@ export async function runConformance(
   );
 
   checks.push(...lists);
+  checks.push(...(await readChecks(port, fake, timeoutMs, manifest)));
 
   return { passed: checks.every((entry) => entry.ok), checks };
 }

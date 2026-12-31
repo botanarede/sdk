@@ -98,6 +98,7 @@ A port answers a provider's reply with a code instead of throwing. `CONNECTOR_ER
 | `rejected`           | The provider refused the request for a reason other than credential or rate. |
 | `timeout`            | The attempt did not finish within the time the host allowed.                 |
 | `invalid_output`     | The provider answered, but the output is not usable.                         |
+| `permission_denied`  | The credential is valid but lacks the permission the read needs.             |
 
 ## The host fetch
 
@@ -113,6 +114,23 @@ its one base address.
 `StudioSystemPort` has `capabilities()` and `testRead(context)`. `testRead` answers `{ kind: "ok", count }` or
 `{ kind: <error code> }` and never throws for a provider's answer. The result carries no credential, token, header or
 provider text.
+
+`listSessions(context, input)` and `listPlans(context, input)` are optional: an adapter implements the ones whose
+capability (`studio.sessions.list`, `studio.plans.list`) it declares. Both answer `{ kind: "ok", items, nextPageToken?,
+totalSize? }` or `{ kind: <error code> }`, and never throw for a provider's answer.
+
+- Rows are typed and carry no free text beyond one label. A session is `{ id, startsAt, endsAt, name, capacity, occupied,
+available }` (`StudioSessionSchema`): an opaque id, ISO 8601 instants, whole numbers. A plan is `{ id, name, amount,
+currency, period }` (`StudioPlanSchema`): `amount` is an integer in minor units, `currency` a three-letter upper-case
+  code and `period` one of `STUDIO_PLAN_PERIODS`. `name` is at most 80 characters with no control character; it is
+  provider text, so a host treats it as untrusted. A provider row that does not fit gives `provider_error`.
+- `listSessions` takes `{ from, to, pageSize?, pageToken? }`. A range longer than `STUDIO_SESSIONS_MAX_WINDOW_DAYS` (7)
+  is read in windows of at most that span; `splitSessionWindows(from, to)` computes them. `listPlans` returns only plans
+  on sale.
+- Paging follows the shared list rules: a default page size of 50, lowered to 100 above that, and no `nextPageToken` on
+  the last page.
+- A refusal for lack of permission answers `permission_denied`, not `invalid_key`. An empty list is a valid answer and is
+  not proof that nothing is scheduled or on sale.
 
 ## The messaging port
 
@@ -186,6 +204,17 @@ it("follows the connector contract", async () => {
 | `list <name> lowers a page size above 100`         | A list subject returns more than 100 items for a `pageSize` of 1000, or more than one item for a `pageSize` of 1.                                  |
 | `list <name> gives the last page no nextPageToken` | Paging never ends, a token repeats, an empty page has a token or the shape is wrong.                                                               |
 
+When the port implements `listSessions` or `listPlans`, the kit also runs, per method, against the fake's scenarios (the
+`testRead` ones plus `permission_denied`):
+
+| Check                                        | Fails when                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<method> maps every scenario`               | An error scenario is not exactly `{ kind }` with its code; an `ok` page has extra keys, a row count other than `fake.expectedCount` or a row or page field (`nextPageToken`, `totalSize`) outside the typed shape; the call throws or never settles. |
+| `<method> is declared as <id>`               | The port implements the method but `capabilities()` lacks its id (the reverse is not checked, since those ids already exist).                                                                                                                        |
+| `<method> results carry no credential value` | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                                                                                                                                |
+
+Page size and last-page paging of the reads are checked only through `options.lists`. The fake's default `ok` answer carries rows with only an `id`, so an adapter that maps real rows scripts its own `ok` variant and `expectedCount`; the kit does not compare row contents.
+
 The list checks run for each entry of `options.lists`, a `{ name, list }` pair. The page-size check runs for a list of any
 size: a list of 100 items or fewer cannot show the lowering, but it still fails when it ignores a `pageSize` of 1. Give the
 subject more than 100 items so the check can observe the lowering itself; `createStudioFakeList(total)` is a correct list
@@ -205,6 +234,7 @@ synthetic settings and credentials for a manifest.
 | `invalid_key`        | Status 401 with no JSON body; status 401 with a JSON body.                                   |
 | `invalid_key_format` | Status 422 with no JSON body; status 422 with a JSON body.                                   |
 | `rate_limited`       | Status 429 with no JSON body; status 429 with a JSON body.                                   |
+| `permission_denied`  | (list reads only) Status 403 with no JSON body; status 403 with a JSON body.                 |
 | `unreachable`        | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
 | `provider_error`     | Status 400 with no JSON body; status 400 with a JSON body; `too_large`.                      |
 

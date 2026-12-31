@@ -10,7 +10,7 @@ import { syntheticValue } from "./studio-fake.js";
  */
 export const MODEL_FAKE_SCENARIOS = [
   "ok",
-  ...CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format"),
+  ...CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format" && code !== "permission_denied"),
 ] as const;
 
 /** The name of a scenario in `MODEL_FAKE_SCENARIOS`. */

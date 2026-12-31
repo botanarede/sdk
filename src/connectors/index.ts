@@ -32,8 +32,26 @@ export type { ListInput, ListPage } from "./list.js";
 export { CONNECTOR_CONFIG_ERROR_CODES, CONNECTOR_ERROR_CODES, ConnectorErrorCodeSchema } from "./errors.js";
 export type { ConnectorConfigErrorCode, ConnectorErrorCode } from "./errors.js";
 export type { ConnectorContext, ConnectorFetch, ConnectorFetchInit, ConnectorFetchResult } from "./fetch.js";
-export { STUDIO_CAPABILITIES } from "./studio.js";
-export type { StudioCapabilityId, StudioSystemPort, StudioTestReadResult } from "./studio.js";
+export {
+  STUDIO_CAPABILITIES,
+  STUDIO_LABEL_MAX_LENGTH,
+  STUDIO_PLAN_PERIODS,
+  STUDIO_SESSIONS_MAX_WINDOW_DAYS,
+  StudioListSessionsInputSchema,
+  StudioPlanSchema,
+  StudioSessionSchema,
+  splitSessionWindows,
+} from "./studio.js";
+export type {
+  StudioCapabilityId,
+  StudioListResult,
+  StudioListSessionsInput,
+  StudioPlan,
+  StudioPlanPeriod,
+  StudioSession,
+  StudioSystemPort,
+  StudioTestReadResult,
+} from "./studio.js";
 export { MESSAGING_CAPABILITIES } from "./messaging.js";
 export type {
   MessagingCapabilityId,

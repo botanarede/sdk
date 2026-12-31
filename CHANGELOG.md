@@ -4,6 +4,18 @@ All notable changes to `@botanarede/sdk` are listed here. While the package is `
 version, including a breaking one, which is listed under a "Breaking" line with a migration note. A minor bump happens
 only for a large milestone, by owner decision.
 
+## 0.3.1 - 2026-12-31
+
+### Added
+
+- `@botanarede/sdk/connectors`: optional `listSessions` and `listPlans` on `StudioSystemPort`, with typed rows
+  (`StudioSessionSchema`, `StudioPlanSchema`, `STUDIO_PLAN_PERIODS`), `StudioListSessionsInputSchema` and
+  `splitSessionWindows` for ranges longer than `STUDIO_SESSIONS_MAX_WINDOW_DAYS` (7).
+- The `permission_denied` provider-answer code, appended to `CONNECTOR_ERROR_CODES`.
+- `@botanarede/sdk/connectors/testing`: the studio fake scripts a `permission_denied` read scenario
+  (`STUDIO_READ_FAKE_SCENARIOS`), and the conformance kit checks the reads a port implements: error mapping, page and
+  row shape, row count, declared capability and no credential in results. A port without the reads gets no new check.
+
 ## 0.3.0 - 2026-12-28
 
 Minor release by owner decision: design tooling, site texts and locales, more theme and layout options, pluggable

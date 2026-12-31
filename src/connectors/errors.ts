@@ -13,6 +13,7 @@ export const CONNECTOR_ERROR_CODES = [
   "rejected",
   "timeout",
   "invalid_output",
+  "permission_denied",
 ] as const;
 
 export type ConnectorErrorCode = (typeof CONNECTOR_ERROR_CODES)[number];

@@ -27,7 +27,7 @@ describe("createModelFake", () => {
   it("scripts a valid output and every code a run can answer, and no credential-format code", () => {
     expect([...MODEL_FAKE_SCENARIOS]).toEqual([
       "ok",
-      ...CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format"),
+      ...CONNECTOR_ERROR_CODES.filter((code) => code !== "invalid_key_format" && code !== "permission_denied"),
     ]);
     const fake = createModelFake();
     expect(MODEL_FAKE_SCENARIOS.map((scenario) => fake.variants(scenario))).toEqual([1, 2, 2, 4, 1, 2, 1, 2]);

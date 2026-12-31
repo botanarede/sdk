@@ -20,7 +20,11 @@ describe("createMessagingFake", () => {
     ]);
     expect(MESSAGING_FAKE_SCENARIOS.filter((name) => name !== "sent")).toEqual(
       CONNECTOR_ERROR_CODES.filter(
-        (code) => code !== "invalid_key_format" && code !== "timeout" && code !== "invalid_output",
+        (code) =>
+          code !== "invalid_key_format" &&
+          code !== "timeout" &&
+          code !== "invalid_output" &&
+          code !== "permission_denied",
       ),
     );
   });

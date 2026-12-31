@@ -11,7 +11,8 @@ import { syntheticValue } from "./studio-fake.js";
 export const MESSAGING_FAKE_SCENARIOS = [
   "sent",
   ...CONNECTOR_ERROR_CODES.filter(
-    (code) => code !== "invalid_key_format" && code !== "timeout" && code !== "invalid_output",
+    (code) =>
+      code !== "invalid_key_format" && code !== "timeout" && code !== "invalid_output" && code !== "permission_denied",
   ),
 ] as const;
 

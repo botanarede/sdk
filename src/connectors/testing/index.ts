@@ -5,12 +5,18 @@
  */
 export { runConformance } from "./conformance.js";
 export type { ConformanceCheck, ConformanceListSubject, ConformanceOptions, ConformanceReport } from "./conformance.js";
-export { STUDIO_FAKE_SCENARIOS, createStudioFake, createStudioFakeList } from "./studio-fake.js";
+export {
+  STUDIO_FAKE_SCENARIOS,
+  STUDIO_READ_FAKE_SCENARIOS,
+  createStudioFake,
+  createStudioFakeList,
+} from "./studio-fake.js";
 export type {
   StudioFake,
   StudioFakeCall,
   StudioFakeOptions,
   StudioFakeScenario,
+  StudioReadFakeScenario,
   StudioFakeVariant,
 } from "./studio-fake.js";
 export { runMessagingConformance } from "./messaging-conformance.js";

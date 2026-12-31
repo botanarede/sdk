@@ -207,10 +207,13 @@ it("follows the connector contract", async () => {
 When the port implements `listSessions` or `listPlans`, the kit also runs, per method, against the fake's scenarios (the
 `testRead` ones plus `permission_denied`):
 
-| Check                                        | Fails when                                                                                                                                                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<method> maps every scenario`               | An error scenario is not exactly `{ kind }` with its code; an `ok` page has extra keys, a row count other than `fake.expectedCount` or a row outside the typed shape; the call throws or never settles. |
-| `<method> results carry no credential value` | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                                                                                   |
+| Check                                        | Fails when                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<method> maps every scenario`               | An error scenario is not exactly `{ kind }` with its code; an `ok` page has extra keys, a row count other than `fake.expectedCount` or a row or page field (`nextPageToken`, `totalSize`) outside the typed shape; the call throws or never settles. |
+| `<method> is declared as <id>`               | The port implements the method but `capabilities()` lacks its id (the reverse is not checked, since those ids already exist).                                                                                                                        |
+| `<method> results carry no credential value` | A result holds a synthetic credential or the scripted token, or cannot be serialised.                                                                                                                                                                |
+
+Page size and last-page paging of the reads are checked only through `options.lists`. The fake's default `ok` answer carries rows with only an `id`, so an adapter that maps real rows scripts its own `ok` variant and `expectedCount`; the kit does not compare row contents.
 
 The list checks run for each entry of `options.lists`, a `{ name, list }` pair. The page-size check runs for a list of any
 size: a list of 100 items or fewer cannot show the lowering, but it still fails when it ignores a `pageSize` of 1. Give the
@@ -231,6 +234,7 @@ synthetic settings and credentials for a manifest.
 | `invalid_key`        | Status 401 with no JSON body; status 401 with a JSON body.                                   |
 | `invalid_key_format` | Status 422 with no JSON body; status 422 with a JSON body.                                   |
 | `rate_limited`       | Status 429 with no JSON body; status 429 with a JSON body.                                   |
+| `permission_denied`  | (list reads only) Status 403 with no JSON body; status 403 with a JSON body.                 |
 | `unreachable`        | `network`; `timeout`; `redirect`; status 500 with no JSON body; status 503 with a JSON body. |
 | `provider_error`     | Status 400 with no JSON body; status 400 with a JSON body; `too_large`.                      |
 

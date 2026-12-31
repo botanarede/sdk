@@ -283,6 +283,7 @@ async function listChecks(
 
 const READ_FROM = "2030-01-01T00:00:00.000Z";
 const READ_TO = "2030-01-03T00:00:00.000Z";
+const READ_CAPABILITY = { listSessions: "studio.sessions.list", listPlans: "studio.plans.list" } as const;
 const ROW_SCHEMAS = { listSessions: StudioSessionSchema, listPlans: StudioPlanSchema } as const;
 
 /** Whether `result` is exactly `{ kind }` for an error scenario, or an `ok` page whose rows all follow the typed shape. */
@@ -300,11 +301,12 @@ function readOutcome(
   const keys = Object.keys(result);
   if (scenario !== "ok") return kind === scenario && keys.length === 1 ? undefined : "not exactly the error code";
   if (kind !== "ok" || !Array.isArray(items)) return "not an ok page";
-  if (keys.some((key) => !["kind", "items", "nextPageToken", "totalSize"].includes(key))) return "extra keys";
   if (items.length !== fake.expectedCount) return "row count differs from the fake";
-  return items.every((row) => ROW_SCHEMAS[method].safeParse(row).success)
+  // Strict page shape (token and total included); `Array.from` makes a hole in a sparse array a row to check.
+  const { kind: _kind, ...page } = result as Record<string, unknown>;
+  return listOutputSchema(ROW_SCHEMAS[method]).safeParse({ ...page, items: Array.from(items) }).success
     ? undefined
-    : "a row does not follow the typed shape";
+    : "the page or a row does not follow the typed shape";
 }
 
 /** The checks of the optional list reads (`listSessions`, `listPlans`) a port implements; none for a port without them. */
@@ -317,6 +319,15 @@ async function readChecks(
   const checks: ConformanceCheck[] = [];
   for (const method of ["listSessions", "listPlans"] as const) {
     if (typeof port[method] !== "function") continue;
+    const id = READ_CAPABILITY[method];
+    const declared = ((): boolean => {
+      try {
+        return port.capabilities().includes(id);
+      } catch {
+        return false;
+      }
+    })();
+    checks.push(check(`${method} is declared as ${id}`, declared, `capabilities() lacks ${id}`));
     const failures: string[] = [];
     const leaks: string[] = [];
     let hung = false;

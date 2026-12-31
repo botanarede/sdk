@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   STUDIO_PLAN_PERIODS,
+  StudioListSessionsInputSchema,
   StudioPlanSchema,
   StudioSessionSchema,
   splitSessionWindows,
@@ -50,8 +51,10 @@ async function read<T>(
   return { kind: answer.kind === "too_large" ? "provider_error" : "unreachable" };
 }
 
+const manifest = { ...referenceManifest, capabilities: ["studio.sessions.list", "studio.plans.list"] };
 const readingPort: StudioSystemPort = {
   ...referencePort,
+  capabilities: () => ["studio.sessions.list", "studio.plans.list"],
   listSessions: (context) => read((path) => context.fetch(path), session),
   listPlans: (context) => read((path) => context.fetch(path), plan),
 };
@@ -61,7 +64,7 @@ const failed = (report: Awaited<ReturnType<typeof runConformance>>) =>
 
 describe("studio list reads", () => {
   it("passes the kit with correct reads and adds the read checks", async () => {
-    const report = await runConformance(readingPort, createStudioFake(), { manifest: referenceManifest });
+    const report = await runConformance(readingPort, createStudioFake(), { manifest });
     expect(failed(report)).toEqual([]);
     expect(report.checks.map((c) => c.name)).toEqual(
       expect.arrayContaining([
@@ -74,7 +77,7 @@ describe("studio list reads", () => {
   });
 
   it("adds no read check for a port without the reads", async () => {
-    const report = await runConformance(referencePort, createStudioFake(), { manifest: referenceManifest });
+    const report = await runConformance(referencePort, createStudioFake(), { manifest });
     expect(report.checks.some((c) => c.name.startsWith("listSessions"))).toBe(false);
   });
 
@@ -86,7 +89,7 @@ describe("studio list reads", () => {
         return result.kind === "permission_denied" ? { kind: "invalid_key" } : result;
       },
     };
-    const report = await runConformance(wrong, createStudioFake(), { manifest: referenceManifest });
+    const report = await runConformance(wrong, createStudioFake(), { manifest });
     expect(failed(report)).toEqual(["listPlans maps every scenario"]);
   });
 
@@ -100,15 +103,42 @@ describe("studio list reads", () => {
           : result;
       },
     };
-    const report = await runConformance(wrong, createStudioFake(), { manifest: referenceManifest });
+    const report = await runConformance(wrong, createStudioFake(), { manifest });
     expect(failed(report)).toEqual(["listSessions maps every scenario"]);
   });
 
   it("fails a read that throws or never settles", async () => {
     const throwing: StudioSystemPort = { ...readingPort, listPlans: () => Promise.reject(new Error("synthetic")) };
-    expect(failed(await runConformance(throwing, createStudioFake(), { manifest: referenceManifest }))).toContain(
+    expect(failed(await runConformance(throwing, createStudioFake(), { manifest }))).toContain(
       "listPlans maps every scenario",
     );
+  });
+});
+
+describe("page and declaration checks", () => {
+  const pageWith = (extra: Record<string, unknown>): StudioSystemPort => ({
+    ...readingPort,
+    listPlans: async (context) => {
+      const result = await read((path) => context.fetch(path), plan);
+      return result.kind === "ok" ? ({ ...result, ...extra } as StudioListResult<StudioPlan>) : result;
+    },
+  });
+  it.each([
+    [{ nextPageToken: { raw: "provider text" } }],
+    [{ nextPageToken: "" }],
+    [{ totalSize: "provider text" }],
+    [{ items: new Array(3) }],
+  ])("fails a malformed page %j", async (extra) => {
+    const report = await runConformance(pageWith(extra), createStudioFake(), { manifest });
+    expect(failed(report)).toEqual(["listPlans maps every scenario"]);
+  });
+
+  it("fails a read the port does not declare", async () => {
+    const undeclared: StudioSystemPort = { ...readingPort, capabilities: () => ["studio.sessions.list"] };
+    const report = await runConformance(undeclared, createStudioFake(), {
+      manifest: { ...manifest, capabilities: ["studio.sessions.list"] },
+    });
+    expect(failed(report)).toEqual(["listPlans is declared as studio.plans.list"]);
   });
 });
 
@@ -118,6 +148,10 @@ describe("studio row schemas", () => {
     expect(StudioPlanSchema.safeParse(plan(1)).success).toBe(true);
     expect(StudioSessionSchema.safeParse({ ...session(1), email: "x" }).success).toBe(false);
     expect(StudioSessionSchema.safeParse({ ...session(1), id: "" }).success).toBe(false);
+    expect(StudioSessionSchema.safeParse({ ...session(1), id: "a\nb" }).success).toBe(false);
+    expect(
+      StudioListSessionsInputSchema.safeParse({ from: "2030-01-02T00:00:00Z", to: "2030-01-01T00:00:00Z" }).success,
+    ).toBe(false);
     expect(StudioSessionSchema.safeParse({ ...session(1), name: "a\nb" }).success).toBe(false);
     expect(StudioSessionSchema.safeParse({ ...session(1), name: "a".repeat(81) }).success).toBe(false);
     expect(StudioSessionSchema.safeParse({ ...session(1), startsAt: "tomorrow" }).success).toBe(false);

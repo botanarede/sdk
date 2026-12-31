@@ -34,7 +34,12 @@ export type StudioPlanPeriod = (typeof STUDIO_PLAN_PERIODS)[number];
 /** The longest label a studio read returns. */
 export const STUDIO_LABEL_MAX_LENGTH = 80;
 
-const OPAQUE_ID = z.string().min(1).max(128);
+const OPAQUE_ID = z
+  .string()
+  .min(1)
+  .max(128)
+  // eslint-disable-next-line no-control-regex
+  .regex(/^[^\u0000-\u0020\u007f-\u009f]+$/u);
 /** The one free-text field of a read: bounded, with no control character. It is provider text, so a host treats it as untrusted. */
 const LABEL = z
   .string()
@@ -74,7 +79,9 @@ export type StudioPlan = z.infer<typeof StudioPlanSchema>;
 export const StudioListSessionsInputSchema = ListInputSchema.extend({
   from: z.iso.datetime({ offset: true }),
   to: z.iso.datetime({ offset: true }),
-}).strict();
+})
+  .strict()
+  .refine((input) => Date.parse(input.from) < Date.parse(input.to), { message: "from must be before to" });
 export type StudioListSessionsInput = z.infer<typeof StudioListSessionsInputSchema>;
 
 /** A list read answers a page, or one of the closed provider-answer codes. It never carries provider text beyond the labels. */
